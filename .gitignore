@@ -33,3 +33,11 @@
 .config/hypr/hyprland.lua
 
 .claude/
+
+# The live highlight color: its builds (helpers/theme) and the color picked
+# (Settings > General > Accent).
+.config/quickshell/helpers/theme/purpura-themed
+.config/quickshell/helpers/theme/*.so
+.config/quickshell/helpers/theme/qt/build/
+.config/quickshell/helpers/theme/qt/plugins/
+.config/quickshell/themesettings.json

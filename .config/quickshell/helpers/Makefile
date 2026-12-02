@@ -1,7 +1,7 @@
 CC ?= cc
 CFLAGS ?= -O2 -Wall -Wextra
 
-all: auth cava_bridge idle_inhibit
+all: auth cava_bridge idle_inhibit theme
 
 auth: auth.c
 	$(CC) $(CFLAGS) -o auth auth.c -lpam
@@ -18,6 +18,30 @@ cava_bridge: cava_bridge.c
 idle_inhibit: idle_inhibit.c
 	$(CC) $(CFLAGS) -o idle_inhibit idle_inhibit.c $$(pkg-config --cflags --libs libsystemd)
 
-.PHONY: all clean
+# The live highlight color (see theme/): purpura-themed, which serves the
+# shell's color to the desktop as its accent color, and what makes GTK 3 and Qt
+# apps follow it. Each is used from where it's built - purpura.sh points
+# D-Bus, gtk-3.0/settings.ini and QT_PLUGIN_PATH here.
+theme: theme-daemon theme-gtk3 theme-qt
+
+theme-daemon: theme/purpura-themed
+theme/purpura-themed: theme/purpura-themed.c theme/purpura-recolor.h
+	$(CC) $(CFLAGS) -o $@ theme/purpura-themed.c $$(pkg-config --cflags --libs gio-2.0) -lm
+
+theme-gtk3: theme/libpurpura-gtk3-module.so
+theme/libpurpura-gtk3-module.so: theme/purpura-gtk3-module.c theme/purpura-recolor.h
+	$(CC) $(CFLAGS) -fPIC -shared -o $@ theme/purpura-gtk3-module.c $$(pkg-config --cflags --libs gtk+-3.0) -lm
+
+# A Qt plugin, so CMake (it needs Qt's private headers, which Arch's qt6-base
+# has). Lands in theme/qt/plugins/platformthemes, the layout QT_PLUGIN_PATH
+# wants. Run every time: after a Qt update it has to be rebuilt, and CMake
+# only redoes what changed.
+theme-qt:
+	cmake -S theme/qt -B theme/qt/build -DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=$(CURDIR)/theme/qt/plugins/platformthemes >/dev/null
+	cmake --build theme/qt/build
+
+.PHONY: all clean theme theme-daemon theme-gtk3 theme-qt
 clean:
-	rm -f auth cava_bridge idle_inhibit
+	rm -f auth cava_bridge idle_inhibit theme/purpura-themed theme/libpurpura-gtk3-module.so
+	rm -f theme/qt/plugins/platformthemes/libpurpura.so

@@ -151,7 +151,7 @@ static void take_color(GVariant *value)
     double r, g, b;
     if (!g_variant_is_of_type(value, G_VARIANT_TYPE("(ddd)"))) return;
     g_variant_get(value, "(ddd)", &r, &g, &b);
-    const PurpuraRgb color = purpura_to_int((PurpuraRgbF){ r, g, b });
+    const PurpuraRgb color = purpura_to_int(purpura_rgbf(r, g, b));
     if (have_current && purpura_rgb_equal(color, current_color)) return;
     current_color = color;
     have_current = true;
