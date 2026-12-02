@@ -308,8 +308,8 @@ Scope {
                     anchors.leftMargin: Config.scaled(10, bar.uiScale)
                 }
 
-                // Hides itself entirely when "Show Updater" (General > Shell
-                // settings) is off - same visible/width/height-to-0
+                // Hides itself entirely when "Show Updater Widget" (Settings >
+                // General > Updater) is off - same visible/width/height-to-0
                 // convention BrightnessControl.qml/BatteryControl.qml use
                 // for their own conditional hiding, just inlined here
                 // rather than in a dedicated component since this button

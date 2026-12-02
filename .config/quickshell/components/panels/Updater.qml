@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import "../../Config.js" as Config
+import "../common"
 import "../settings/controls"
 
 // Update checker + dropdown, modeled on apdatifier (github.com/exequtic/
@@ -956,61 +957,12 @@ Scope {
                         }
 
                         // The scroll bar, while the list is longer than the room it
-                        // has: drag the handle, or press anywhere on the bar to
-                        // bring the handle there and drag on from it. The wheel
-                        // scrolls over it as over the list.
-                        Item {
+                        // has (ScrollStrip.qml).
+                        ScrollStrip {
                             id: scrollBar
-
-                            // How far the list scrolls, and how far the handle
-                            // travels for it.
-                            readonly property real range: Math.max(0, sectionsView.contentHeight - sectionsView.height)
-                            readonly property real travel: Math.max(0, scrollBar.height - scrollHandle.height)
-
-                            function scrollTo(handleY) {
-                                if (scrollBar.range <= 0 || scrollBar.travel <= 0) return
-                                sectionsView.contentY = Math.max(0, Math.min(1, handleY / scrollBar.travel)) * scrollBar.range
-                            }
-
                             anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
-                            width: Config.scaled(12, dropdownWindow.uiScale)
-                            visible: sectionsView.interactive
-
-                            Rectangle {
-                                id: scrollHandle
-                                anchors.right: parent.right
-                                y: scrollBar.range > 0 ? sectionsView.contentY / scrollBar.range * scrollBar.travel : 0
-                                // Wider under the mouse, to say it can be taken hold of.
-                                width: (scrollMouse.containsMouse || scrollMouse.pressed)
-                                    ? Config.scaled(6, dropdownWindow.uiScale) : Config.scaled(4, dropdownWindow.uiScale)
-                                height: Math.max(Config.scaled(24, dropdownWindow.uiScale),
-                                    scrollBar.height * sectionsView.height / Math.max(1, sectionsView.contentHeight))
-                                color: scrollMouse.pressed ? Config.fgcolorlight : Config.fgcolor
-                            }
-
-                            MouseArea {
-                                id: scrollMouse
-
-                                // Where on the handle it was taken hold of.
-                                property real grab: 0
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onPressed: (mouse) => {
-                                    sectionsView.cancelFlick()
-                                    const onHandle = mouse.y >= scrollHandle.y && mouse.y <= scrollHandle.y + scrollHandle.height
-                                    scrollMouse.grab = onHandle ? mouse.y - scrollHandle.y : scrollHandle.height / 2
-                                    if (!onHandle) scrollBar.scrollTo(mouse.y - scrollMouse.grab)
-                                }
-                                onPositionChanged: (mouse) => {
-                                    if (scrollMouse.pressed) scrollBar.scrollTo(mouse.y - scrollMouse.grab)
-                                }
-                                onWheel: (wheel) => {
-                                    sectionsView.cancelFlick()
-                                    sectionsView.contentY = Math.max(0, Math.min(scrollBar.range,
-                                        sectionsView.contentY - wheel.angleDelta.y / 120 * Config.scaled(60, dropdownWindow.uiScale)))
-                                }
-                            }
+                            flickable: sectionsView
+                            uiScale: dropdownWindow.uiScale
                         }
                     }
 

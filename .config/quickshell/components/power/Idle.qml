@@ -28,6 +28,10 @@ import "../common"
 // active; once every monitor's dimmed, the primary one counts down to
 // suspending - first to locking, when they've all dimmed before the lock.
 //
+// A monitor showing a window in real fullscreen - a video, a game - isn't
+// dimmed while the screen's unlocked, whether the app asked to keep the
+// computer awake or not (see "per-monitor activity" below).
+//
 // The dimmed screens (DimView.qml) are drawn on top of everything - see
 // "the dimmed screens" below for how - and hide the cursor while they're
 // up. Manual dim (a shortcut) dims every monitor but the one the mouse is on.
@@ -181,6 +185,10 @@ Scope {
     // Monitor name -> when it last had activity (ms).
     property var stamps: ({})
 
+    // The monitors showing a window in real fullscreen (IdleLogic.js's
+    // fullscreenMonitors()), which auto-dim leaves be while unlocked.
+    property var watchedNames: []
+
     readonly property bool tracking: root.settingsLoaded && root.autoDim && root.dimPerMonitor
     onTrackingChanged: root.stamps = ({})
 
@@ -202,19 +210,22 @@ Scope {
 
         function onRawEvent(event) {
             if (event.name === "configreloaded") root.applyLayerRule()
+            else if (event.name === "fullscreen" && clientsTimer.running) clientsTimer.triggered()
         }
     }
 
     // A monitor with a window keeping the computer awake counts as active
-    // the whole time. Hyprland doesn't announce that, so it's asked - and
-    // asked straight away when a D-Bus inhibitor comes or goes.
+    // the whole time, and one showing something fullscreen isn't dimmed.
+    // Hyprland doesn't announce the one, nor say where the other is, so it's
+    // asked - and asked straight away when a D-Bus inhibitor comes or goes,
+    // or a window goes fullscreen or back.
     Timer {
         id: clientsTimer
 
         interval: 10000
         repeat: true
         triggeredOnStart: true
-        running: root.tracking
+        running: root.settingsLoaded && root.autoDim
 
         onTriggered: {
             clientsProcess.running = false
@@ -240,7 +251,15 @@ Scope {
                 } catch (e) {
                     return
                 }
-                const monitors = Hyprland.monitors.values.map(m => ({ id: m.id, name: m.name }))
+                const monitors = Hyprland.monitors.values.map(m => ({ id: m.id, name: m.name, shown: Logic.shownWorkspaces(m) }))
+
+                const watched = Logic.fullscreenMonitors(clients, monitors)
+                if (!Logic.sameList(watched, root.watchedNames)) {
+                    root.watchedNames = watched
+                    root.evaluate(false)
+                }
+                if (!root.tracking) return
+
                 let inhibited = Logic.inhibitedMonitors(clients, monitors)
 
                 // D-Bus inhibitors count on the monitors their app's windows
@@ -249,6 +268,10 @@ Scope {
                 const external = Logic.monitorsForPids(clients, monitors, root.external.pids)
                 if (root.external.systemd || external.unmatched) inhibited = monitors.map(m => m.name)
                 else inhibited = inhibited.concat(external.names)
+
+                // Fullscreen on view is use too, so a monitor's inactivity
+                // only starts once it isn't - or once the screen's locked.
+                if (!root.locked) inhibited = inhibited.concat(watched)
 
                 if (inhibited.length) root.stamps = Logic.stamp(root.stamps, inhibited, Date.now())
             }
@@ -355,7 +378,8 @@ Scope {
             idle: Math.max(0, (now - root.lastActivity) / 1000),
             monitors: Logic.monitorIdle(names, root.stamps, now),
             locked: root.locked,
-            forced: root.manualDimNames
+            forced: root.manualDimNames,
+            watched: root.watchedNames
         })
 
         root.stage = result.state

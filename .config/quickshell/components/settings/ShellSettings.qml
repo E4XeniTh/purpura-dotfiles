@@ -740,7 +740,8 @@ Item {
             }
 
             // ---------------- RIGHT: current category's settings ----------------
-            // Scrolls when a category's taller than the panel - only then.
+            // Scrolls when a category's taller than the panel - only then,
+            // with a scroll bar beside it (the ScrollStrip at the end).
             Flickable {
                 id: categoryScroll
 
@@ -956,52 +957,6 @@ Item {
                         Layout.topMargin: -Config.scaled(6, root.uiScale)
                         uiScale: root.uiScale
                         text: "The brightness control on the bar."
-                    }
-
-                    // ---------------- show updater ----------------
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Config.scaled(8, root.uiScale)
-
-                        CheckSquare {
-                            Layout.preferredWidth: Config.scaled(20, root.uiScale)
-                            Layout.preferredHeight: Config.scaled(20, root.uiScale)
-                            uiScale: root.uiScale
-                            checked: root.showUpdater
-                            tint: Config.fgcolor
-                            hovered: checkBoxMouse4.containsMouse || checkLabelMouse4.containsMouse
-
-                            MouseArea {
-                                id: checkBoxMouse4
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: root.toggleShowUpdater()
-                            }
-                        }
-
-                        Text {
-                            text: "Show Updater Widget"
-                            color: Config.fgcolor
-                            font.family: Config.fontfamily
-                            font.pixelSize: Config.scaled(13, root.uiScale)
-                            font.bold: true
-
-                            MouseArea {
-                                id: checkLabelMouse4
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: root.toggleShowUpdater()
-                            }
-                        }
-
-                        Item { Layout.fillWidth: true }
-                    }
-
-                    SettingHint {
-                        // Close under the setting it's for, like the Power category's.
-                        Layout.topMargin: -Config.scaled(6, root.uiScale)
-                        uiScale: root.uiScale
-                        text: "The updates button on the bar: left-click lists what's waiting, right-click updates everything."
                     }
 
                     // ---------------- fullscreen hint ----------------
@@ -1634,10 +1589,56 @@ Item {
                         visible: root.currentCategory === 2
                         spacing: Config.scaled(10, root.uiScale)
 
-                        // ---------------- highlight on updates ----------------
+                        // ---------------- show updater ----------------
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.topMargin: Config.scaled(8, root.uiScale)
+                            spacing: Config.scaled(8, root.uiScale)
+
+                            CheckSquare {
+                                Layout.preferredWidth: Config.scaled(20, root.uiScale)
+                                Layout.preferredHeight: Config.scaled(20, root.uiScale)
+                                uiScale: root.uiScale
+                                checked: root.showUpdater
+                                tint: Config.fgcolor
+                                hovered: checkBoxMouse4.containsMouse || checkLabelMouse4.containsMouse
+
+                                MouseArea {
+                                    id: checkBoxMouse4
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: root.toggleShowUpdater()
+                                }
+                            }
+
+                            Text {
+                                text: "Show Updater Widget"
+                                color: Config.fgcolor
+                                font.family: Config.fontfamily
+                                font.pixelSize: Config.scaled(13, root.uiScale)
+                                font.bold: true
+
+                                MouseArea {
+                                    id: checkLabelMouse4
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: root.toggleShowUpdater()
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+                        }
+
+                        SettingHint {
+                            // Close under the setting it's for, like the Power category's.
+                            Layout.topMargin: -Config.scaled(6, root.uiScale)
+                            uiScale: root.uiScale
+                            text: "The updates button on the bar: left-click lists what's waiting, right-click updates everything."
+                        }
+
+                        // ---------------- highlight on updates ----------------
+                        RowLayout {
+                            Layout.fillWidth: true
                             spacing: Config.scaled(8, root.uiScale)
 
                             CheckSquare {
@@ -2697,13 +2698,28 @@ Item {
                             }
                         }
 
-                        CheckRow {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            uiScale: root.uiScale
-                            text: "Auto-dim"
-                            checked: !!root.idle && root.idle.autoDim
-                            usable: powerCategoryContent.ready
-                            onToggled: root.idle.setAutoDim(!root.idle.autoDim)
+                            spacing: Config.scaled(4, root.uiScale)
+
+                            CheckRow {
+                                Layout.fillWidth: true
+                                uiScale: root.uiScale
+                                text: "Auto-dim"
+                                checked: !!root.idle && root.idle.autoDim
+                                usable: powerCategoryContent.ready
+                                onToggled: root.idle.setAutoDim(!root.idle.autoDim)
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Config.scaled(28, root.uiScale)
+                                wrapMode: Text.WordWrap
+                                text: "Never a monitor showing something fullscreen - a video, a game - while the screen's unlocked, even when the app doesn't ask to keep it awake."
+                                color: Config.fgcolorhint
+                                font.family: Config.fontfamily
+                                font.pixelSize: Config.scaled(12, root.uiScale)
+                            }
                         }
 
                         // Everything under Auto-dim: dark and locked while it's off.
@@ -2964,6 +2980,18 @@ Item {
 
                 }
             }
+        }
+
+        // The right panel's scroll bar, while the category shown is taller
+        // than the panel: in the margin to its right, the handle down the
+        // middle of it, so the settings keep their width.
+        ScrollStrip {
+            flickable: categoryScroll
+            uiScale: root.uiScale
+            x: contentRow.x + categoryScroll.x + categoryScroll.width
+                + contentRow.margins / 2 + Config.scaled(2, root.uiScale) - width
+            y: contentRow.y + categoryScroll.y
+            height: categoryScroll.height
         }
     }
 }

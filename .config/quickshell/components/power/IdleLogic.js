@@ -17,7 +17,10 @@
 //            `suspendMinutes` after the lock (or without activity), with
 //            the screens going black for the last 30 seconds' countdown
 // Activity is input, or anything keeping the computer awake (a video
-// playing, an idle_inhibit window rule, a D-Bus inhibitor).
+// playing, an idle_inhibit window rule, a D-Bus inhibitor). And a monitor
+// showing a window in real fullscreen - a video, a game - isn't dimmed
+// while the screen's unlocked, whether the app asked to keep it awake or
+// not (the lock and suspending still go by the rest).
 
 // ---------------- settings ----------------
 // The stored settings (powersettings.json) with their defaults and limits.
@@ -109,6 +112,8 @@ function suspendDelayLabel(s) {
 //              the computer awake)
 //   locked     the lock screen's up
 //   forced     monitors dimmed by Manual dim, whatever their inactivity
+//   watched    monitors showing something fullscreen (fullscreenMonitors()),
+//              left undimmed by auto-dim - none while locked
 // Returns { state, actions, dimmed, active, countdown }:
 //   actions    any of "lock", "warn", "suspend"
 //   dimmed     the monitors that show the black screen
@@ -156,11 +161,18 @@ function step(state, input) {
     }
 
     // Dim: every monitor together, or each by its own inactivity - and any
-    // Manual dim dimmed, whether auto-dim's on or not.
+    // Manual dim dimmed, whether auto-dim's on or not. Never a monitor showing
+    // something fullscreen, nor - all together - any while one is.
+    const watched = input.locked ? [] : (input.watched || [])
     let byIdle = []
     if (t.dimAt !== null) {
-        if (s.dimPerMonitor) byIdle = input.monitors.filter(m => Math.round(m.idle) >= t.dimAt).map(m => m.name)
-        else if (idle >= t.dimAt) byIdle = names.slice()
+        if (s.dimPerMonitor) {
+            byIdle = input.monitors
+                .filter(m => Math.round(m.idle) >= t.dimAt && watched.indexOf(m.name) < 0)
+                .map(m => m.name)
+        } else if (idle >= t.dimAt && !watched.some(name => names.indexOf(name) >= 0)) {
+            byIdle = names.slice()
+        }
     }
     const forced = input.forced || []
     const dimmed = names.filter(name => byIdle.indexOf(name) >= 0 || forced.indexOf(name) >= 0)
@@ -278,6 +290,35 @@ function inhibitedMonitors(clients, monitors) {
         if (monitor && names.indexOf(monitor.name) < 0) names.push(monitor.name)
     }
     return names
+}
+
+// The monitors showing a window in real fullscreen - not maximized - on a
+// workspace on view there: `clients` is `hyprctl clients -j`, `monitors`
+// [{ id, name, shown }] with `shown` the ids of the workspaces on view on it
+// (its active one, and a special one open over it).
+function fullscreenMonitors(clients, monitors) {
+    const names = []
+    for (const client of clients || []) {
+        if (!client || client.mapped === false || client.hidden === true) continue
+        // Hyprland's fullscreen modes are bits: 1 maximized, 2 fullscreen.
+        if (((Number(client.fullscreen) || 0) & 2) === 0) continue
+        const workspace = client.workspace ? client.workspace.id : undefined
+        const monitor = (monitors || []).find(m => m.id === client.monitor)
+        if (!monitor || (monitor.shown || []).indexOf(workspace) < 0) continue
+        if (names.indexOf(monitor.name) < 0) names.push(monitor.name)
+    }
+    return names
+}
+
+// The ids of the workspaces on view on a monitor, from Quickshell's
+// HyprlandMonitor: its active one, and the special one open over it (as of
+// the last time Quickshell asked Hyprland about the monitors).
+function shownWorkspaces(monitor) {
+    const ids = []
+    if (monitor && monitor.activeWorkspace) ids.push(monitor.activeWorkspace.id)
+    const special = monitor && monitor.lastIpcObject ? monitor.lastIpcObject.specialWorkspace : null
+    if (special && special.id) ids.push(special.id)
+    return ids
 }
 
 // Where the apps behind D-Bus inhibitors (helpers/idle_inhibit) have their
