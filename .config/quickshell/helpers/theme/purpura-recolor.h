@@ -32,6 +32,16 @@ typedef struct {
     int r, g, b;
 } PurpuraRgb;
 
+/* (No compound literals below: the Qt plugin includes this as C++.) */
+static inline PurpuraRgb purpura_rgb(int r, int g, int b)
+{
+    PurpuraRgb c;
+    c.r = r;
+    c.g = g;
+    c.b = b;
+    return c;
+}
+
 static inline bool purpura_rgb_equal(PurpuraRgb a, PurpuraRgb b)
 {
     return a.r == b.r && a.g == b.g && a.b == b.b;
@@ -121,7 +131,7 @@ static inline PurpuraRgb purpura_from_hsl(double h, double s, double l)
         g = purpura_hls_value(m1, m2, h);
         b = purpura_hls_value(m1, m2, h - 1.0 / 3.0);
     }
-    return (PurpuraRgb){ purpura_channel(r), purpura_channel(g), purpura_channel(b) };
+    return purpura_rgb(purpura_channel(r), purpura_channel(g), purpura_channel(b));
 }
 
 static inline int purpura_chroma(PurpuraRgb c)
@@ -163,14 +173,23 @@ typedef struct {
     double r, g, b;
 } PurpuraRgbF;
 
+static inline PurpuraRgbF purpura_rgbf(double r, double g, double b)
+{
+    PurpuraRgbF c;
+    c.r = r;
+    c.g = g;
+    c.b = b;
+    return c;
+}
+
 static inline PurpuraRgbF purpura_to_float(PurpuraRgb c)
 {
-    return (PurpuraRgbF){ c.r / 255.0, c.g / 255.0, c.b / 255.0 };
+    return purpura_rgbf(c.r / 255.0, c.g / 255.0, c.b / 255.0);
 }
 
 static inline PurpuraRgb purpura_to_int(PurpuraRgbF c)
 {
-    return (PurpuraRgb){ purpura_channel(c.r), purpura_channel(c.g), purpura_channel(c.b) };
+    return purpura_rgb(purpura_channel(c.r), purpura_channel(c.g), purpura_channel(c.b));
 }
 
 static inline double purpura_srgb_to_linear(double v)
@@ -200,11 +219,9 @@ static inline PurpuraRgbF purpura_from_oklab(const double lab[3])
     const double l = pow(lab[0] + 0.3963377774 * lab[1] + 0.2158037573 * lab[2], 3);
     const double m = pow(lab[0] - 0.1055613458 * lab[1] - 0.0638541728 * lab[2], 3);
     const double s = pow(lab[0] - 0.0894841775 * lab[1] - 1.2914855480 * lab[2], 3);
-    return (PurpuraRgbF){
-        purpura_linear_to_srgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-        purpura_linear_to_srgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-        purpura_linear_to_srgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
-    };
+    return purpura_rgbf(purpura_linear_to_srgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+                        purpura_linear_to_srgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+                        purpura_linear_to_srgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s));
 }
 
 static inline PurpuraRgbF purpura_mix_oklab(PurpuraRgbF from, PurpuraRgbF to, double t)
