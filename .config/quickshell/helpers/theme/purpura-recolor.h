@@ -74,7 +74,8 @@ static inline void purpura_to_hsl(PurpuraRgb c, double *h, double *s, double *l)
         *s = 0;
         return;
     }
-    *s = *l <= 0.5 ? rangec / sumc : rangec / (2.0 - sumc);
+    /* 2 - maxc - minc, not 2 - sumc: colorsys rounds it that way. */
+    *s = *l <= 0.5 ? rangec / sumc : rangec / (2.0 - maxc - minc);
     const double rc = (maxc - r) / rangec, gc = (maxc - g) / rangec, bc = (maxc - b) / rangec;
     if (r == maxc)
         hue = bc - gc;
@@ -97,9 +98,11 @@ static inline double purpura_hls_value(double m1, double m2, double hue)
     return m1;
 }
 
+/* Rounded half to even, as Python's round() - so these match recolor.py's
+ * colors to the last digit. */
 static inline int purpura_channel(double v)
 {
-    long n = lround(v * 255.0);
+    const double n = nearbyint(v * 255.0);
     return n < 0 ? 0 : n > 255 ? 255 : (int)n;
 }
 

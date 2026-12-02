@@ -1,0 +1,61 @@
+/* purpura's highlight, live: the desktop's accent color, which GTK (4.24 and
+ * later) has from xdg-desktop-portal and purpura-themed keeps on the shell's
+ * color (Settings > General > Accent), fading along with it.
+ *
+ * The two shades gtk.css names, and every color colors.css draws in them -
+ * again, so they follow even once colors.css is rewritten (KDE's GTK
+ * settings sync rewrites it from kdeglobals, in the color last installed).
+ * The dark shade keeps its hue and saturation at 0.4 times the lightness:
+ * what purpura.sh would recolor it to.
+ *
+ * Left out of gtk.css by purpura.sh where it can't work (GTK before 4.24,
+ * or no purpura-themed). */
+@define-color purpura_accent @accent_color;
+@define-color purpura_accent_dark hsl(from @accent_color h s calc(l * 0.4));
+
+@define-color borders_breeze @purpura_accent;
+@define-color link_color_breeze @purpura_accent;
+@define-color theme_button_decoration_focus_backdrop_breeze @purpura_accent;
+@define-color theme_button_decoration_focus_breeze @purpura_accent;
+@define-color theme_button_decoration_hover_backdrop_breeze @purpura_accent;
+@define-color theme_button_decoration_hover_breeze @purpura_accent;
+@define-color theme_button_foreground_backdrop_breeze @purpura_accent;
+@define-color theme_button_foreground_normal_breeze @purpura_accent;
+@define-color theme_fg_color_breeze @purpura_accent;
+@define-color theme_header_foreground_backdrop_breeze @purpura_accent;
+@define-color theme_header_foreground_breeze @purpura_accent;
+@define-color theme_header_foreground_insensitive_backdrop_breeze @purpura_accent;
+@define-color theme_header_foreground_insensitive_breeze @purpura_accent;
+@define-color theme_hovering_selected_bg_color_breeze @purpura_accent;
+@define-color theme_selected_bg_color_breeze @purpura_accent;
+@define-color theme_text_color_breeze @purpura_accent;
+@define-color theme_titlebar_foreground_backdrop_breeze @purpura_accent;
+@define-color theme_titlebar_foreground_breeze @purpura_accent;
+@define-color theme_titlebar_foreground_insensitive_backdrop_breeze @purpura_accent;
+@define-color theme_titlebar_foreground_insensitive_breeze @purpura_accent;
+@define-color theme_unfocused_fg_color_breeze @purpura_accent;
+@define-color theme_unfocused_text_color_breeze @purpura_accent;
+@define-color theme_view_active_decoration_color_breeze @purpura_accent;
+@define-color theme_view_hover_decoration_color_breeze @purpura_accent;
+@define-color tooltip_border_breeze @purpura_accent;
+@define-color tooltip_text_breeze @purpura_accent;
+@define-color unfocused_borders_breeze @purpura_accent;
+@define-color insensitive_base_fg_color_breeze @purpura_accent_dark;
+@define-color insensitive_borders_breeze @purpura_accent_dark;
+@define-color insensitive_fg_color_breeze @purpura_accent_dark;
+@define-color insensitive_selected_fg_color_breeze @purpura_accent_dark;
+@define-color insensitive_unfocused_fg_color_breeze @purpura_accent_dark;
+@define-color insensitive_unfocused_selected_fg_color_breeze @purpura_accent_dark;
+@define-color link_visited_color_breeze @purpura_accent_dark;
+@define-color theme_button_decoration_focus_backdrop_insensitive_breeze @purpura_accent_dark;
+@define-color theme_button_decoration_focus_insensitive_breeze @purpura_accent_dark;
+@define-color theme_button_decoration_hover_backdrop_insensitive_breeze @purpura_accent_dark;
+@define-color theme_button_decoration_hover_insensitive_breeze @purpura_accent_dark;
+@define-color theme_button_foreground_active_backdrop_insensitive_breeze @purpura_accent_dark;
+@define-color theme_button_foreground_active_insensitive_breeze @purpura_accent_dark;
+@define-color theme_button_foreground_backdrop_insensitive_breeze @purpura_accent_dark;
+@define-color theme_button_foreground_insensitive_breeze @purpura_accent_dark;
+@define-color theme_unfocused_selected_bg_color_alt_breeze @purpura_accent_dark;
+@define-color theme_unfocused_selected_bg_color_breeze @purpura_accent_dark;
+@define-color theme_unfocused_view_text_color_breeze @purpura_accent_dark;
+@define-color unfocused_insensitive_borders_breeze @purpura_accent_dark;
