@@ -6,7 +6,7 @@ import Quickshell.Io
 import "../../Config.js" as Config
 
 // The shell's highlight color, live: the color picker in Settings > General >
-// Shell sets it, and every shade below follows as it fades there. Import the
+// Accent sets it, and every shade below follows as it fades there. Import the
 // folder ("../common", "../../common") and use Theme.fgcolor and friends
 // wherever a color would have been Config.fgcolor.
 //
@@ -143,6 +143,11 @@ Singleton {
                 hex = root.normalize(stored && stored.primary)
             } catch (e) {
             }
+            // At startup, a picked color whose configs never got recolored
+            // (the shell went away first) gets them now - purpura.sh does
+            // nothing when they're in it already.
+            if (settingsFile.firstLoad && hex !== "")
+                recolorTimer.restart()
             if (hex === "" || hex === root.hexOf(root.picked)) {
                 settingsFile.firstLoad = false
                 return
@@ -159,7 +164,7 @@ Singleton {
 
     // ---------------- the configs read at startup ----------------
     // A while after the last pick, so clicking through the swatches doesn't
-    // rewrite every config (and reload Hyprland) on each one.
+    // rewrite every config on each one.
     Timer {
         id: recolorTimer
         interval: root.fadeMs + 2500

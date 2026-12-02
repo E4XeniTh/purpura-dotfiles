@@ -12,17 +12,30 @@ REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 # are recolored from it.
 BASE_COLOR=9600fa
 STATE_FILE=${XDG_STATE_HOME:-$HOME/.local/state}/purpura/highlight
+STATE_DIR=${STATE_FILE%/*}
 RECOLOR=(python3 -I "$REPO/install/recolor.py")
+# The color picked in the shell (Settings > General > Accent), which the
+# desktop follows live - see .config/quickshell/components/common/Theme.qml.
+THEME_SETTINGS=$HOME/.config/quickshell/themesettings.json
+# Hyprland's borders in a color picked there, until an install recolors
+# hyprland.lua itself (handed to Hyprland by .config/hypr/purpura-live.lua).
+HYPR_BORDERS=$STATE_DIR/hypr-borders.lua
+# What carries a picked color to open apps, built from source by build_live_theme.
+LIVE_THEME=$HOME/.config/quickshell/helpers/theme
 
 ASSUME_YES=0
 INSTALL=0
 INSTALL_PACKAGES=1
 CORE_ONLY=0
 TOGGLE_LINKS=0
+LIVE_RECOLOR=0
 COLOR=""
 NOCONFIRM=()
 STAGE=""
 SEEDED=()
+# Files sync_stage wrote, and where it backs up the ones it replaces.
+SYNCED=()
+SYNC_BACKUP=""
 DOTFILES_INSTALLED=0
 CONFIGS_CHANGED=0
 CLOSE_APPS=0
@@ -55,10 +68,10 @@ CORE_PACKAGES=(
     # tools the shell and scripts call
     jq curl python xembedsniproxy
     # terminal + GTK/Qt theming
-    kitty qt6ct-kde kvantum breeze-gtk breeze-icons kde-gtk-config
+    kitty qt6ct-kde breeze breeze-gtk breeze-icons kde-gtk-config
     papirus-icon-theme ttf-hack noto-fonts quintom-cursor-theme-git
-    # building the lock screen / visualizer helpers
-    base-devel git pam
+    # building the lock screen / visualizer / live color helpers
+    base-devel git pam cmake
 )
 
 # Packages whose program can also come from a bigger package that doesn't
@@ -115,16 +128,19 @@ usage() {
 Usage: ./purpura.sh --install [options]
        ./purpura.sh --update
        ./purpura.sh --link
+       ./purpura.sh --recolor-live HEX
 
-With neither, it only shows this help.
+With none of them, it only shows this help.
 
 --install installs purpura-dotfiles: the packages it needs (pacman + AUR),
 its configs into ~/.config (mpv's too, though mpv itself isn't installed),
 and a highlight color applied across them.
 Anything it would overwrite is backed up first.
 
-Changing the color inside Hyprland closes everything that's open when it
-finishes, so nothing stays in the old color. It warns and asks first.
+Changing the color here inside Hyprland closes everything that's open when
+it finishes, so nothing stays in the old color. It warns and asks first.
+Picking it in the shell instead (Settings > General > Accent) closes
+nothing: open apps fade to it along with the shell.
 
       --install      install; --color, --yes and --no-packages need it
   -c, --color HEX    highlight color, e.g. 00c8ff (skips the color menu)
@@ -140,6 +156,13 @@ finishes, so nothing stays in the old color. It warns and asks first.
                      a real copy instead. fish and the GTK folders are
                      never linked, since they get rewritten as they're
                      used. Takes no other options
+      --recolor-live HEX
+                     what the shell runs a moment after a color's picked
+                     in Settings > General > Accent: recolors the configs
+                     apps only read when they start (kitty, rofi, the GTK,
+                     Qt and KDE colors, the wallpaper, Hyprland's borders)
+                     from the version installed, leaving the shell and
+                     your personal files alone. Takes no other options
   -h, --help         show this help
 EOF
 }
@@ -163,6 +186,12 @@ parse_args() {
             -y | --yes) ASSUME_YES=1 ;;
             --no-packages) INSTALL_PACKAGES=0 ;;
             --link) TOGGLE_LINKS=1 ;;
+            --recolor-live)
+                (($# > 1)) || die "$1 needs a color"
+                LIVE_RECOLOR=1
+                COLOR=$2
+                shift
+                ;;
             -h | --help)
                 usage
                 exit 0
@@ -177,7 +206,10 @@ parse_args() {
     if ((TOGGLE_LINKS && argc > 1)); then
         die "--link takes no other options."
     fi
-    if ((!INSTALL && !TOGGLE_LINKS)); then
+    if ((LIVE_RECOLOR && argc > 2)); then
+        die "--recolor-live takes a color and no other options."
+    fi
+    if ((!INSTALL && !TOGGLE_LINKS && !LIVE_RECOLOR)); then
         if ((argc == 0)); then
             usage
             exit 0
@@ -209,9 +241,34 @@ previous_color() {
     printf '%s' "${hex:-$BASE_COLOR}"
 }
 
+# The color picked in the shell, which the desktop follows - or, with none
+# picked there, the one installed last.
+current_color() {
+    local hex=""
+    if [[ -r $THEME_SETTINGS ]]; then
+        hex=$(sed -nE 's/.*"primary"[[:space:]]*:[[:space:]]*"#?([0-9a-fA-F]{6})".*/\1/p' "$THEME_SETTINGS" | head -n 1)
+        hex=$(normalize_hex "$hex") || hex=""
+    fi
+    printf '%s' "${hex:-$(previous_color)}"
+}
+
+# The shell's color setting, with COLOR in it (and whatever else is there
+# kept): the shell fades to it if it's running, and starts in it otherwise.
+# Replaced in one go, as the shell writes it, so nothing reads half of it.
+write_theme_settings() {
+    local new=$THEME_SETTINGS.new
+    [[ -d ${THEME_SETTINGS%/*} ]] || return 0
+    [[ -f $THEME_SETTINGS && $(current_color) == "$COLOR" ]] && return 0
+    if ! { command -v jq >/dev/null && [[ -s $THEME_SETTINGS ]] &&
+        jq --arg c "#$COLOR" '.primary = $c' "$THEME_SETTINGS" >"$new" 2>/dev/null; }; then
+        printf '{\n  "primary": "#%s"\n}\n' "$COLOR" >"$new"
+    fi
+    mv -f -- "$new" "$THEME_SETTINGS"
+}
+
 choose_color() {
     local current choice name hex i
-    current=$(previous_color)
+    current=$(current_color)
 
     if [[ -n $COLOR ]]; then
         COLOR=$(normalize_hex "$COLOR") || die "--color wants a hex color like 00c8ff"
@@ -365,19 +422,11 @@ install_packages() {
 # files that actually differ get touched, each backed up first.
 stage_dotfiles() {
     local -a files=()
-    local f target home_esc
+    local f target
     STAGE=$(mktemp -d)
     trap 'rm -rf "$STAGE"; start_shell' EXIT
 
-    # Tracked files only: a checkout can also hold the gitignored personal
-    # files (hyprland.lua, monitors.json, built helpers...), and those must
-    # never overwrite the live ones.
-    if git -C "$REPO" rev-parse --is-inside-work-tree &>/dev/null; then
-        mapfile -d '' -t files < <(git -C "$REPO" ls-files -z -- .config .local)
-    else
-        mapfile -d '' -t files < <(cd "$REPO" && find .config .local -type f -print0)
-    fi
-
+    mapfile -d '' -t files < <(tracked_files)
     for f in "${files[@]}"; do
         [[ -f $REPO/$f ]] || continue
         if [[ $f == *.example ]]; then
@@ -392,8 +441,23 @@ stage_dotfiles() {
         mkdir -p -- "$STAGE/$(dirname -- "$target")"
         cp -p -- "$REPO/$f" "$STAGE/$target"
     done
+    fix_home_paths
+}
 
-    # Configs that name their author's home directory.
+# Tracked files only: a checkout can also hold the gitignored personal
+# files (hyprland.lua, monitors.json, built helpers...), and those must
+# never overwrite the live ones.
+tracked_files() {
+    if git -C "$REPO" rev-parse --is-inside-work-tree &>/dev/null; then
+        git -C "$REPO" ls-files -z -- .config .local
+    else
+        (cd "$REPO" && find .config .local -type f -print0)
+    fi
+}
+
+# Configs that name their author's home directory.
+fix_home_paths() {
+    local f home_esc
     home_esc=$(printf '%s' "$HOME" | sed 's/[&#\\]/\\&/g')
     for f in .config/kitty/kitty.conf .config/qt6ct/qt6ct.conf .config/ZapZap/ZapZap.conf; do
         if [[ -f $STAGE/$f ]]; then
@@ -428,14 +492,53 @@ recolor_stage() {
 recolor_live_hyprland() {
     local live=$HOME/.config/hypr/hyprland.lua staged=$STAGE/.config/hypr/hyprland.lua previous
     [[ -f $live && ! -e $staged ]] || return 0
-    previous=$(sed -nE 's/^[[:space:]]*active_border[^(]*\(([0-9a-fA-F]{6}).*/\1/p' "$live" | head -n 1)
-    previous=$(normalize_hex "$previous") || previous=$(previous_color)
+    previous=$(border_color "$live") || previous=$(previous_color)
     [[ $previous == "$COLOR" ]] && return 0
     mkdir -p -- "$(dirname -- "$staged")"
     cp -p -- "$live" "$staged"
     if ! "${RECOLOR[@]}" --from "$previous" --to "$COLOR" "$staged" >/dev/null; then
         rm -f -- "$staged"
         warn "Couldn't recolor ~/.config/hypr/hyprland.lua from #$previous - change its border colors by hand."
+    fi
+}
+
+# The color a hyprland.lua's borders are in: its active_border's first.
+border_color() {
+    local hex
+    hex=$(sed -nE 's/^[[:space:]]*active_border[^(]*\(([0-9a-fA-F]{6}).*/\1/p' "$1" 2>/dev/null | head -n 1)
+    normalize_hex "$hex"
+}
+
+# Hyprland's borders as the hyprland.lua at HYPR has them, moved from its
+# color to COLOR, kept for purpura-live.lua to hand Hyprland after every
+# reload - for as long as hyprland.lua's in another color. None when it's
+# in COLOR, or has no borders to move.
+keep_hypr_borders() {
+    local hypr=$1 from fields
+    if ! from=$(border_color "$hypr") || [[ $from == "$COLOR" ]]; then
+        rm -f -- "$HYPR_BORDERS"
+        return 0
+    fi
+    if ! fields=$(python3 -I "$REPO/install/hypr-borders.py" --from "$from" --to "$COLOR" "$hypr") || [[ -z $fields ]]; then
+        rm -f -- "$HYPR_BORDERS"
+        warn "Couldn't work out Hyprland's borders in #$COLOR from ${hypr/#$HOME/\~} - they stay #$from until it's recolored."
+        return 0
+    fi
+    mkdir -p -- "$STATE_DIR"
+    printf -- "-- hyprland.lua's borders in #%s, from purpura.sh (see ~/.config/hypr/purpura-live.lua).\nreturn { %s }\n" \
+        "$COLOR" "$fields" >"$HYPR_BORDERS"
+}
+
+# The borders Hyprland's running with made the ones it's to have: those
+# kept for it (purpura-live.lua hands them over), or with none kept,
+# hyprland.lua's own - it can still have a picked color's from before.
+hand_hypr_borders() {
+    local hypr=$HOME/.config/hypr/hyprland.lua from fields
+    if [[ -f $HYPR_BORDERS ]]; then
+        hyprland_live_eval
+    elif [[ -f $hypr ]] && from=$(border_color "$hypr") &&
+        fields=$(python3 -I "$REPO/install/hypr-borders.py" --from "$from" --to "$from" "$hypr") && [[ -n $fields ]]; then
+        hyprland_eval "hl.config({ general = { col = { $fields } } })"
     fi
 }
 
@@ -498,7 +601,7 @@ detach_other_checkouts() {
 
 sync_stage() {
     local backup rel src dst added=0 updated=0 same=0 linked=0
-    backup=$HOME/.config/purpura-backups/$(date +%Y%m%d-%H%M%S)
+    backup=${SYNC_BACKUP:-$HOME/.config/purpura-backups/$(date +%Y%m%d-%H%M%S)}
     while IFS= read -r -d '' rel; do
         src=$STAGE/$rel
         dst=$HOME/$rel
@@ -524,13 +627,16 @@ sync_stage() {
         fi
         mkdir -p -- "$(dirname -- "$dst")"
         cp -p -- "$src" "$dst"
+        SYNCED+=("$rel")
     done < <(cd "$STAGE" && find . -type f -printf '%P\0' | sort -z)
 
     # The shell's own code is all the repo's, so anything in it the repo no
     # longer has - moved elsewhere or deleted - goes too (into the backup):
     # left behind, a moved file would clash with the one in its new place.
+    # Only when the stage has the shell's code (--recolor-live's doesn't).
     local shell_code=$HOME/.config/quickshell/components removed=0
-    if [[ -d $shell_code && $(realpath -m -- "$shell_code") != "$REPO"/* ]]; then
+    if [[ -d $STAGE/.config/quickshell/components && -d $shell_code &&
+        $(realpath -m -- "$shell_code") != "$REPO"/* ]]; then
         while IFS= read -r -d '' rel; do
             [[ -e $STAGE/.config/quickshell/components/$rel ]] && continue
             mkdir -p -- "$backup/.config/quickshell/components/$(dirname -- "$rel")"
@@ -566,11 +672,19 @@ install_dotfiles() {
     recolor_stage
     recolor_live_hyprland
     match_fullscreen_color
+    apply_live_gtk "$STAGE"
+    lock_recolor
+    # Before hyprland.lua's replaced: Hyprland reloads the moment it is, and
+    # reads these then.
+    keep_hypr_borders "$( [[ -f $STAGE/.config/hypr/hyprland.lua ]] && echo "$STAGE" || echo "$HOME")/.config/hypr/hyprland.lua"
     stop_shell_for_update
     sync_stage
-    mkdir -p -- "$(dirname -- "$STATE_FILE")"
+    mkdir -p -- "$STATE_DIR"
     printf '#%s\n' "$COLOR" >"$STATE_FILE"
     record_install
+    write_theme_settings
+    hand_hypr_borders
+    poke_kde_colors
     DOTFILES_INSTALLED=1
 }
 
@@ -764,6 +878,386 @@ build_helpers() {
         info "Installing the lock screen's PAM config (needs sudo)."
         sudo install -Dm644 -- "$pam" /etc/pam.d/quickshell-auth
     fi
+    build_live_theme
+}
+
+# ---------------- the live color ----------------
+# A color picked in Settings > General > Accent reaches open apps while the
+# shell fades to it: purpura-themed (helpers/theme) serves it as the
+# desktop's accent color - xdg-desktop-portal's "accent-color" setting -
+# which GTK 4 follows, and a GTK 3 module and a Qt platform theme beside it
+# take GTK 3 and Qt apps along. Each is built from source here and plugged
+# in from where it's built. The configs apps only read when they start
+# follow a moment later, through --recolor-live (recolor_live, below).
+PORTAL_NAME=org.freedesktop.impl.portal.desktop.purpura
+
+build_live_theme() {
+    local dir=$HOME/.config/quickshell/helpers daemon=$LIVE_THEME/purpura-themed before
+    say "Live color helpers"
+    before=$(stat -c %Y -- "$daemon" 2>/dev/null || echo none)
+    if make -C "$dir" theme-daemon >/dev/null; then
+        info "Built helpers/theme/purpura-themed (hands a color picked in the shell to open apps)."
+    else
+        warn "Building helpers/theme/purpura-themed failed - open apps don't follow a color picked in Settings > General > Accent until it builds: make -C ${dir/#$HOME/\~} theme-daemon"
+    fi
+    if pkg-config --exists gtk+-3.0 2>/dev/null; then
+        if make -C "$dir" theme-gtk3 >/dev/null; then
+            info "Built the GTK 3 module (GTK 3 apps follow it)."
+        else
+            warn "Building the GTK 3 module failed - GTK 3 apps keep the color they started in until it builds: make -C ${dir/#$HOME/\~} theme-gtk3"
+        fi
+    fi
+    if ! command -v cmake >/dev/null; then
+        warn "cmake isn't installed, so the Qt theme (Qt apps following it) isn't built - run without --no-packages, or install cmake, then: make -C ${dir/#$HOME/\~} theme-qt"
+    elif make -C "$dir" theme-qt >/dev/null; then
+        info "Built the Qt theme (Qt apps started from now on follow it)."
+    else
+        warn "Building the Qt theme failed - Qt apps keep the color they started in until it builds: make -C ${dir/#$HOME/\~} theme-qt"
+    fi
+
+    if [[ -x $daemon ]]; then
+        setup_portal_backend
+        # A new build replaces the one running; D-Bus starts it again on the
+        # call below, as it does whenever it's first asked.
+        if [[ $(stat -c %Y -- "$daemon") != "$before" ]]; then
+            pkill -u "$EUID" -x purpura-themed 2>/dev/null || true
+        fi
+        read_live_accent "$PORTAL_NAME" org.freedesktop.impl.portal.Settings.Read >/dev/null || true
+    fi
+    apply_live_gtk "$HOME"
+    hyprland_live_eval
+}
+
+# Writes TEXT (and a newline) to FILE when it doesn't hold that already;
+# fails when there was nothing to write.
+write_if_changed() {
+    local file=$1 text=$2
+    [[ -f $file && $(<"$file") == "$text" ]] && return 1
+    mkdir -p -- "$(dirname -- "$file")"
+    printf '%s\n' "$text" >"$file"
+}
+
+# Runs FILTER (a command and its arguments) over FILE, writing FILE back -
+# in place - only when that changes it.
+filter_file() {
+    local file=$1 tmp
+    shift
+    tmp=$(mktemp) || return 1
+    if "$@" <"$file" >"$tmp" && ! cmp -s -- "$tmp" "$file"; then
+        cat -- "$tmp" >"$file"
+    fi
+    rm -f -- "$tmp"
+}
+
+# purpura-themed as where xdg-desktop-portal gets the desktop's settings
+# from, ahead of the GTK portal: D-Bus starts it when it's first asked, and
+# the portal takes the accent color from it. The portal's told when this
+# changes anything.
+setup_portal_backend() {
+    local data=${XDG_DATA_HOME:-$HOME/.local/share} config=${XDG_CONFIG_HOME:-$HOME/.config}
+    local conf system=/usr/share/xdg-desktop-portal/hyprland-portals.conf changed=0
+    write_if_changed "$data/dbus-1/services/$PORTAL_NAME.service" "[D-BUS Service]
+Name=$PORTAL_NAME
+Exec=$LIVE_THEME/purpura-themed" && changed=1
+    write_if_changed "$data/xdg-desktop-portal/portals/purpura.portal" "[portal]
+DBusName=$PORTAL_NAME
+Interfaces=org.freedesktop.impl.portal.Settings" && changed=1
+
+    # The portal reads only the first hyprland-portals.conf it finds, so
+    # yours starts as a copy of the system one (xdg-desktop-portal-
+    # hyprland's) with purpura put first for the settings.
+    conf=$config/xdg-desktop-portal/hyprland-portals.conf
+    if [[ ! -f $conf ]]; then
+        mkdir -p -- "${conf%/*}"
+        if [[ -f $system ]]; then
+            cp -- "$system" "$conf"
+        else
+            printf '[preferred]\ndefault=hyprland;gtk\n' >"$conf"
+        fi
+        changed=1
+    fi
+    local before
+    before=$(<"$conf")
+    filter_file "$conf" awk '
+        function flush() { if (!done) print "org.freedesktop.impl.portal.Settings=purpura;gtk"; done = 1 }
+        /^[[:space:]]*\[/ {
+            if (inside) flush()
+            inside = ($0 ~ /^[[:space:]]*\[preferred\][[:space:]]*$/)
+            if (inside) seen = 1
+            print; next
+        }
+        inside && /^[[:space:]]*org\.freedesktop\.impl\.portal\.Settings[[:space:]]*=/ {
+            value = $0; sub(/^[^=]*=[[:space:]]*/, "", value)
+            n = split(value, parts, ";"); out = "purpura"
+            for (i = 1; i <= n; i++) {
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", parts[i])
+                if (parts[i] != "" && parts[i] != "purpura") out = out ";" parts[i]
+            }
+            print "org.freedesktop.impl.portal.Settings=" out; done = 1; next
+        }
+        { print }
+        END {
+            if (inside) flush()
+            else if (!seen) { print "[preferred]"; print "org.freedesktop.impl.portal.Settings=purpura;gtk" }
+        }'
+    [[ $(<"$conf") == "$before" ]] || changed=1
+
+    if ((changed)); then
+        info "Set xdg-desktop-portal to take the accent color from purpura-themed (${conf/#$HOME/\~})."
+        gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+            --method org.freedesktop.DBus.ReloadConfig >/dev/null 2>&1 || true
+        systemctl --user try-restart xdg-desktop-portal.service >/dev/null 2>&1 || true
+    fi
+}
+
+# The accent color DEST's METHOD (a Settings Read or ReadOne) answers with,
+# as rrggbb.
+read_live_accent() {
+    local reply
+    reply=$(gdbus call --session --timeout 10 --dest "$1" --object-path /org/freedesktop/portal/desktop \
+        --method "$2" org.freedesktop.appearance accent-color 2>/dev/null) || return 1
+    [[ $reply =~ \(([-+.0-9eE]+),\ ([-+.0-9eE]+),\ ([-+.0-9eE]+)\) ]] || return 1
+    awk -v r="${BASH_REMATCH[1]}" -v g="${BASH_REMATCH[2]}" -v b="${BASH_REMATCH[3]}" 'BEGIN {
+        if (r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1) exit 1
+        printf "%02x%02x%02x\n", r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5
+    }'
+}
+
+# Whether apps get the accent color from purpura-themed: the portal answers
+# with what it does (asked a few times, as they can differ by a frame while
+# a color fades). With no session to ask - installing from a console - set
+# up is taken for working.
+portal_serves_accent() {
+    local ours theirs try
+    [[ -x $LIVE_THEME/purpura-themed ]] || return 1
+    if ! gdbus call --session --timeout 3 --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+        --method org.freedesktop.DBus.GetId >/dev/null 2>&1; then
+        [[ -f ${XDG_DATA_HOME:-$HOME/.local/share}/xdg-desktop-portal/portals/purpura.portal ]]
+        return
+    fi
+    for ((try = 0; try < 5; try++)); do
+        ours=$(read_live_accent "$PORTAL_NAME" org.freedesktop.impl.portal.Settings.Read) || return 1
+        theirs=$(read_live_accent org.freedesktop.portal.Desktop org.freedesktop.portal.Settings.ReadOne) || return 1
+        [[ $ours == "$theirs" ]] && return 0
+        sleep 0.3
+    done
+    return 1
+}
+
+# Whether GTK 4 takes the desktop's accent color: 4.24 and later.
+gtk4_follows_accent() {
+    local version
+    version=$(pkg-config --modversion gtk4 2>/dev/null) || version=$(pacman -Q gtk4 2>/dev/null) || return 1
+    version=${version##* }  # pacman's "gtk4 1:4.24.1-1"
+    version=${version#*:}
+    version=${version%%-*}
+    [[ $version =~ ^[0-9]+(\.[0-9]+)*$ ]] || return 1
+    [[ $(printf '%s\n' 4.24 "$version" | sort -V | head -n 1) == 4.24 ]]
+}
+
+# gtk-modules in a GTK 3 settings.ini with MODULE (a path) last in it and any
+# other build of ours taken out - or only taken out, for no MODULE.
+set_gtk3_module() {
+    filter_file "$1" awk -v mod="$2" '
+        function flush() { if (!done && mod != "") print "gtk-modules=" mod; done = 1 }
+        /^[[:space:]]*\[/ {
+            if (inside) flush()
+            inside = ($0 ~ /^[[:space:]]*\[Settings\][[:space:]]*$/)
+            if (inside) seen = 1
+            print; next
+        }
+        inside && /^[[:space:]]*gtk-modules[[:space:]]*=/ {
+            value = $0; sub(/^[^=]*=[[:space:]]*/, "", value)
+            n = split(value, parts, ":"); out = ""
+            for (i = 1; i <= n; i++)
+                if (parts[i] != "" && parts[i] !~ /libpurpura-gtk3-module\.so$/) out = out (out == "" ? "" : ":") parts[i]
+            if (mod != "") out = out (out == "" ? "" : ":") mod
+            if (out != "") print "gtk-modules=" out
+            done = 1; next
+        }
+        { print }
+        END {
+            if (inside) flush()
+            else if (!seen && mod != "") { print "[Settings]"; print "gtk-modules=" mod }
+        }'
+}
+
+# The GTK settings the live color needs, made in ROOT: the stage, so the
+# install brings them as they are already, and $HOME once they're built.
+# GTK 3 loads the module from gtk-3.0/settings.ini; gtk-4.0/gtk.css has its
+# @import of purpura-live.css only where GTK 4 gets the accent color from
+# purpura-themed to fill it in - anywhere else, the colors it names would
+# be missing.
+apply_live_gtk() {
+    local ini=$1/.config/gtk-3.0/settings.ini css=$1/.config/gtk-4.0/gtk.css module=""
+    if [[ -f $LIVE_THEME/libpurpura-gtk3-module.so && -x $LIVE_THEME/purpura-themed ]]; then
+        module=$LIVE_THEME/libpurpura-gtk3-module.so
+    fi
+    if [[ -f $ini && $(realpath -m -- "$ini") != "$REPO"/* ]]; then
+        set_gtk3_module "$ini" "$module"
+    fi
+    [[ -f $css && $(realpath -m -- "$css") != "$REPO"/* ]] || return 0
+    if gtk4_follows_accent && portal_serves_accent; then
+        filter_file "$css" awk '
+            { line[NR] = $0; if ($0 ~ /^@import .purpura-live\.css.;/) has = 1 }
+            END {
+                for (i = 1; i <= NR; i++) {
+                    print line[i]
+                    if (!has && line[i] ~ /^@import .colors\.css.;/) { print "@import '\''purpura-live.css'\'';"; has = 1 }
+                }
+            }'
+    else
+        filter_file "$css" sed "/^@import 'purpura-live\.css';/d"
+    fi
+}
+
+# purpura-live.lua run in the Hyprland that's running (it runs at every
+# start and reload): the borders kept for a color picked in the shell, and
+# the Qt theme, once it's built, for apps started from here on.
+hyprland_live_eval() {
+    [[ -f $HOME/.config/hypr/purpura-live.lua ]] || return 0
+    hyprland_eval "local live = loadfile(os.getenv('HOME') .. '/.config/hypr/purpura-live.lua'); if live then live() end"
+}
+
+# Lua run in the Hyprland that's running, if there is one.
+hyprland_eval() {
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null || return 0
+    hyprctl eval "$1" >/dev/null 2>&1 || warn "Hyprland didn't take: $1"
+}
+
+# Breeze draws focus and hover in kdeglobals' colors, which open Qt apps
+# reread on this - once kdeglobals has the new ones.
+poke_kde_colors() {
+    local rel
+    for rel in "${SYNCED[@]}"; do
+        if [[ $rel == .config/kdeglobals || $rel == .local/share/color-schemes/* ]]; then
+            gdbus emit --session --object-path /KGlobalSettings \
+                --signal org.kde.KGlobalSettings.notifyChange 0 0 >/dev/null 2>&1 || true
+            return 0
+        fi
+    done
+}
+
+# One recolor at a time: an install and --recolor-live, or two of those.
+# Held until the script exits; waited for at most TIMEOUT seconds, if given.
+lock_recolor() {
+    command -v flock >/dev/null || return 0
+    mkdir -p -- "$STATE_DIR"
+    exec 9>"$STATE_DIR/recolor.lock"
+    flock ${1:+-w "$1"} 9 || die "Another recolor (an install?) is still going - try again once it's done."
+}
+
+# What --recolor-live recolors: the version installed, so a color picked in
+# the shell doesn't also bring in whatever the checkout's been pulled to
+# since - the working tree while that's still at the commit installed (as
+# --install took it, edits not committed yet included), else that commit.
+# Only what the color's in (the files recolor.py recolors, and the images
+# recolor_stage does), and of that, not:
+#  - the shell's own files: it's in the color already, and changing them
+#    would reload it;
+#  - personal files (from an .example): yours, and only seeded once;
+#  - qt6ct's folder: every open Qt app reloads its theme when that changes,
+#    and the colors aren't read from it (the palette is
+#    ~/.local/share/color-schemes/PurpleBlack.colors) - --install brings it
+#    along next time.
+stage_for_live_recolor() {
+    local commit="" head="" rel
+    local -a files=() themed=() paths=(.config)
+    local -A keep=()
+    STAGE=$(mktemp -d)
+    trap 'rm -rf "$STAGE"' EXIT
+    [[ -r $STATE_DIR/commit ]] && commit=$(<"$STATE_DIR/commit")
+    head=$(git -C "$REPO" rev-parse HEAD 2>/dev/null) || head=""
+    if [[ -n $commit && -n $head && $commit != "$head" ]] && git -C "$REPO" cat-file -e "$commit^{commit}" 2>/dev/null; then
+        git -C "$REPO" cat-file -e "$commit:.local" 2>/dev/null && paths+=(.local)
+        git -C "$REPO" archive "$commit" -- "${paths[@]}" | tar -x -C "$STAGE"
+    else
+        mapfile -d '' -t files < <(tracked_files)
+        for rel in "${files[@]}"; do
+            [[ -f $REPO/$rel ]] || continue
+            mkdir -p -- "$STAGE/$(dirname -- "$rel")"
+            cp -p -- "$REPO/$rel" "$STAGE/$rel"
+        done
+    fi
+
+    rm -rf -- "$STAGE/.config/quickshell" "$STAGE/.config/qt6ct"
+    mapfile -d '' -t files < <(cd "$STAGE" && find . -type f ! -name '*.example' -printf '%P\0')
+    if ((${#files[@]})); then
+        mapfile -d '' -t themed < <(cd "$STAGE" && "${RECOLOR[@]}" --themed "${files[@]}")
+    fi
+    for rel in "${themed[@]}"; do
+        keep[$rel]=1
+    done
+    for rel in "${files[@]}"; do
+        case $rel in
+            .config/hypr/wallpapers/*.png | .config/fastfetch/*.gif) keep[$rel]=1 ;;
+        esac
+    done
+    while IFS= read -r -d '' rel; do
+        [[ -n ${keep[$rel]:-} ]] || rm -f -- "$STAGE/$rel"
+    done < <(cd "$STAGE" && find . -type f -printf '%P\0')
+    find "$STAGE" -mindepth 1 -type d -empty -delete
+    fix_home_paths
+}
+
+# hyprpaper keeps the wallpaper it loaded; started again, it loads it anew.
+restart_hyprpaper() {
+    local -a pids=()
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null || return 0
+    mapfile -t pids < <(pgrep -u "$EUID" -x hyprpaper || true)
+    ((${#pids[@]})) || return 0
+    stop_pids "${pids[@]}"
+    if [[ $(hyprctl dispatch 'hl.dsp.exec_cmd("hyprpaper")' 2>&1) != *ok* ]]; then
+        warn "Couldn't start hyprpaper again for the recolored wallpaper - start it with: hyprpaper"
+    fi
+}
+
+# --recolor-live COLOR: what the shell runs a moment after a color's picked
+# in Settings > General > Accent (components/common/Theme.qml), once the
+# shell and the open GTK and Qt apps are in it. Brings along what apps only
+# read when they start - recolored from the version installed, the same way
+# --install does it - and hands the borders, kitty, the wallpaper and
+# Breeze theirs. In the background: it asks nothing, warnings go to the
+# shell's log, the rest to $STATE_DIR/recolor-live.log.
+recolor_live() {
+    local rel picked wallpaper=0 hypr=$HOME/.config/hypr/hyprland.lua
+    COLOR=$(normalize_hex "$COLOR") || die "--recolor-live wants a hex color like 00c8ff"
+    command -v python3 >/dev/null || die "Recoloring the configs needs python3."
+    lock_recolor 600
+    exec >"$STATE_DIR/recolor-live.log"
+    printf '%s: --recolor-live %s\n' "$(date '+%F %T')" "#$COLOR"
+
+    # A color picked since has its own run coming (or waiting here).
+    picked=$(current_color)
+    if [[ $picked != "$COLOR" ]]; then
+        info "#$picked was picked since, so that one's run recolors."
+        return 0
+    fi
+    if [[ $(previous_color) == "$COLOR" ]]; then
+        info "Everything's in #$COLOR already."
+        return 0
+    fi
+
+    stage_for_live_recolor
+    recolor_stage
+    apply_live_gtk "$STAGE"
+    SYNC_BACKUP=$HOME/.config/purpura-backups/last-color-change
+    sync_stage
+    printf '#%s\n' "$COLOR" >"$STATE_FILE"
+
+    if [[ -f $hypr ]]; then
+        keep_hypr_borders "$hypr"
+        hand_hypr_borders
+    fi
+    pkill -USR1 -u "$EUID" -x kitty || true
+    for rel in "${SYNCED[@]}"; do
+        [[ $rel == .config/hypr/wallpapers/* ]] && wallpaper=1
+    done
+    if ((wallpaper)); then
+        restart_hyprpaper
+    fi
+    poke_kde_colors
+    info "Done."
 }
 
 # ---------------- the running shell ----------------
@@ -844,7 +1338,7 @@ start_shell() {
 # completely once everything open has been restarted. The warning comes
 # before any of the work, leaving time to save; the closing comes last.
 warn_about_closing_apps() {
-    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && $COLOR != "$(previous_color)" ]] || return 0
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && $COLOR != "$(current_color)" ]] || return 0
     command -v hyprctl >/dev/null || return 0
     say "Open apps"
     warn "Changing the color closes EVERYTHING that's open when the install finishes: every window on every workspace, browsers and games included. Anything unsaved is lost, so save your work now."
@@ -954,6 +1448,10 @@ main() {
     ((EUID != 0)) || die "Run this as your normal user, not root - it asks for sudo when it needs it."
     if ((TOGGLE_LINKS)); then
         toggle_links
+        return
+    fi
+    if ((LIVE_RECOLOR)); then
+        recolor_live
         return
     fi
     choose_color

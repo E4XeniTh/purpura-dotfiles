@@ -67,7 +67,7 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 -- qt6ct (not a full Plasma/KDE session) picks the Qt6 style/palette -
 -- see ~/.config/qt6ct/qt6ct.conf: Breeze, in the PurpleBlack color scheme.
--- purpura.lua swaps it for the purpura theme once that's built - qt6ct with
+-- purpura-live.lua swaps it for the purpura theme once that's built - qt6ct with
 -- its palette following Settings > General > Accent live - building on
 -- whichever one is named here.
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
