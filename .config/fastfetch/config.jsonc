@@ -15,7 +15,7 @@
       "9": ""
     },
     "width": 45,
-    "height": 45,
+    "height": 20,
     "padding": {
       "top": 0,
       "left": 5,
@@ -191,32 +191,6 @@
       "key": "╰─  RAM      ",
       "type": "memory",
       "format": "{total}",
-    },
-    "break",
-    {
-      "key": "╭─ 󰍹 MONITOR  ",
-      "type": "custom",
-      "format": "AOC 24G2W1G4",
-    },
-    {
-      "key": "│  󰌌 KBD      ",
-      "type": "custom",
-      "format": "LOGITECH G PRO X TKL ",
-    },
-    {
-      "key": "│  󰍽 MOUSE    ",
-      "type": "custom",
-      "format": "LOGITECH G703 HERO",
-    },
-    {
-      "key": "│  󰋋 HP       ",
-      "type": "custom",
-      "format": "LOGITECH G733",
-    },
-    {
-      "key": "╰─  MIC      ",
-      "type": "custom",
-      "format": "TRUST GXT 242 LANCE",
     },
     "break",
     /*{
