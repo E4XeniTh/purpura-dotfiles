@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import "../../Config.js" as Config
 import "IdleLogic.js" as Logic
 import "../common"
+import "../common/HyprlandWindows.js" as HyprlandWindows
 
 // Settings > General > Power at work: locking the screen, dimming the
 // monitors and suspending the computer after a while without activity,
@@ -199,7 +200,7 @@ Scope {
     // Monitor name -> when it last had activity (ms).
     property var stamps: ({})
 
-    // The monitors showing a window in real fullscreen (IdleLogic.js's
+    // The monitors showing a window in real fullscreen (HyprlandWindows.js's
     // fullscreenMonitors()), which auto-dim leaves be while unlocked.
     property var watchedNames: []
 
@@ -225,6 +226,9 @@ Scope {
         function onRawEvent(event) {
             if (event.name === "configreloaded") root.applyLayerRule()
             else if (event.name === "fullscreen" && clientsTimer.running) clientsTimer.triggered()
+            // A special workspace opened or closed: Quickshell's monitors asked
+            // again, for the next check's shownWorkspaces().
+            else if ((event.name === "activespecial" || event.name === "activespecialv2") && clientsTimer.running) Hyprland.refreshMonitors()
         }
     }
 
@@ -265,9 +269,9 @@ Scope {
                 } catch (e) {
                     return
                 }
-                const monitors = Hyprland.monitors.values.map(m => ({ id: m.id, name: m.name, shown: Logic.shownWorkspaces(m) }))
+                const monitors = Hyprland.monitors.values.map(m => ({ id: m.id, name: m.name, shown: HyprlandWindows.shownWorkspaces(m) }))
 
-                const watched = Logic.fullscreenMonitors(clients, monitors)
+                const watched = HyprlandWindows.fullscreenMonitors(clients, monitors)
                 if (!Logic.sameList(watched, root.watchedNames)) {
                     root.watchedNames = watched
                     root.evaluate(false)

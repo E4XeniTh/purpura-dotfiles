@@ -18,3 +18,32 @@ function same(a, b) {
     if (!a || !b) return false
     return a === b || (a.id >= 1 && a.id === b.id)
 }
+
+// The monitors showing a window in real fullscreen - not maximized - on a
+// workspace on view there: `clients` is `hyprctl clients -j`, `monitors`
+// [{ id, name, shown }] with `shown` the ids of the workspaces on view on it
+// (its active one, and a special one open over it).
+function fullscreenMonitors(clients, monitors) {
+    const names = []
+    for (const client of clients || []) {
+        if (!client || client.mapped === false || client.hidden === true) continue
+        // Hyprland's fullscreen modes are bits: 1 maximized, 2 fullscreen.
+        if (((Number(client.fullscreen) || 0) & 2) === 0) continue
+        const workspace = client.workspace ? client.workspace.id : undefined
+        const monitor = (monitors || []).find(m => m.id === client.monitor)
+        if (!monitor || (monitor.shown || []).indexOf(workspace) < 0) continue
+        if (names.indexOf(monitor.name) < 0) names.push(monitor.name)
+    }
+    return names
+}
+
+// The ids of the workspaces on view on a monitor, from Quickshell's
+// HyprlandMonitor: its active one, and the special one open over it (as of
+// the last time Quickshell asked Hyprland about the monitors).
+function shownWorkspaces(monitor) {
+    const ids = []
+    if (monitor && monitor.activeWorkspace) ids.push(monitor.activeWorkspace.id)
+    const special = monitor && monitor.lastIpcObject ? monitor.lastIpcObject.specialWorkspace : null
+    if (special && special.id) ids.push(special.id)
+    return ids
+}

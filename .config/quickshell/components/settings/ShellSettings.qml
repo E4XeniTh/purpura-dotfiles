@@ -81,6 +81,8 @@ Item {
     readonly property int nlStart: root.nightLight ? root.nightLight.scheduleStart : 21 * 60
     readonly property int nlEnd: root.nightLight ? root.nightLight.scheduleEnd : 7 * 60
     readonly property int nlFadeIndex: root.nightLight ? root.nightLight.fadeIndex : 3
+    readonly property bool nlDisableDuringFullscreen: !root.nightLight || root.nightLight.disableDuringFullscreen
+    readonly property bool nlSteppedAside: !!root.nightLight && root.nightLight.steppedAside
 
     function formatDuration(minutes) {
         const h = Math.floor(minutes / 60)
@@ -1959,6 +1961,61 @@ Item {
                                     indented: false
                                     text: "How warm the tint gets - further right is warmer."
                                 }
+                            }
+
+                            // ---------------- disable during fullscreen ----------------
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.topMargin: Config.scaled(8, root.uiScale)
+                                spacing: Config.scaled(8, root.uiScale)
+
+                                CheckSquare {
+                                    Layout.preferredWidth: Config.scaled(20, root.uiScale)
+                                    Layout.preferredHeight: Config.scaled(20, root.uiScale)
+                                    uiScale: root.uiScale
+                                    checked: root.nlDisableDuringFullscreen
+                                    tint: Config.fgcolor
+                                    hovered: checkBoxMouse15.containsMouse || checkLabelMouse15.containsMouse
+
+                                    MouseArea {
+                                        id: checkBoxMouse15
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        onClicked: root.nightLight.setDisableDuringFullscreen(!root.nlDisableDuringFullscreen)
+                                    }
+                                }
+
+                                Text {
+                                    text: "Disable During Fullscreen"
+                                    color: Config.fgcolor
+                                    font.family: Config.fontfamily
+                                    font.pixelSize: Config.scaled(13, root.uiScale)
+                                    font.bold: true
+
+                                    MouseArea {
+                                        id: checkLabelMouse15
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        onClicked: root.nightLight.setDisableDuringFullscreen(!root.nlDisableDuringFullscreen)
+                                    }
+                                }
+
+                                Text {
+                                    visible: root.nlSteppedAside && root.nlEnabled
+                                    text: "(off now - something's fullscreen)"
+                                    color: Config.fgcolorhint
+                                    font.family: Config.fontfamily
+                                    font.pixelSize: Config.scaled(13, root.uiScale)
+                                }
+
+                                Item { Layout.fillWidth: true }
+                            }
+
+                            SettingHint {
+                                // Close under the setting it's for, like the Power category's.
+                                Layout.topMargin: -Config.scaled(6, root.uiScale)
+                                uiScale: root.uiScale
+                                text: "While an app is fullscreen on any screen, night light fades out as if switched off, and comes back once nothing is."
                             }
 
                             // ---------------- scheduled ----------------

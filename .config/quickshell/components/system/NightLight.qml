@@ -1,14 +1,17 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtQuick
 import "NightLightLogic.js" as Fade
+import "../common/HyprlandWindows.js" as HyprlandWindows
 
 // Night light: tints the screen warm through hyprsunset, driven live over
 // `hyprctl hyprsunset`. A manual toggle, a strength, an optional daily
 // schedule, and a fade that eases the tint in or out over a set time when
 // the schedule turns it on or off - through hyprsunset's 100 K steps, with
 // Hyprland gliding between them (see NightLightLogic.js). Switched by hand,
-// it changes at once.
+// it changes at once. And, unless Disable During Fullscreen is turned off, it
+// steps aside while an app is fullscreen (see "fullscreen" below).
 //
 // Unlike the other settings categories, this owns its settings file
 // (nightlightsettings.json) instead of only reading it: the schedule flips
@@ -28,6 +31,8 @@ Scope {
         return (root.store.strength !== undefined && !isNaN(n)) ? Math.max(0, Math.min(1, n)) : 0.5
     }
     readonly property bool scheduled: root.store.scheduled === true
+    // On unless turned off.
+    readonly property bool disableDuringFullscreen: root.store.disableDuringFullscreen !== false
     // Minutes since midnight.
     readonly property int scheduleStart: root.minutesOr(root.store.scheduleStart, 21 * 60)
     readonly property int scheduleEnd: root.minutesOr(root.store.scheduleEnd, 7 * 60)
@@ -80,6 +85,7 @@ Scope {
     }
     function setStrength(value) { root.update({ strength: Math.round(Math.max(0, Math.min(1, value)) * 100) / 100 }) }
     function setScheduled(on) { root.update({ scheduled: !!on }) }
+    function setDisableDuringFullscreen(on) { root.update({ disableDuringFullscreen: !!on }) }
     function setSchedule(start, end) { root.update({ scheduleStart: start, scheduleEnd: end }) }
     function setFadeIndex(index) {
         const i = Math.max(0, Math.min(root.fadeStops.length - 1, Math.round(index)))
@@ -149,9 +155,9 @@ Scope {
     // full-length fade back from almost nowhere.
     function startFade(faded) {
         if (!root.started) return
-        // Worked out here, from `enabled` itself, so it can't be a step
-        // behind the change that called this.
-        const target = root.enabled ? root.miredFor(root.strength) : root.neutralMired
+        // Worked out here, from `enabled` itself (through `tinted`), so it
+        // can't be a step behind the change that called this.
+        const target = root.tinted ? root.miredFor(root.strength) : root.neutralMired
         const distance = Math.abs(target - root.currentMired)
         const full = Math.abs(root.miredFor(root.strength) - root.neutralMired)
         fadeTimer.stop()
@@ -193,7 +199,7 @@ Scope {
             }
             root.fading = false
             // Faded out to 6500 K: now no tint at all.
-            if (!root.enabled) root.show(root.quickGlideMs)
+            if (!root.tinted) root.show(root.quickGlideMs)
         }
     }
 
@@ -202,12 +208,99 @@ Scope {
     // Strength edits apply straight away (it's a live preview while
     // dragging); mid-fade, the fade carries on toward the new strength.
     onStrengthChanged: {
-        if (!root.started || !root.enabled) return
+        if (!root.started || !root.tinted) return
         if (root.fading) {
             root.startFade(true)
         } else {
             root.currentMired = root.miredFor(root.strength)
             root.show(root.quickGlideMs)
+        }
+    }
+
+    // ---------------- fullscreen ----------------
+    // With Disable During Fullscreen on, a window in real fullscreen (not
+    // maximized) on a workspace on view, on any monitor - hyprsunset tints
+    // them all alike - fades the tint out as switching it off by hand does,
+    // and once none is, back in. The setting itself stays as it is, and the
+    // schedule still switches it: whatever it's switched to shows once
+    // nothing's fullscreen. Hyprland doesn't say where its fullscreen windows
+    // are, so it's asked - a moment after a window goes in or out of
+    // fullscreen, opens, closes or moves, or another workspace is shown, and
+    // every 15 seconds besides, in case something went by unsaid.
+    property bool fullscreenShown: false
+    readonly property bool watchingFullscreen: root.started && root.disableDuringFullscreen
+    readonly property bool steppedAside: root.watchingFullscreen && root.fullscreenShown
+
+    // What the screen shows: switched on, and not stepped aside.
+    readonly property bool tinted: root.enabled && !root.steppedAside
+
+    onSteppedAsideChanged: root.startFade(false)
+    // Asked afresh once it's turned on again, rather than going by what was
+    // fullscreen when it was turned off.
+    onWatchingFullscreenChanged: {
+        if (root.watchingFullscreen) fullscreenCheck.restart()
+        else root.fullscreenShown = false
+    }
+
+    // The events after which what's fullscreen and on view can have changed.
+    readonly property var fullscreenEvents: ({
+        fullscreen: true, openwindow: true, closewindow: true, movewindow: true, movewindowv2: true,
+        workspace: true, workspacev2: true, focusedmon: true, focusedmonv2: true,
+        activespecial: true, activespecialv2: true, moveworkspace: true, moveworkspacev2: true,
+        destroyworkspace: true, destroyworkspacev2: true, monitoradded: true, monitorremoved: true
+    })
+
+    Connections {
+        target: Hyprland
+        enabled: root.watchingFullscreen
+
+        function onRawEvent(event) {
+            // Quickshell doesn't follow a special workspace opening or closing
+            // by itself: asked again, in time for the check (see
+            // HyprlandWindows.js's shownWorkspaces()).
+            if (event.name === "activespecial" || event.name === "activespecialv2") Hyprland.refreshMonitors()
+            // workspace.lua switching a monitor that isn't focused, which
+            // Hyprland itself says nothing of.
+            const shown = event.name === "custom" && String(event.data).indexOf("purpura-workspace,") === 0
+            if (shown || root.fullscreenEvents[event.name]) fullscreenCheck.restart()
+        }
+    }
+
+    // A burst of events asks once.
+    Timer {
+        id: fullscreenCheck
+
+        interval: 100
+        repeat: false
+        onTriggered: {
+            if (!root.watchingFullscreen) return
+            fullscreenProcess.running = false
+            fullscreenProcess.running = true
+        }
+    }
+
+    Timer {
+        interval: 15000
+        repeat: true
+        running: root.watchingFullscreen
+        onTriggered: fullscreenCheck.restart()
+    }
+
+    Process {
+        id: fullscreenProcess
+
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let clients
+                try {
+                    clients = JSON.parse(text)
+                } catch (e) {
+                    return
+                }
+                const monitors = Hyprland.monitors.values.map(m => ({ id: m.id, name: m.name, shown: HyprlandWindows.shownWorkspaces(m) }))
+                root.fullscreenShown = HyprlandWindows.fullscreenMonitors(clients, monitors).length > 0
+            }
         }
     }
 
@@ -281,13 +374,13 @@ Scope {
         if (root.started || !root.storeReady || !root.availabilityKnown) return
         root.syncSchedule()
         root.started = true
-        root.currentMired = root.enabled ? root.miredFor(root.strength) : root.neutralMired
+        root.currentMired = root.tinted ? root.miredFor(root.strength) : root.neutralMired
         if (root.available) root.spawnDaemon()
     }
 
     // 0 = identity (no tint at all).
     function desiredKelvin() {
-        if (!root.enabled && !root.fading) return 0
+        if (!root.tinted && !root.fading) return 0
         return Math.round(1e6 / root.currentMired)
     }
 
