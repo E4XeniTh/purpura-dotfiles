@@ -1,21 +1,31 @@
-@define-color accent_color #9600FA;
+/* purpura's highlight, in the two shades everything below is drawn in -
+ * purpura.sh --install recolors these two lines like every other config. */
+@define-color purpura_accent #9600FA;
+@define-color purpura_accent_dark #3C0064;
+
+/* No accent_color here: GTK (4.24 and later) gives apps the desktop's
+ * accent color under that name - purpura's, live, from purpura-themed - and
+ * one defined here would hide it. */
 @define-color accent_fg_color #000000;
-@define-color accent_bg_color #9600FA;
+@define-color accent_bg_color @purpura_accent;
 @define-color window_bg_color #000000;
-@define-color window_fg_color #9600FA;
+@define-color window_fg_color @purpura_accent;
 @define-color headerbar_bg_color #000000;
-@define-color headerbar_fg_color #9600FA;
+@define-color headerbar_fg_color @purpura_accent;
 @define-color popover_bg_color #000000;
-@define-color popover_fg_color #9600FA;
+@define-color popover_fg_color @purpura_accent;
 @define-color view_bg_color #000000;
-@define-color view_fg_color #9600FA;
+@define-color view_fg_color @purpura_accent;
 @define-color card_bg_color #000000;
-@define-color card_fg_color #9600FA;
+@define-color card_fg_color @purpura_accent;
 @define-color sidebar_bg_color @window_bg_color;
 @define-color sidebar_fg_color @window_fg_color;
 @define-color sidebar_border_color @window_bg_color;
 @define-color sidebar_backdrop_color @window_bg_color;
-@define-color theme_selected_bg_color alpha(@accent_color, 0.15);
+@define-color theme_selected_bg_color alpha(@purpura_accent, 0.15);
 @define-color theme_selected_fg_color #000000;
 
 @import 'colors.css';
+/* The same colors again, following the accent color live (see there) - the
+ * line's taken out by purpura.sh where that can't work. */
+@import 'purpura-live.css';
