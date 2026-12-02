@@ -73,7 +73,7 @@ Rectangle {
 
     color: "transparent"
     border.width: Config.scaled(2, root.uiScale)
-    border.color: Config.fgcolor
+    border.color: Theme.fgcolor
     radius: 0
 
     implicitHeight: Config.scaled(34, root.uiScale)
@@ -100,7 +100,7 @@ Rectangle {
             ColorOverlay {
                 anchors.fill: volIcon
                 source: volIcon
-                color: iconArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                color: iconArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
             }
 
             MouseArea {
@@ -134,8 +134,8 @@ Rectangle {
                 value: root.volume
                 segmentCount: 18
                 // Same red-on-mute treatment as VolumeOsd.qml/DeviceSlider.qml.
-                litColor: root.muted ? Config.fgcolorred : (dragArea.containsMouse ? Config.fgcolorlight : Config.fgcolor)
-                unlitColor: root.muted ? Qt.darker(Config.fgcolorred, 2.5) : Config.fgcolordark
+                litColor: root.muted ? Config.fgcolorred : (dragArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor)
+                unlitColor: root.muted ? Qt.darker(Config.fgcolorred, 2.5) : Theme.fgcolordark
             }
 
             MouseArea {
@@ -157,7 +157,7 @@ Rectangle {
             width: Config.scaled(40, root.uiScale)
             horizontalAlignment: Text.AlignRight
             text: Math.round(root.volume * 100) + "%"
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true
@@ -302,7 +302,7 @@ Rectangle {
 
                             Rectangle {
                                 anchors.fill: parent
-                                color: entryMouse.containsMouse ? Config.fgcolordark : "transparent"
+                                color: entryMouse.containsMouse ? Theme.fgcolordark : "transparent"
 
                                 Text {
                                     anchors {
@@ -318,7 +318,7 @@ Rectangle {
                                         : entryDelegate.modelData.description.length > 0 ? entryDelegate.modelData.description
                                         : entryDelegate.modelData.name)
                                     textFormat: Text.PlainText
-                                    color: entryDelegate.isActive ? Config.fgcolorlight : Config.fgcolor
+                                    color: entryDelegate.isActive ? Theme.fgcolorlight : Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: entryDelegate.isActive
@@ -360,7 +360,7 @@ Rectangle {
                                 rightMargin: Config.scaled(8, root.uiScale)
                             }
                             height: Config.scaled(1, root.uiScale)
-                            color: Config.fgcolordark
+                            color: Theme.fgcolordark
                         }
                     }
 
@@ -371,7 +371,7 @@ Rectangle {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: soundSettingsMouse.containsMouse ? Config.fgcolordark : "transparent"
+                            color: soundSettingsMouse.containsMouse ? Theme.fgcolordark : "transparent"
 
                             Text {
                                 anchors {
@@ -383,7 +383,7 @@ Rectangle {
                                 verticalAlignment: Text.AlignVCenter
 
                                 text: "Sound Settings"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 elide: Text.ElideRight
@@ -421,7 +421,7 @@ Rectangle {
                 color: "transparent"
 
                 border.width: Config.scaled(2, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 radius: 0
 

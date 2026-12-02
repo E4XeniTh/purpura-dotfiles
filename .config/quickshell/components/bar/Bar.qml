@@ -171,7 +171,7 @@ Scope {
                 color: Config.fillcolor
                 radius: 0
                 border.width: Config.scaled(2, bar.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 // Left-clicking anywhere on the bar closes an open tray
                 // menu (or the volume widget's own playback-picker menu) -
@@ -196,7 +196,7 @@ Scope {
                     id: trayItem
                     uiScale: bar.uiScale
                     border.width: Config.scaled(2, bar.uiScale)
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
                     width: trayWidth < 16 ? 0 : trayWidth + Config.scaled(16, bar.uiScale)
                     implicitHeight: bar.buttonHeight
                     anchors.margins: Config.scaled(10, bar.uiScale)
@@ -235,7 +235,7 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: clockCard.left
                     anchors.rightMargin: Config.scaled(15, bar.uiScale)
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
 
                 Rectangle {
@@ -246,8 +246,8 @@ Scope {
                     border.width: Config.scaled(2, bar.uiScale)
                     // Red while a power action waits to run (the power menu's
                     // timer, see components/power/PowerTimer.qml).
-                    border.color: root.dashboard && root.dashboard.powerTimerActive ? Config.fgcolorred : Config.fgcolor
-                    color: clockmouseArea.containsMouse ? Config.fgcolorhover : "transparent"
+                    border.color: root.dashboard && root.dashboard.powerTimerActive ? Config.fgcolorred : Theme.fgcolor
+                    color: clockmouseArea.containsMouse ? Theme.fgcolorhover : "transparent"
                     Clock {
                         id: clock
                         uiScale: bar.uiScale
@@ -272,7 +272,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: clockCard.right
                         anchors.leftMargin: Config.scaled(16, bar.uiScale)
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                     }
                 }
 
@@ -342,8 +342,8 @@ Scope {
                     readonly property bool highlighted: (root.updater ? root.updater.highlightOnUpdates && root.updater.totalUpdates > 0 : false)
 
                     border.width: Config.scaled(2, bar.uiScale)
-                    border.color: updaterButton.highlighted ? Config.fgcolorlight : Config.fgcolor
-                    color: updaterMouseArea.containsMouse ? Config.fgcolorhover : "transparent"
+                    border.color: updaterButton.highlighted ? Theme.fgcolorlight : Theme.fgcolor
+                    color: updaterMouseArea.containsMouse ? Theme.fgcolorhover : "transparent"
 
                     MouseArea {
                         id: updaterMouseArea
@@ -370,7 +370,7 @@ Scope {
                     ColorOverlay {
                         anchors.fill: updaterIcon
                         source: updaterIcon
-                        color: updaterButton.highlighted ? Config.fgcolorlight : Config.fgcolor
+                        color: updaterButton.highlighted ? Theme.fgcolorlight : Theme.fgcolor
                     }
                 }
 
@@ -384,10 +384,10 @@ Scope {
                     }
 
                     border.width: Config.scaled(2, bar.uiScale)
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
                     width: bar.buttonHeight
                     height: bar.buttonHeight
-                    color: notifmouseArea.containsMouse ? Config.fgcolorhover : "transparent"
+                    color: notifmouseArea.containsMouse ? Theme.fgcolorhover : "transparent"
 
                     MouseArea {
                         id: notifmouseArea
@@ -436,7 +436,7 @@ Scope {
                         // swap, per the request.
                         color: (root.notification && root.notification.notificationsDisabled)
                             ? Config.fgcolorred
-                            : Config.fgcolor
+                            : Theme.fgcolor
                     }
                 }
             }
@@ -588,7 +588,7 @@ Scope {
                         anchors.fill: parent
                         color: Config.fillcolor
                         border.width: Config.scaled(2, bar.uiScale)
-                        border.color: Config.fgcolor
+                        border.color: Theme.fgcolor
                     }
 
                     WorkspaceRow {

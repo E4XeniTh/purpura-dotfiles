@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import "../../Config.js" as Config
+import "../common"
 
 // Dropdown console: a panel grows downward from under the bar, linearly, and a
 // terminal appears in the space that opens up.
@@ -224,7 +225,7 @@ Scope {
                 height: parent.height + border.width
                 color: Qt.alpha(Config.fillcolor, root.opacityPercent / 100)
                 border.width: root.borderWidth
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
             }
         }
     }

@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 
 // Current-month calendar, with month/year picker grids swapped in for the
 // day grid. Self-contained (no external services).
@@ -81,8 +82,8 @@ Item {
                 text: root.monthNames[root.viewMonth]
                 // Dimmed and unclickable while picking a year, same
                 // treatment yeartext gets while picking a month.
-                color: root.mode === "years" ? Config.fgcolordark
-                    : (monthMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor)
+                color: root.mode === "years" ? Theme.fgcolordark
+                    : (monthMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor)
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(14, root.uiScale)
                 font.bold: true
@@ -114,7 +115,7 @@ Item {
                 ColorOverlay {
                     anchors.fill: resetIcon
                     source: resetIcon
-                    color: resetMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                    color: resetMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
                 }
 
                 MouseArea {
@@ -133,8 +134,8 @@ Item {
                 }
                 visible: root.mode !== "years"
                 text: root.viewYear
-                color: root.mode === "months" ? Config.fgcolordark
-                    : (yearMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor)
+                color: root.mode === "months" ? Theme.fgcolordark
+                    : (yearMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor)
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(14, root.uiScale)
                 font.bold: true
@@ -167,7 +168,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: modelData
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(11, root.uiScale)
                     font.bold: true
@@ -200,12 +201,12 @@ Item {
                     height: Config.scaled(22, root.uiScale)
                     radius: 0
 
-                    color: isToday ? Config.fgcolordark : "transparent"
+                    color: isToday ? Theme.fgcolordark : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: dayCell.index + 1
-                        color: isToday ? Config.fgcolorlight : Config.fgcolor
+                        color: isToday ? Theme.fgcolorlight : Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(11, root.uiScale)
                         font.bold: true
@@ -237,7 +238,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: root.monthNames[monthCell.index].slice(0, 3)
-                        color: monthPickMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                        color: monthPickMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(12, root.uiScale)
                         font.bold: monthCell.index === root.viewMonth
@@ -280,7 +281,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: yearCell.yearValue
-                        color: yearPickMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                        color: yearPickMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(12, root.uiScale)
                         font.bold: yearCell.yearValue === root.viewYear

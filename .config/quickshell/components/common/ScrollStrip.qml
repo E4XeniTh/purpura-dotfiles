@@ -35,7 +35,7 @@ Item {
             ? Config.scaled(6, strip.uiScale) : Config.scaled(4, strip.uiScale)
         height: Math.max(Config.scaled(24, strip.uiScale),
             strip.flickable ? strip.height * strip.flickable.height / Math.max(1, strip.flickable.contentHeight) : 0)
-        color: stripMouse.pressed ? Config.fgcolorlight : Config.fgcolor
+        color: stripMouse.pressed ? Theme.fgcolorlight : Theme.fgcolor
     }
 
     MouseArea {

@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../Config.js" as Config
+import "../../common"
 
 // A whole-number box, as ShellSettings.qml draws them. It hands over what
 // was typed on Enter or on leaving the box, not on each keystroke, so a
@@ -21,8 +22,8 @@ Rectangle {
 
     color: Config.fillcolor
     border.width: Config.scaled(2, root.uiScale)
-    border.color: !root.usable ? Config.fgcolordark
-        : input.activeFocus ? Config.fgcolorlight : Config.fgcolor
+    border.color: !root.usable ? Theme.fgcolordark
+        : input.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
     TextInput {
         id: input
@@ -35,7 +36,7 @@ Rectangle {
         enabled: root.usable
         horizontalAlignment: TextInput.AlignHCenter
         verticalAlignment: TextInput.AlignVCenter
-        color: root.usable ? Config.fgcolor : Config.fgcolordark
+        color: root.usable ? Theme.fgcolor : Theme.fgcolordark
         font.family: Config.fontfamily
         font.pixelSize: Config.scaled(13, root.uiScale)
         selectByMouse: true

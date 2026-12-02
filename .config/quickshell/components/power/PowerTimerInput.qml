@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 
 // The power menu's "run this later" box, for the action whose button was
 // right-clicked:
@@ -35,7 +36,7 @@ Rectangle {
 
     color: Qt.rgba(0, 0, 0, 1)
     border.width: Config.scaled(2, root.uiScale)
-    border.color: Config.fgcolor
+    border.color: Theme.fgcolor
 
     // Clicks inside stay inside (the outside closes it).
     MouseArea {
@@ -74,7 +75,7 @@ Rectangle {
             ColorOverlay {
                 anchors.fill: actionIcon
                 source: actionIcon
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
         }
 
@@ -91,7 +92,7 @@ Rectangle {
                     height: root.rowHeight
                     color: Config.fillcolor
                     border.width: Config.scaled(2, root.uiScale)
-                    border.color: amountInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+                    border.color: amountInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
                     TextInput {
                         id: amountInput
@@ -99,8 +100,8 @@ Rectangle {
                         anchors.margins: Config.scaled(6, root.uiScale)
                         verticalAlignment: TextInput.AlignVCenter
                         horizontalAlignment: TextInput.AlignHCenter
-                        color: Config.fgcolorlight
-                        selectionColor: Config.fgcolordark
+                        color: Theme.fgcolorlight
+                        selectionColor: Theme.fgcolordark
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(16, root.uiScale)
                         validator: IntValidator { bottom: 1; top: 999 }
@@ -119,14 +120,14 @@ Rectangle {
                     property bool hours: true
                     width: root.fieldWidth
                     height: root.rowHeight
-                    color: unitMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                    color: unitMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                     border.width: Config.scaled(2, root.uiScale)
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
                         text: unitButton.hours ? "Hours" : "Minutes"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(14, root.uiScale)
                     }
@@ -167,12 +168,12 @@ Rectangle {
                         height: Config.scaled(18, root.uiScale)
                         color: "transparent"
                         border.width: Config.scaled(1, root.uiScale)
-                        border.color: Config.fgcolor
+                        border.color: Theme.fgcolor
 
                         Text {
                             anchors.centerIn: parent
                             text: "\u21b5"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                         }
@@ -181,7 +182,7 @@ Rectangle {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "confirm"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(14, root.uiScale)
                     }

@@ -23,8 +23,8 @@ Item {
     property real segmentWidth: Config.scaled(4, root.uiScale)
     property real segmentSpacing: Config.scaled(2, root.uiScale)
     property real barHeight: Config.scaled(16, root.uiScale)
-    property color litColor: Config.fgcolor
-    property color unlitColor: Config.fgcolordark
+    property color litColor: Theme.fgcolor
+    property color unlitColor: Theme.fgcolordark
     property real targetWidth: -1
 
     readonly property real effectiveSegmentWidth: root.targetWidth >= 0

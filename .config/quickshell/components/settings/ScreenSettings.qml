@@ -1882,7 +1882,7 @@ Item {
 
                 Text {
                     text: "Displays"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(14, root.uiScale)
                     font.bold: true
@@ -1939,7 +1939,7 @@ Item {
             Rectangle {
                 Layout.preferredWidth: contentRow.dividerWidth
                 Layout.fillHeight: true
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
 
             // ---------------- RIGHT: arrangement + the selected display ----------------
@@ -1966,14 +1966,14 @@ Item {
                         Layout.preferredWidth: showDefaultText.implicitWidth + Config.scaled(24, root.uiScale)
                         Layout.preferredHeight: Config.scaled(28, root.uiScale)
                         uiScale: root.uiScale
-                        color: (showDefaultMouse.containsMouse || root.showingDefaults) ? Config.fgcolorhover : Config.fillcolor
-                        border.color: root.showingDefaults ? Config.fgcolorlight : Config.fgcolor
+                        color: (showDefaultMouse.containsMouse || root.showingDefaults) ? Theme.fgcolorhover : Config.fillcolor
+                        border.color: root.showingDefaults ? Theme.fgcolorlight : Theme.fgcolor
 
                         Text {
                             id: showDefaultText
                             anchors.centerIn: parent
                             text: root.showingDefaults ? "Hide Default" : "Show Default"
-                            color: root.showingDefaults ? Config.fgcolorlight : Config.fgcolor
+                            color: root.showingDefaults ? Theme.fgcolorlight : Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -1998,7 +1998,7 @@ Item {
                             ? "Click to pick, drag to move - snaps to the other displays"
                             : (root.defaultMonitorNames.length === 0 ? ""
                                 : (root.defaultsOutOfSync ? "Saved default - not what's set now" : "Saved default - same as what's set now"))
-                        color: Config.fgcolorhint
+                        color: Theme.fgcolorhint
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(12, root.uiScale)
                     }
@@ -2010,7 +2010,7 @@ Item {
                     Layout.fillHeight: true
                     Layout.minimumHeight: Config.scaled(150, root.uiScale)
                     uiScale: root.uiScale
-                    border.color: Config.fgcolordark
+                    border.color: Theme.fgcolordark
 
                     MonitorLayout {
                         anchors.fill: parent
@@ -2063,7 +2063,7 @@ Item {
                     Text {
                         text: root.selectedName.length > 0 ? root.displayName(root.selectedName) : "No display selected"
                         textFormat: Text.PlainText
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(16, root.uiScale)
                         font.bold: true
@@ -2076,7 +2076,7 @@ Item {
                         text: (root.selectedName.length > 0 && monitorNames.hasAlias(root.selectedName)
                             ? root.selectedName + (root.selectedDescription.length > 0 ? " · " : "") : "")
                             + root.selectedDescription
-                        color: Config.fgcolorhint
+                        color: Theme.fgcolorhint
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                     }
@@ -2100,7 +2100,7 @@ Item {
                     // ---------------- resolution + refresh rate ----------------
                     Text {
                         text: "Resolution"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         font.bold: true
@@ -2148,13 +2148,13 @@ Item {
                             Layout.preferredWidth: Config.scaled(100, root.uiScale)
                             Layout.preferredHeight: Config.scaled(28, root.uiScale)
                             uiScale: root.uiScale
-                            color: (preferredMouse.containsMouse || root.selectedPreferred) ? Config.fgcolorhover : Config.fillcolor
-                            border.color: root.selectedPreferred ? Config.fgcolorlight : Config.fgcolor
+                            color: (preferredMouse.containsMouse || root.selectedPreferred) ? Theme.fgcolorhover : Config.fillcolor
+                            border.color: root.selectedPreferred ? Theme.fgcolorlight : Theme.fgcolor
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "Preferred"
-                                color: root.selectedPreferred ? Config.fgcolorlight : Config.fgcolor
+                                color: root.selectedPreferred ? Theme.fgcolorlight : Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -2177,7 +2177,7 @@ Item {
                     // ---------------- rotation ----------------
                     Text {
                         text: "Rotation"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         font.bold: true
@@ -2198,13 +2198,13 @@ Item {
                                 Layout.preferredWidth: Config.scaled(52, root.uiScale)
                                 Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                 uiScale: root.uiScale
-                                color: (turnMouse.containsMouse || turnButton.chosen) ? Config.fgcolorhover : Config.fillcolor
-                                border.color: turnButton.chosen ? Config.fgcolorlight : Config.fgcolor
+                                color: (turnMouse.containsMouse || turnButton.chosen) ? Theme.fgcolorhover : Config.fillcolor
+                                border.color: turnButton.chosen ? Theme.fgcolorlight : Theme.fgcolor
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: (turnButton.modelData * 90) + "°"
-                                    color: turnButton.chosen ? Config.fgcolorlight : Config.fgcolor
+                                    color: turnButton.chosen ? Theme.fgcolorlight : Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2228,7 +2228,7 @@ Item {
                         Text {
                             visible: (root.selectedTransform & 4) !== 0
                             text: "flipped"
-                            color: Config.fgcolorhint
+                            color: Theme.fgcolorhint
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(12, root.uiScale)
                         }
@@ -2241,7 +2241,7 @@ Item {
                     // live in the arrangement view while dragging.
                     Text {
                         text: "Scale"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         font.bold: true
@@ -2269,7 +2269,7 @@ Item {
                         Text {
                             Layout.preferredWidth: Config.scaled(190, root.uiScale)
                             text: root.formatScale(root.selectedScale) + "x  ·  " + root.selectedLogicalSize
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -2283,7 +2283,7 @@ Item {
                     // one workspace defaulting to the same monitor.
                     Text {
                         text: "Workspaces"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         font.bold: true
@@ -2322,13 +2322,13 @@ Item {
                                 Layout.preferredWidth: Config.scaled(28, root.uiScale)
                                 Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                 uiScale: root.uiScale
-                                color: wsMouseArea.containsMouse && wsRow.usable ? Config.fgcolorhover : Config.fillcolor
-                                border.color: wsButton.bound ? Config.fgcolor : Config.fgcolordark
+                                color: wsMouseArea.containsMouse && wsRow.usable ? Theme.fgcolorhover : Config.fillcolor
+                                border.color: wsButton.bound ? Theme.fgcolor : Theme.fgcolordark
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: String(wsButton.modelData)
-                                    color: wsButton.bound ? Config.fgcolor : Config.fgcolordark
+                                    color: wsButton.bound ? Theme.fgcolor : Theme.fgcolordark
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2354,7 +2354,7 @@ Item {
                     // logical pixels.
                     Text {
                         text: "Position"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         font.bold: true
@@ -2365,7 +2365,7 @@ Item {
 
                         Text {
                             text: "X"
-                            color: Config.fgcolorhint
+                            color: Theme.fgcolorhint
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -2382,7 +2382,7 @@ Item {
                         Text {
                             Layout.leftMargin: Config.scaled(6, root.uiScale)
                             text: "Y"
-                            color: Config.fgcolorhint
+                            color: Theme.fgcolorhint
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -2408,12 +2408,12 @@ Item {
                         Layout.preferredWidth: Config.scaled(100, root.uiScale)
                         Layout.preferredHeight: Config.scaled(32, root.uiScale)
                         uiScale: root.uiScale
-                        color: identifyMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                        color: identifyMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
 
                         Text {
                             anchors.centerIn: parent
                             text: "Identify"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                         }
@@ -2445,25 +2445,25 @@ Item {
                         Layout.rightMargin: Config.scaled(8, root.uiScale)
                         uiScale: root.uiScale
 
-                        property color blinkColor: Config.fgcolor
+                        property color blinkColor: Theme.fgcolor
                         // defaultsOutOfSync, not root.dirty - see its own
                         // comment for why "something's staged" and
                         // "there's actually something new to persist"
                         // aren't the same thing.
-                        border.color: root.defaultsOutOfSync ? setDefaultButton.blinkColor : Config.fgcolordark
-                        color: setDefaultMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                        border.color: root.defaultsOutOfSync ? setDefaultButton.blinkColor : Theme.fgcolordark
+                        color: setDefaultMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
 
                         SequentialAnimation {
                             running: root.defaultsOutOfSync
                             loops: Animation.Infinite
-                            ColorAnimation { target: setDefaultButton; property: "blinkColor"; to: Config.fgcolorlight; duration: 800 }
-                            ColorAnimation { target: setDefaultButton; property: "blinkColor"; to: Config.fgcolor; duration: 800 }
+                            ColorAnimation { target: setDefaultButton; property: "blinkColor"; to: Theme.fgcolorlight; duration: 800 }
+                            ColorAnimation { target: setDefaultButton; property: "blinkColor"; to: Theme.fgcolor; duration: 800 }
                         }
 
                         Text {
                             anchors.centerIn: parent
                             text: "Set Default"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                         }
@@ -2486,20 +2486,20 @@ Item {
                         Layout.preferredHeight: Config.scaled(32, root.uiScale)
                         uiScale: root.uiScale
 
-                        property color blinkColor: Config.fgcolor
-                        border.color: root.dirty ? applyButton.blinkColor : Config.fgcolordark
+                        property color blinkColor: Theme.fgcolor
+                        border.color: root.dirty ? applyButton.blinkColor : Theme.fgcolordark
 
                         SequentialAnimation {
                             running: root.dirty
                             loops: Animation.Infinite
-                            ColorAnimation { target: applyButton; property: "blinkColor"; to: Config.fgcolorlight; duration: 800 }
-                            ColorAnimation { target: applyButton; property: "blinkColor"; to: Config.fgcolor; duration: 800 }
+                            ColorAnimation { target: applyButton; property: "blinkColor"; to: Theme.fgcolorlight; duration: 800 }
+                            ColorAnimation { target: applyButton; property: "blinkColor"; to: Theme.fgcolor; duration: 800 }
                         }
 
                         Text {
                             anchors.centerIn: parent
                             text: "Apply"
-                            color: root.dirty ? Config.fgcolor : Config.fgcolordark
+                            color: root.dirty ? Theme.fgcolor : Theme.fgcolordark
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                         }
@@ -2533,7 +2533,7 @@ Item {
                 margins: contentRow.margins
             }
             height: Config.scaled(2, root.uiScale)
-            color: Config.fgcolor
+            color: Theme.fgcolor
         }
 
         // ---------------- hint row ----------------

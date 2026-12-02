@@ -15,14 +15,14 @@ Rectangle {
     property real uiScale: 1.0
     property bool checked: false
     property bool hovered: false
-    // The border's and the tick's colour - Config.fgcolordark, say, while the
+    // The border's and the tick's colour - Theme.fgcolordark, say, while the
     // option can't be changed.
-    property color tint: Config.fgcolor
+    property color tint: Theme.fgcolor
 
     implicitWidth: Config.scaled(20, root.uiScale)
     implicitHeight: Config.scaled(20, root.uiScale)
 
-    color: root.hovered ? Config.fgcolorhover : Config.fillcolor
+    color: root.hovered ? Theme.fgcolorhover : Config.fillcolor
     border.width: Config.scaled(2, root.uiScale)
     border.color: root.tint
     radius: 0

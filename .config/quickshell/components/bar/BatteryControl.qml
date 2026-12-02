@@ -36,7 +36,7 @@ Rectangle {
 
     color: "transparent"
     border.width: Config.scaled(2, root.uiScale)
-    border.color: Config.fgcolor
+    border.color: Theme.fgcolor
     radius: 0
 
     implicitHeight: Config.scaled(34, root.uiScale)
@@ -66,7 +66,7 @@ Rectangle {
             ColorOverlay {
                 anchors.fill: battIcon
                 source: battIcon
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
         }
 
@@ -84,7 +84,7 @@ Rectangle {
                 uiScale: root.uiScale
                 value: root.percentage
                 segmentCount: 18
-                litColor: root.charging ? Config.fgcolorlight : Config.fgcolor
+                litColor: root.charging ? Theme.fgcolorlight : Theme.fgcolor
             }
         }
 
@@ -95,7 +95,7 @@ Rectangle {
             width: Config.scaled(40, root.uiScale)
             horizontalAlignment: Text.AlignRight
             text: Math.round(root.percentage * 100) + "%"
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true

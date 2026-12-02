@@ -389,8 +389,8 @@ Scope {
                                         width: tabBar.tabWidth
                                         height: tabBar.height - tabBar.margins * 2
                                         uiScale: panelScope.uiScale
-                                        color: tabMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                                        border.color: root.currentTab === tabCard.index ? Config.fgcolorlight : Config.fgcolor
+                                        color: tabMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                                        border.color: root.currentTab === tabCard.index ? Theme.fgcolorlight : Theme.fgcolor
 
                                         Row {
                                             anchors.centerIn: parent
@@ -457,7 +457,7 @@ Scope {
                             id: divider
                             width: parent.width
                             height: Config.scaled(2, panelScope.uiScale)
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                         }
 
                         // ---------------- active tab's content ----------------
@@ -535,7 +535,7 @@ Scope {
                     color: "transparent"
 
                     border.width: Config.scaled(2, panelScope.uiScale)
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
 
                     z: 10
                 }

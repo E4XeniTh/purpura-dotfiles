@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import "../../Config.js" as Config
+import "../common"
 
 // Custom interactive screenshot picker - META + X opens it (bound via
 // hyprland.lua's `hl.bind(mainMod .. " + X", hl.dsp.global("quickshell:screenshot"))`).
@@ -550,7 +551,7 @@ Scope {
                         ctx.setLineDash([Config.scaled(6, overlayWin.uiScale), Config.scaled(4, overlayWin.uiScale)])
                         ctx.lineDashOffset = -dashPhase
                         ctx.lineWidth = lineWidth
-                        ctx.strokeStyle = Config.fgcolorlight
+                        ctx.strokeStyle = Theme.fgcolorlight
                         ctx.strokeRect(rx + lineWidth / 2, ry + lineWidth / 2, rw - lineWidth, rh - lineWidth)
                     }
 
@@ -597,7 +598,7 @@ Scope {
                         ctx.setLineDash([Config.scaled(6, overlayWin.uiScale), Config.scaled(4, overlayWin.uiScale)])
                         ctx.lineDashOffset = -dashPhase
                         ctx.lineWidth = lineWidth
-                        ctx.strokeStyle = Config.fgcolorlight
+                        ctx.strokeStyle = Theme.fgcolorlight
                         ctx.strokeRect(rx + lineWidth / 2, ry + lineWidth / 2, rw - lineWidth, rh - lineWidth)
                     }
 
@@ -634,7 +635,7 @@ Scope {
                     height: instructionText.implicitHeight + Config.scaled(16, overlayWin.uiScale)
                     color: Config.fillcolor
                     border.width: Config.scaled(2, overlayWin.uiScale)
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
                     opacity: (root.dragging || overlayWin.hintHoveredHere) ? 0 : 1
 
                     Text {
@@ -642,7 +643,7 @@ Scope {
                         anchors.centerIn: parent
                         text: "[LMB] Region  -  [RMB] Window  -  [ENTER] Monitor" +
                             (Quickshell.screens.length > 1 ? "  -  [CTRL+ENTER] All Monitors" : "") + "  -  [ESC] Cancel"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(14, overlayWin.uiScale)
                         font.bold: true

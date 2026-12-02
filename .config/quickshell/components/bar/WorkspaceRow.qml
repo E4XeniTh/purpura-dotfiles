@@ -541,7 +541,7 @@ Row {
                 // only manages its children's x, never y, so this is the
                 // only positioning that actually applies.
                 y: (root.height - height) / 2
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
             Rectangle { width: Config.scaled(15, root.uiScale); height: 1 ; color: "transparent"}
         }
@@ -606,17 +606,17 @@ Row {
 
             height: root.height
             width: wsBox.height * wsBox.aspect
-            color: wsBox.dropTarget ? Config.fgcolorhover : Config.fillcolor
+            color: wsBox.dropTarget ? Theme.fgcolorhover : Config.fillcolor
             border.width: wsBox.exclusiveFullscreen ? 0 : Config.scaled(2, root.uiScale)
             // A workspace holding a fullscreen app takes the border
             // Hyprland gives that app (fgcolorfullscreen) - dimmed the way
             // fgcolordarklight is to fgcolorlight when it isn't the one
             // shown on its monitor - so it always reads as more prominent
             // than one that doesn't, active or not.
-            border.color: wsBox.dropTarget ? Config.fgcolorlight
+            border.color: wsBox.dropTarget ? Theme.fgcolorlight
                 : wsBox.modelData.hasFullscreen
-                ? (wsBox.isActive ? Config.fgcolorfullscreen : Qt.darker(Config.fgcolorfullscreen, 1.3))
-                : (wsBox.isActive ? Config.fgcolor : Config.fgcolordark)
+                ? (wsBox.isActive ? Theme.fgcolorfullscreen : Qt.darker(Theme.fgcolorfullscreen, 1.3))
+                : (wsBox.isActive ? Theme.fgcolor : Theme.fgcolordark)
             radius: 0
             // A window that's fullscreened, off-monitor mid-drag, or
             // just rounds slightly past its workspace's edge would
@@ -680,8 +680,8 @@ Row {
                     // switched away from should still read as dimmed,
                     // not call attention to itself.
                     border.color: (wsBox.isActive && winBox.modelData.activated)
-                        ? Config.fgcolor
-                        : Config.fgcolordark
+                        ? Theme.fgcolor
+                        : Theme.fgcolordark
 
                     IconImage {
                         anchors.centerIn: parent
@@ -720,7 +720,7 @@ Row {
                 z: 10
                 visible: wsBox.managed && wsBox.number >= 1
                 text: String(wsBox.number)
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 opacity: 0.75
                 // Outline so the number stays legible over whatever's
                 // underneath it (light window rectangles/icons, not

@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../Config.js" as Config
+import "../../common"
 
 // Flat "box-headed" volume slider: a filled track with a small square handle
 // riding at the current value, instead of a rounded Qt-style groove/thumb.
@@ -29,7 +30,7 @@ Item {
         width: parent.width
         height: root.trackHeight
         // Same muted red/darkred swap as VolumeOsd.qml's slider.
-        color: root.muted ? "darkred" : Config.fgcolordark
+        color: root.muted ? "darkred" : Theme.fgcolordark
 
         Rectangle {
             anchors {
@@ -38,7 +39,7 @@ Item {
                 bottom: parent.bottom
             }
             width: parent.width * root.clampedValue
-            color: root.muted ? "red" : Config.fgcolor
+            color: root.muted ? "red" : Theme.fgcolor
         }
     }
 
@@ -47,9 +48,9 @@ Item {
         height: root.headSize
         anchors.verticalCenter: track.verticalCenter
         x: Math.max(0, Math.min(root.width - width, root.width * root.clampedValue - width / 2))
-        color: root.muted ? "red" : Config.fgcolor
+        color: root.muted ? "red" : Theme.fgcolor
         border.width: Config.scaled(1, root.uiScale)
-        border.color: root.muted ? "darkred" : Config.fgcolordark
+        border.color: root.muted ? "darkred" : Theme.fgcolordark
     }
 
     MouseArea {

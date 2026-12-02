@@ -287,7 +287,7 @@ Item {
                     id: cpuLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: "CPU"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, root.uiScale)
                     font.bold: true
@@ -337,7 +337,7 @@ Item {
                     id: gpuLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: "GPU"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, root.uiScale)
                     font.bold: true
@@ -387,7 +387,7 @@ Item {
                     id: vramLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: "VRAM"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, root.uiScale)
                     font.bold: true
@@ -435,7 +435,7 @@ Item {
                     id: ramLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: "RAM"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, root.uiScale)
                     font.bold: true

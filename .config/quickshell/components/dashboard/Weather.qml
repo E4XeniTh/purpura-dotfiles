@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import "../../Config.js" as Config
+import "../common"
 
 // Current weather, or (left-click to toggle, plain fade - no stretch
 // animation) a compact 3-day forecast in the same spot. Both come from one
@@ -137,7 +138,7 @@ Item {
         ColorOverlay {
             anchors.fill: weatherIconImage
             source: weatherIconImage
-            color: Config.fgcolor
+            color: Theme.fgcolor
         }
 
         Column {
@@ -152,7 +153,7 @@ Item {
             Text {
                 width: parent.width
                 text: weatherBox.conditionText
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(16, weatherBox.uiScale)
                 horizontalAlignment: Text.AlignRight
@@ -165,7 +166,7 @@ Item {
             Text {
                 width: parent.width
                 text: weatherBox.tempText
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(32, weatherBox.uiScale)
                 horizontalAlignment: Text.AlignRight
@@ -203,7 +204,7 @@ Item {
                     width: parent.width
                     text: dayColumn.modelData.label
                     horizontalAlignment: Text.AlignHCenter
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(14, weatherBox.uiScale)
                     font.bold: true
@@ -223,7 +224,7 @@ Item {
                     ColorOverlay {
                         anchors.fill: dayIcon
                         source: dayIcon
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                     }
                 }
 
@@ -231,7 +232,7 @@ Item {
                     width: parent.width
                     text: dayColumn.modelData.tempText
                     horizontalAlignment: Text.AlignHCenter
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(14, weatherBox.uiScale)
                 }
@@ -240,7 +241,7 @@ Item {
                     width: parent.width
                     text: dayColumn.modelData.precipText
                     horizontalAlignment: Text.AlignHCenter
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, weatherBox.uiScale)
                 }
@@ -249,7 +250,7 @@ Item {
                     width: parent.width
                     text: dayColumn.modelData.humidityText
                     horizontalAlignment: Text.AlignHCenter
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, weatherBox.uiScale)
                 }
@@ -259,7 +260,7 @@ Item {
                     width: parent.width
                     text: dayColumn.modelData.windText
                     horizontalAlignment: Text.AlignHCenter
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, weatherBox.uiScale)
                 }

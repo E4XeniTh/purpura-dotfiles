@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
 import "../../../Config.js" as Config
+import "../../common"
 
 // One "[icon] label" fragment used in the small hint rows at the bottom
 // of the settings panels, explaining what left-click/right-click/
@@ -22,7 +23,7 @@ RowLayout {
     // left-click icon is how that's represented.
     property string prefix: ""
     property string iconSource: ""
-    property color tint: Config.fgcolor
+    property color tint: Theme.fgcolor
     property bool iconFirst: true
     // A "|" before it, setting it off from the hint before.
     property bool separated: false
@@ -41,7 +42,7 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         Layout.rightMargin: Config.scaled(12, root.uiScale)
         text: "|"
-        color: Config.fgcolordarklight
+        color: Theme.fgcolordarklight
         font.family: Config.fontfamily
         font.pixelSize: Config.scaled(14, root.uiScale)
         verticalAlignment: Text.AlignVCenter

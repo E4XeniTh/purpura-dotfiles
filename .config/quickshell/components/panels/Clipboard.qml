@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 
 import "../../Config.js" as Config
+import "../common"
 
 // Clipboard history panel - opens bottom-right on META + V (bound via
 // hyprland.lua's `hl.bind(mainMod .. " + V", hl.dsp.global("quickshell:clipboard"))`,
@@ -514,7 +515,7 @@ Scope {
                     anchors.fill: parent
                     color: Config.fillcolor
                     border.width: Config.scaled(2, clipWindow.uiScale)
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
                     clip: true
 
                     // Purely observational - doesn't grab/consume
@@ -547,7 +548,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 text: "Clipboard"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(14, clipWindow.uiScale)
                                 font.bold: true
@@ -556,7 +557,7 @@ Scope {
                             Text {
                                 visible: clipModel.count > 0
                                 text: "Clear all"
-                                color: clearAllMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                                color: clearAllMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(14, clipWindow.uiScale)
 
@@ -573,7 +574,7 @@ Scope {
                             Layout.fillWidth: true
                             visible: clipModel.count === 0
                             text: "No clipboard history"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(12, clipWindow.uiScale)
                             font.bold: true
@@ -613,9 +614,9 @@ Scope {
                                 // The selected entry (see root.previewEntry)
                                 // - the one under the mouse, or the one the
                                 // keyboard moved to.
-                                color: entryDelegate.isPreviewed ? Config.fgcolorhover : Config.fillcolor
+                                color: entryDelegate.isPreviewed ? Theme.fgcolorhover : Config.fillcolor
                                 border.width: Config.scaled(2, clipWindow.uiScale)
-                                border.color: entryDelegate.isPreviewed ? Config.fgcolorlight : Config.fgcolor
+                                border.color: entryDelegate.isPreviewed ? Theme.fgcolorlight : Theme.fgcolor
 
                                 RowLayout {
                                     id: contentRow
@@ -679,7 +680,7 @@ Scope {
                                         // forcing PlainText always shows
                                         // the raw characters as-is.
                                         textFormat: Text.PlainText
-                                        color: Config.fgcolor
+                                        color: Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(14, clipWindow.uiScale)
                                         wrapMode: Text.WordWrap
@@ -886,7 +887,7 @@ Scope {
                 anchors.fill: parent
                 color: Config.fillcolor
                 border.width: Config.scaled(2, previewWindow.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 // Same shared autoCloseTimer as the main panel's own
                 // HoverHandler - reading a long previewed entry without
@@ -911,7 +912,7 @@ Scope {
                     anchors.margins: Config.scaled(10, previewWindow.uiScale)
                     color: Config.fillcolor
                     border.width: Config.scaled(2, previewWindow.uiScale)
-                    border.color: Config.fgcolorlight
+                    border.color: Theme.fgcolorlight
 
                     Image {
                         id: previewImage
@@ -987,7 +988,7 @@ Scope {
                             wrapMode: TextEdit.WordWrap
                             readOnly: true
                             selectByMouse: true
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(14, previewWindow.uiScale)
                         }

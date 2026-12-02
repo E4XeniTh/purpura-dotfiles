@@ -2,30 +2,24 @@
 // Central shell config. Import from QML as:
 //   import "../../Config.js" as Config      (from components/<area>/*.qml)
 //   import "../../../Config.js" as Config   (from components/settings/<cards|controls>/*.qml)
-// then reference values as Config.fgcolor, Config.fillcolor, etc.
+// then reference values as Config.fillcolor, Config.fontfamily, etc.
 //
-// Static values now - no more auto-following Hyprland's col.active_border
-// (that was ThemeLoader.qml, removed). This is also where notification
-// and options-menu settings will live once those get built.
+// The highlight colors here are the ones purpura.sh --install wrote (it
+// recolors this file along with every other config). The shell draws in
+// components/common/Theme.qml's instead - Theme.fgcolor, Theme.fgcolordark
+// and the other shades - which start from these and follow the color picked
+// in Settings > General > Shell, live.
 
 var fillcolor = "#aa000000"
+// The installed highlight, and it at the alpha the shell's filled highlights
+// use - Theme.qml works its shades out from what's picked instead.
 var fgcolor = "#9600fa"
 var fgfillcolor = "#aa9600fa"
-var fgcolordark = Qt.darker(fgcolor, 2.5)
-var fgcolorlight = Qt.lighter(fgcolor, 1.55)
-// Mildly dimmed fgcolorlight (not the harsh 2.5x of fgcolordark) - for
-// states that are still fgcolorlight-worthy but shouldn't compete with
-// something that's also currently active/selected.
-var fgcolordarklight = Qt.darker(fgcolorlight, 1.3)
 // The border Hyprland gives a fullscreen window: hyprland.lua's
 // "fullscreenrule" border_color, copied here by purpura.sh --install - for the
-// workspace widget's boxes holding one.
+// workspace widget's boxes holding one (as Theme.fgcolorfullscreen, moved
+// along with the picked color).
 var fgcolorfullscreen = "#f600ff"
-var fgcolorhover = Qt.darker(fgfillcolor, 2.5)
-// Small secondary text - setting hints, notes, placeholders: a soft,
-// lighter shade that stays readable at 11-13px, where fgcolordark (kept for
-// disabled things) all but disappears.
-var fgcolorhint = Qt.darker(fgcolorlight, 1.5)
 var fgcolorred = "#ff0000"
 
 // The shell's font: the qt6ct preset's general font (Hack, 10pt - see

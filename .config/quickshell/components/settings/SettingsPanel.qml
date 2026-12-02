@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../../Config.js" as Config
+import "../common"
 
 // Shared shell for dashboard sub-panels (audio/weather/bluetooth settings):
 // same two-phase stretch-then-drop open animation used everywhere else in
@@ -162,7 +163,7 @@ PanelWindow {
             color: "transparent"
 
             border.width: Config.scaled(2, root.uiScale)
-            border.color: Config.fgcolor
+            border.color: Theme.fgcolor
 
             radius: 0
 

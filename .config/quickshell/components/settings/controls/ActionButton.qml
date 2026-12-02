@@ -16,11 +16,11 @@ DashCard {
 
     implicitWidth: Math.max(Config.scaled(72, root.uiScale), Math.ceil(label.implicitWidth) + Config.scaled(24, root.uiScale))
     implicitHeight: Config.scaled(32, root.uiScale)
-    color: buttonMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-    border.color: !root.enabled ? Config.fgcolordark
+    color: buttonMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+    border.color: !root.enabled ? Theme.fgcolordark
         : root.danger ? Config.fgcolorred
-        : root.lit ? Config.fgcolorlight
-        : Config.fgcolor
+        : root.lit ? Theme.fgcolorlight
+        : Theme.fgcolor
 
     Text {
         id: label

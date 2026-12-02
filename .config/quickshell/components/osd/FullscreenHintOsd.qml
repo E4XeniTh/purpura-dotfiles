@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
 import "../../Config.js" as Config
+import "../common"
 
 // Brief "META + D toggles Dashboard" reminder, shown when the active window
 // on the main monitor just entered GENUINE internal fullscreen (META+F11,
@@ -222,14 +223,14 @@ Scope {
 
                 color: Config.fillcolor
                 border.width: Config.scaled(2, hintWindow.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
                 radius: 0
 
                 Text {
                     id: hintText
                     anchors.centerIn: parent
                     text: "[META + D] Toggle Dashboard"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(26, hintWindow.uiScale)
                     font.bold: true

@@ -81,7 +81,7 @@ Scope {
 		color: Config.fillcolor
 		radius: 0
 		border.width: Config.scaled(2, volumeBox.borderScale)
-		border.color: Config.fgcolor
+		border.color: Theme.fgcolor
 
 		Loader {
 			anchors {
@@ -114,7 +114,7 @@ Scope {
 					ColorOverlay {
 						anchors.fill: volIcon
 						source: volIcon
-						color: Config.fgcolor
+						color: Theme.fgcolor
 					}
 				}
 
@@ -128,8 +128,8 @@ Scope {
 						targetWidth: parent.width
 						segmentCount: 30
 						value: volumeRow.volume
-						litColor: volumeRow.muted ? Config.fgcolorred : Config.fgcolor
-						unlitColor: volumeRow.muted ? Qt.darker(Config.fgcolorred, 2.5) : Config.fgcolordark
+						litColor: volumeRow.muted ? Config.fgcolorred : Theme.fgcolor
+						unlitColor: volumeRow.muted ? Qt.darker(Config.fgcolorred, 2.5) : Theme.fgcolordark
 					}
 				}
 
@@ -137,7 +137,7 @@ Scope {
 					Layout.preferredWidth: Config.scaled(60, volumeBox.uiScale)
 					horizontalAlignment: Text.AlignHCenter
 					text: Math.round(volumeRow.volume * 100) + "%"
-					color: Config.fgcolor
+					color: Theme.fgcolor
 					font.family: Config.fontfamily
 					font.pixelSize: Config.scaled(24, volumeBox.uiScale)
 					font.bold: true

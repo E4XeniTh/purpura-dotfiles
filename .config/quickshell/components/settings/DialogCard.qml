@@ -1,6 +1,7 @@
 import QtQuick
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 
 // Blur-overlay input prompt - PIN/password entry for things like bluetooth
 // pairing or wifi passwords. Meant to be dropped in as the last child of
@@ -89,7 +90,7 @@ Item {
         height: 0
         color: Config.fillcolor
         border.width: Config.scaled(2, root.uiScale)
-        border.color: Config.fgcolor
+        border.color: Theme.fgcolor
 
         states: [
 
@@ -148,7 +149,7 @@ Item {
                     width: parent.width
                     text: root.promptText
                     horizontalAlignment: Text.AlignHCenter
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(13, root.uiScale)
                     font.bold: true
@@ -160,7 +161,7 @@ Item {
                     height: Config.scaled(28, root.uiScale)
                     color: Config.fillcolor
                     border.width: Config.scaled(1, root.uiScale)
-                    border.color: Config.fgcolordark
+                    border.color: Theme.fgcolordark
 
                     TextInput {
                         id: field
@@ -170,7 +171,7 @@ Item {
                             margins: Config.scaled(6, root.uiScale)
                         }
 
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         echoMode: root.passwordMode ? TextInput.Password : TextInput.Normal

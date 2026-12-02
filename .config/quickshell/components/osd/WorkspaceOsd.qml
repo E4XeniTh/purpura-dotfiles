@@ -385,7 +385,7 @@ Scope {
                 anchors.fill: parent
                 color: Config.fillcolor
                 border.width: Config.scaled(2, osdWindow.baseScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
                 radius: 0
 
                 Row {
@@ -411,12 +411,12 @@ Scope {
                             height: osdWindow.boxHeight
                             color: Config.fillcolor
                             border.width: osdBox.fullscreen === 2 ? 0 : Config.scaled(2, osdWindow.baseScale)
-                            border.color: osdBox.fullscreen > 0 ? Config.fgcolorfullscreen : Config.fgcolor
+                            border.color: osdBox.fullscreen > 0 ? Theme.fgcolorfullscreen : Theme.fgcolor
                             radius: 0
 
                             DashedBorder {
                                 visible: osdBox.fullscreen === 2
-                                color: Config.fgcolorfullscreen
+                                color: Theme.fgcolorfullscreen
                                 thickness: Config.scaled(2, osdWindow.baseScale)
                                 dash: Config.scaled(8, osdWindow.uiScale)
                                 gap: Config.scaled(5, osdWindow.uiScale)
@@ -429,7 +429,7 @@ Scope {
                                 anchors.centerIn: parent
                                 visible: registry.isManaged(osdBox.modelData) && registry.numberOf(osdBox.modelData) >= 1
                                 text: String(registry.numberOf(osdBox.modelData))
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(32, osdWindow.uiScale)
                                 font.bold: true
@@ -453,8 +453,8 @@ Scope {
                     id: activeHighlight
 
                     readonly property color tone: osdWindow.activeFullscreen > 0
-                        ? Qt.lighter(Config.fgcolorfullscreen, 1.55)
-                        : Config.fgcolorlight
+                        ? Qt.lighter(Theme.fgcolorfullscreen, 1.55)
+                        : Theme.fgcolorlight
 
                     z: 1
                     y: contentRow.y

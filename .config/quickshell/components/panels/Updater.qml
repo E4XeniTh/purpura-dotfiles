@@ -668,7 +668,7 @@ Scope {
                 anchors.fill: parent
                 color: Config.fillcolor
                 border.width: Config.scaled(2, dropdownWindow.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
                 clip: true
 
                 HoverHandler {
@@ -705,7 +705,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.headline
-                                color: root.totalUpdates > 0 ? Config.fgcolorlight : Config.fgcolor
+                                color: root.totalUpdates > 0 ? Theme.fgcolorlight : Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(16, dropdownWindow.uiScale)
                                 font.bold: true
@@ -715,7 +715,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.checkedLine
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(11, dropdownWindow.uiScale)
                                 elide: Text.ElideRight
@@ -735,7 +735,7 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Config.scaled(1, dropdownWindow.uiScale)
-                        color: Config.fgcolordark
+                        color: Theme.fgcolordark
                     }
 
                     // ---------------- the packages, by kind ----------------
@@ -823,9 +823,9 @@ Scope {
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: "▼"
                                                     rotation: section.expanded ? 0 : -90
-                                                    color: !section.hasContent ? Config.fgcolordark
-                                                        : headerMouse.containsMouse ? Config.fgcolorlight
-                                                        : Config.fgcolor
+                                                    color: !section.hasContent ? Theme.fgcolordark
+                                                        : headerMouse.containsMouse ? Theme.fgcolorlight
+                                                        : Theme.fgcolor
                                                     font.family: Config.fontfamily
                                                     font.pixelSize: Config.scaled(10, dropdownWindow.uiScale)
 
@@ -836,7 +836,7 @@ Scope {
 
                                                 Text {
                                                     text: section.info.title
-                                                    color: headerMouse.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                                                    color: headerMouse.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
                                                     font.family: Config.fontfamily
                                                     font.pixelSize: Config.scaled(14, dropdownWindow.uiScale)
                                                     font.bold: true
@@ -845,7 +845,7 @@ Scope {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: section.info.status
-                                                    color: section.info.rows.length > 0 ? Config.fgcolorlight : Config.fgcolorhint
+                                                    color: section.info.rows.length > 0 ? Theme.fgcolorlight : Theme.fgcolorhint
                                                     font.family: Config.fontfamily
                                                     font.pixelSize: Config.scaled(12, dropdownWindow.uiScale)
                                                     font.bold: section.info.rows.length > 0
@@ -920,7 +920,7 @@ Scope {
                                                         Text {
                                                             Layout.fillWidth: true
                                                             text: updateRow.modelData.name
-                                                            color: Config.fgcolor
+                                                            color: Theme.fgcolor
                                                             font.family: Config.fontfamily
                                                             font.pixelSize: Config.scaled(13, dropdownWindow.uiScale)
                                                             elide: Text.ElideRight
@@ -931,7 +931,7 @@ Scope {
                                                         Text {
                                                             visible: updateRow.modelData.category !== "flatpak"
                                                             text: updateRow.modelData.category === "aur" ? "AUR" : updateRow.modelData.category
-                                                            color: Config.fgcolorhint
+                                                            color: Theme.fgcolorhint
                                                             font.family: Config.fontfamily
                                                             font.pixelSize: Config.scaled(11, dropdownWindow.uiScale)
                                                         }
@@ -940,7 +940,7 @@ Scope {
                                                             Layout.maximumWidth: sectionsView.width * 0.5
                                                             text: (updateRow.modelData.oldVersion ? updateRow.modelData.oldVersion + "  →  " : "→  ")
                                                                 + updateRow.modelData.newVersion
-                                                            color: Config.fgcolorlight
+                                                            color: Theme.fgcolorlight
                                                             font.family: Config.fontfamily
                                                             font.pixelSize: Config.scaled(12, dropdownWindow.uiScale)
                                                             horizontalAlignment: Text.AlignRight
@@ -973,7 +973,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Config.scaled(1, dropdownWindow.uiScale)
                         visible: root.followPurpura
-                        color: Config.fgcolordark
+                        color: Theme.fgcolordark
                     }
 
                     ColumnLayout {
@@ -987,7 +987,7 @@ Scope {
 
                             Text {
                                 text: "Purpura"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(14, dropdownWindow.uiScale)
                                 font.bold: true
@@ -996,7 +996,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.purpuraStatus
-                                color: root.purpuraUpdateAvailable ? Config.fgcolorlight : Config.fgcolorhint
+                                color: root.purpuraUpdateAvailable ? Theme.fgcolorlight : Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, dropdownWindow.uiScale)
                                 font.bold: root.purpuraUpdateAvailable
@@ -1016,7 +1016,7 @@ Scope {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: root.purpuraChanges
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(12, dropdownWindow.uiScale)
                             wrapMode: Text.WordWrap
@@ -1028,7 +1028,7 @@ Scope {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: root.purpuraVersions
-                            color: Config.fgcolorlight
+                            color: Theme.fgcolorlight
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(11, dropdownWindow.uiScale)
                             wrapMode: Text.WordWrap
@@ -1039,7 +1039,7 @@ Scope {
                             visible: text.length > 0
                             text: root.purpuraNote
                             wrapMode: Text.WordWrap
-                            color: Config.fgcolorhint
+                            color: Theme.fgcolorhint
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(11, dropdownWindow.uiScale)
                         }
@@ -1050,7 +1050,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Config.scaled(1, dropdownWindow.uiScale)
                         visible: root.hasFwupd
-                        color: Config.fgcolordark
+                        color: Theme.fgcolordark
                     }
 
                     RowLayout {
@@ -1064,7 +1064,7 @@ Scope {
 
                             Text {
                                 text: "Firmware"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(14, dropdownWindow.uiScale)
                                 font.bold: true
@@ -1073,7 +1073,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 text: "Your devices' own software, through fwupd. Not checked automatically."
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(11, dropdownWindow.uiScale)
                                 wrapMode: Text.WordWrap
@@ -1094,7 +1094,7 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Config.scaled(1, dropdownWindow.uiScale)
-                        color: Config.fgcolordark
+                        color: Theme.fgcolordark
                     }
 
                     ActionButton {

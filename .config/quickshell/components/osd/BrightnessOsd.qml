@@ -66,7 +66,7 @@ Scope {
         color: Config.fillcolor
         radius: 0
         border.width: Config.scaled(2, brightnessBox.borderScale)
-        border.color: Config.fgcolor
+        border.color: Theme.fgcolor
 
         RowLayout {
             anchors.fill: parent
@@ -86,7 +86,7 @@ Scope {
                 ColorOverlay {
                     anchors.fill: brightIcon
                     source: brightIcon
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
             }
 
@@ -100,7 +100,7 @@ Scope {
                     targetWidth: parent.width
                     segmentCount: 30
                     value: root.currentBrightness / 100
-                    litColor: Config.fgcolor
+                    litColor: Theme.fgcolor
                 }
             }
 
@@ -108,7 +108,7 @@ Scope {
                 Layout.preferredWidth: Config.scaled(60, brightnessBox.uiScale)
                 horizontalAlignment: Text.AlignHCenter
                 text: Math.round(root.currentBrightness) + "%"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(24, brightnessBox.uiScale)
                 font.bold: true

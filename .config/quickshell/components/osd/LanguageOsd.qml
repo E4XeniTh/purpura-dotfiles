@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 
 // Which input language is on, for a moment after the input language
 // shortcut (META + -) - the same box as the volume and brightness OSDs,
@@ -49,7 +50,7 @@ Scope {
         color: Config.fillcolor
         radius: 0
         border.width: Config.scaled(2, languageBox.borderScale)
-        border.color: Config.fgcolor
+        border.color: Theme.fgcolor
 
         RowLayout {
             anchors.fill: parent
@@ -69,7 +70,7 @@ Scope {
                 ColorOverlay {
                     anchors.fill: keyboardIcon
                     source: keyboardIcon
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
             }
 
@@ -78,7 +79,7 @@ Scope {
             Text {
                 Layout.fillWidth: true
                 text: root.language.length > 0 ? root.language : "Input language"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(24, languageBox.uiScale)
                 font.bold: true

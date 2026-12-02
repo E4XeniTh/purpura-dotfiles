@@ -61,7 +61,7 @@ DashCard {
 
     readonly property bool muted: root.device.audio ? root.device.audio.muted : false
 
-    border.color: root.isPrimary ? Config.fgcolorlight : Config.fgcolordark
+    border.color: root.isPrimary ? Theme.fgcolorlight : Theme.fgcolordark
 
     Column {
         anchors {
@@ -82,7 +82,7 @@ DashCard {
                 text: root.displayName
                 textFormat: Text.PlainText
                 // fgcolorlight on the default device, like its border.
-                color: root.isPrimary ? Config.fgcolorlight : Config.fgcolor
+                color: root.isPrimary ? Theme.fgcolorlight : Theme.fgcolor
                 font.bold: true
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(16, root.uiScale)
@@ -94,8 +94,8 @@ DashCard {
 
                 Layout.fillWidth: true
                 visible: root.renaming
-                color: Config.fgcolorlight
-                selectionColor: Config.fgcolor
+                color: Theme.fgcolorlight
+                selectionColor: Theme.fgcolor
                 selectedTextColor: "#000000"
                 font.bold: true
                 font.family: Config.fontfamily
@@ -117,7 +117,7 @@ DashCard {
                         top: parent.bottom
                     }
                     height: Config.scaled(1, root.uiScale)
-                    color: Config.fgcolorlight
+                    color: Theme.fgcolorlight
                 }
             }
 
@@ -149,7 +149,7 @@ DashCard {
                 ColorOverlay {
                     anchors.fill: muteIcon
                     source: muteIcon
-                    color: muteMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                    color: muteMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
                 }
 
                 MouseArea {

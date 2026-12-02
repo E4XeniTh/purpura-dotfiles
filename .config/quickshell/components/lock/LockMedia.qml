@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Services.Mpris
 import "../../Config.js" as Config
+import "../common"
 
 // What's playing, beside the lock screen's login box: the dashboard's own
 // now-playing card (dashboard/NowPlaying.qml - album art, title, artist,
@@ -112,7 +113,7 @@ Rectangle {
 
         color: "transparent"
 
-        border.color: Config.fgcolor
+        border.color: Theme.fgcolor
         border.width: Config.scaled(2, root.uiScale)
 
         z: 10

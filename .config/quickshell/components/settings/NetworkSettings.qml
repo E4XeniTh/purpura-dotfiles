@@ -426,10 +426,10 @@ Item {
 
     function stateColor(state) {
         const role = Logic.colorRole(state)
-        return role === "light" ? Config.fgcolorlight
-            : role === "dark" ? Config.fgcolordark
+        return role === "light" ? Theme.fgcolorlight
+            : role === "dark" ? Theme.fgcolordark
             : role === "red" ? Config.fgcolorred
-            : Config.fgcolor
+            : Theme.fgcolor
     }
 
     // ---------------- selection, renaming, actions ----------------
@@ -588,8 +588,8 @@ Item {
                         id: lineCanvas
 
                         readonly property var lines: root.treeLayout.lines
-                        readonly property color lit: Config.fgcolor
-                        readonly property color dim: Config.fgcolordark
+                        readonly property color lit: Theme.fgcolor
+                        readonly property color dim: Theme.fgcolordark
 
                         anchors.fill: parent
                         onLinesChanged: requestPaint()
@@ -664,7 +664,7 @@ Item {
             Rectangle {
                 Layout.preferredWidth: contentRow.dividerWidth
                 Layout.fillHeight: true
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
 
             // ---------------- RIGHT: details ----------------
@@ -691,7 +691,7 @@ Item {
                 rightMargin: contentRow.margins
             }
             height: Config.scaled(2, root.uiScale)
-            color: Config.fgcolor
+            color: Theme.fgcolor
         }
 
         RowLayout {
