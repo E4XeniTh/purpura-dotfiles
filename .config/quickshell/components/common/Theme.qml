@@ -1,0 +1,283 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../../Config.js" as Config
+
+// The shell's highlight color, live: the color picker in Settings > General >
+// Shell sets it, and every shade below follows as it fades there. Import the
+// folder ("../common", "../../common") and use Theme.fgcolor and friends
+// wherever a color would have been Config.fgcolor.
+//
+// Config.js holds the color the configs were installed in (purpura.sh
+// --install recolors it); a color picked here is kept in themesettings.json
+// and takes over from it. Every shade is worked out from `primary` - the color
+// as it's drawn right now, mid-fade included - so they all move together.
+//
+// The rest of the desktop follows the same color through
+// helpers/purpura-themed, which watches themesettings.json too and fades the
+// desktop's accent color (the "accent-color" setting GTK and the purpura Qt
+// plugin follow) the same way, over the same time. Once a fade's done and the
+// color's been left alone for a moment, recolorFiles() rewrites the configs
+// that are only read at startup (kitty, rofi, Hyprland's borders, the
+// wallpaper...) through purpura.sh --recolor-live, so they match too.
+Singleton {
+    id: root
+
+    // ---------------- the color ----------------
+    // The color Config.js (and everything else purpura.sh installed) is in.
+    readonly property color installed: Config.fgcolor
+
+    // The color picked, once it's been read: the installed one until then,
+    // and with no themesettings.json.
+    property color picked: root.installed
+
+    // How long a change of color takes to fade, in ms - helpers/purpura-themed
+    // reads the same value, so the desktop fades in step with the shell.
+    readonly property int fadeMs: 500
+
+    // The fade: from fadeFrom to picked, as fadeProgress goes 0 -> 1.
+    property color fadeFrom: root.installed
+    property real fadeProgress: 1
+    readonly property color primary: root.fadeProgress >= 1
+        ? root.picked
+        : root.mixOklab(root.fadeFrom, root.picked, root.fadeProgress)
+
+    NumberAnimation {
+        id: fade
+        target: root
+        property: "fadeProgress"
+        from: 0
+        to: 1
+        duration: root.fadeMs
+        // purpura-themed eases the same way (see ease() there).
+        easing.type: Easing.InOutCubic
+    }
+
+    // ---------------- the shades ----------------
+    // Ex-Config.js: what used to be fixed values there, now following primary.
+    readonly property color fgcolor: root.primary
+    // fgcolor at Config.js's fgfillcolor alpha.
+    readonly property color installedFill: Config.fgfillcolor
+    readonly property color fgfillcolor: Qt.rgba(root.primary.r, root.primary.g, root.primary.b, root.installedFill.a)
+    readonly property color fgcolordark: Qt.darker(root.primary, 2.5)
+    readonly property color fgcolorlight: Qt.lighter(root.primary, 1.55)
+    // Mildly dimmed fgcolorlight (not the harsh 2.5x of fgcolordark) - for
+    // states that are still fgcolorlight-worthy but shouldn't compete with
+    // something that's also currently active/selected.
+    readonly property color fgcolordarklight: Qt.darker(root.fgcolorlight, 1.3)
+    // The border Hyprland gives a fullscreen window (hyprland.lua's
+    // "fullscreenrule" border_color, copied into Config.js by purpura.sh
+    // --install) - for the workspace widget's boxes holding one. Moved from
+    // the installed color to primary the way purpura.sh recolors it.
+    readonly property color installedFullscreen: Config.fgcolorfullscreen
+    readonly property color fgcolorfullscreen: root.recolor(root.installedFullscreen, root.installed, root.primary)
+    readonly property color fgcolorhover: Qt.darker(root.fgfillcolor, 2.5)
+    // Small secondary text - setting hints, notes, placeholders: a soft,
+    // lighter shade that stays readable at 11-13px, where fgcolordark (kept for
+    // disabled things) all but disappears.
+    readonly property color fgcolorhint: Qt.darker(root.fgcolorlight, 1.5)
+
+    // ---------------- picking ----------------
+    // The presets purpura.sh offers, for the picker's swatches.
+    readonly property var presets: [
+        { name: "Purple", color: "#9600fa" },
+        { name: "Red", color: "#ff1f3d" },
+        { name: "Orange", color: "#ff6a00" },
+        { name: "Yellow", color: "#ffcc00" },
+        { name: "Green", color: "#00d062" },
+        { name: "Cyan", color: "#00c8ff" },
+        { name: "Blue", color: "#2f5bff" },
+        { name: "Pink", color: "#ff2fa0" },
+        { name: "White", color: "#e6e6e6" }
+    ]
+
+    // "#rrggbb" for a "#rrggbb" / "rrggbb" string, or "" for anything else.
+    function normalize(text) {
+        const hex = String(text || "").trim().replace(/^#/, "").toLowerCase()
+        return /^[0-9a-f]{6}$/.test(hex) ? "#" + hex : ""
+    }
+
+    function hexOf(c) {
+        const part = v => ("0" + Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16)).slice(-2)
+        return "#" + part(c.r) + part(c.g) + part(c.b)
+    }
+
+    // Fades to a new color and saves it; the desktop follows. Returns false
+    // for something that isn't a hex color.
+    function set(text) {
+        const hex = root.normalize(text)
+        if (hex === "") return false
+        if (hex === root.hexOf(root.picked)) return true
+        root.fadeTowards(hex)
+        settingsFile.setText(JSON.stringify({ primary: hex, fadeMs: root.fadeMs }, null, 2) + "\n")
+        recolorTimer.restart()
+        return true
+    }
+
+    function fadeTowards(hex) {
+        root.fadeFrom = root.primary
+        root.picked = hex
+        fade.restart()
+    }
+
+    // Written by set() and by purpura.sh --install (with the color installed);
+    // watched for the latter.
+    FileView {
+        id: settingsFile
+        path: Quickshell.env("HOME") + "/.config/quickshell/themesettings.json"
+        // Read before any window opens, so the shell comes up in the saved
+        // color instead of fading to it.
+        blockLoading: true
+        // A fresh install has no file yet - that's just the installed color.
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+
+        property bool firstLoad: true
+        onLoaded: {
+            let hex = ""
+            try {
+                const stored = JSON.parse(settingsFile.text())
+                hex = root.normalize(stored && stored.primary)
+            } catch (e) {
+            }
+            if (hex === "" || hex === root.hexOf(root.picked)) {
+                settingsFile.firstLoad = false
+                return
+            }
+            if (settingsFile.firstLoad) {
+                root.picked = hex
+                root.fadeFrom = hex
+                settingsFile.firstLoad = false
+            } else {
+                root.fadeTowards(hex)
+            }
+        }
+    }
+
+    // ---------------- the configs read at startup ----------------
+    // A while after the last pick, so clicking through the swatches doesn't
+    // rewrite every config (and reload Hyprland) on each one.
+    Timer {
+        id: recolorTimer
+        interval: root.fadeMs + 2500
+        onTriggered: root.recolorFiles()
+    }
+
+    // purpura.sh in the checkout the configs were installed from
+    // (~/.local/state/purpura/checkout - see helpers/purpura-update.sh).
+    function recolorFiles() {
+        if (recolorProcess.running) {
+            recolorTimer.restart()
+            return
+        }
+        recolorProcess.command = ["sh", "-c",
+            'state="${XDG_STATE_HOME:-$HOME/.local/state}/purpura"; '
+            + 'dir=$(cat "$state/checkout" 2>/dev/null); '
+            + '[ -n "$dir" ] && [ -x "$dir/purpura.sh" ] || exit 3; '
+            + 'exec "$dir/purpura.sh" --recolor-live "$1"',
+            "sh", root.hexOf(root.picked).slice(1)]
+        recolorProcess.running = true
+    }
+
+    Process {
+        id: recolorProcess
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim() !== "") console.warn("purpura.sh --recolor-live: " + text.trim())
+        }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 3)
+                console.warn("Theme: no purpura checkout recorded, so the configs read at startup keep their color")
+        }
+    }
+
+    // ---------------- color math ----------------
+    // Mixes two colors in OKLab, which keeps a fade between two bright hues
+    // bright the whole way instead of passing through grey. purpura-themed
+    // mixes the same way.
+    function srgbToLinear(v) {
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    }
+
+    function linearToSrgb(v) {
+        const c = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
+        return Math.max(0, Math.min(1, c))
+    }
+
+    function toOklab(c) {
+        const r = root.srgbToLinear(c.r), g = root.srgbToLinear(c.g), b = root.srgbToLinear(c.b)
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]
+    }
+
+    function fromOklab(L, a, b, alpha) {
+        const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3)
+        const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3)
+        const s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * b, 3)
+        return Qt.rgba(root.linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+                       root.linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+                       root.linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
+                       alpha)
+    }
+
+    function mixOklab(from, to, t) {
+        const a = root.toOklab(from), b = root.toOklab(to)
+        return root.fromOklab(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t,
+                              a[2] + (b[2] - a[2]) * t, from.a + (to.a - from.a) * t)
+    }
+
+    // install/recolor.py's recolor, for one color: a shade of `source` (its
+    // hue within 40 degrees, and not a grey) moves the way source moves to
+    // target - hue rotated, saturation scaled, lightness remapped with 0,
+    // source's own lightness and 1 fixed. Anything else stays as it is.
+    function toHsl(c) {
+        const max = Math.max(c.r, c.g, c.b), min = Math.min(c.r, c.g, c.b)
+        const l = (max + min) / 2
+        if (max === min) return [0, 0, l]
+        const d = max - min
+        const s = l <= 0.5 ? d / (max + min) : d / (2 - max - min)
+        let h
+        if (max === c.r) h = ((c.g - c.b) / d) % 6
+        else if (max === c.g) h = (c.b - c.r) / d + 2
+        else h = (c.r - c.g) / d + 4
+        return [((h * 60) + 360) % 360, s, l]
+    }
+
+    function fromHsl(h, s, l, alpha) {
+        h = ((h % 360) + 360) % 360
+        const c = (1 - Math.abs(2 * l - 1)) * s
+        const x = c * (1 - Math.abs((h / 60) % 2 - 1))
+        const m = l - c / 2
+        let rgb
+        if (h < 60) rgb = [c, x, 0]
+        else if (h < 120) rgb = [x, c, 0]
+        else if (h < 180) rgb = [0, c, x]
+        else if (h < 240) rgb = [0, x, c]
+        else if (h < 300) rgb = [x, 0, c]
+        else rgb = [c, 0, x]
+        return Qt.rgba(rgb[0] + m, rgb[1] + m, rgb[2] + m, alpha)
+    }
+
+    function chroma(c) {
+        return (Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b)) * 255
+    }
+
+    function recolor(color, source, target) {
+        const src = root.toHsl(source), tgt = root.toHsl(target), own = root.toHsl(color)
+        if (src[1] < 0.15 || root.chroma(source) < 8) return color
+        if (root.hexOf(color) === root.hexOf(source))
+            return Qt.rgba(target.r, target.g, target.b, color.a)
+        const hueDistance = Math.min(Math.abs(own[0] - src[0]) % 360, 360 - Math.abs(own[0] - src[0]) % 360)
+        if (root.chroma(color) < 8 || own[1] < 0.15 || hueDistance > 40) return color
+        const l = own[2] <= src[2]
+            ? own[2] * tgt[2] / src[2]
+            : tgt[2] + (own[2] - src[2]) * (1 - tgt[2]) / (1 - src[2])
+        return root.fromHsl(own[0] + tgt[0] - src[0], Math.min(1, own[1] * tgt[1] / src[1]), l, color.a)
+    }
+}

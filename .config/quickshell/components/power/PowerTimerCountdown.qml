@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 
 // A waiting power action (PowerTimer.qml): its icon and the time left, in
 // red, and an X that cancels it. Small and bare under the dashboard
@@ -76,7 +77,7 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
-            color: closeMouse.containsMouse ? Config.fgcolorhover : "transparent"
+            color: closeMouse.containsMouse ? Theme.fgcolorhover : "transparent"
         }
 
         IconImage {

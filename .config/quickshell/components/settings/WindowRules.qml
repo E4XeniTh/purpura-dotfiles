@@ -233,8 +233,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: Config.scaled(42, root.uiScale)
             uiScale: root.uiScale
-            color: rowMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-            border.color: appRow.picked ? Config.fgcolorlight : Config.fgcolor
+            color: rowMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+            border.color: appRow.picked ? Theme.fgcolorlight : Theme.fgcolor
 
             MouseArea {
                 id: rowMouse
@@ -258,7 +258,7 @@ ColumnLayout {
 
                 Text {
                     text: root.nameOf(appRow.modelData.app)
-                    color: appRow.picked ? Config.fgcolorlight : Config.fgcolor
+                    color: appRow.picked ? Theme.fgcolorlight : Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(13, root.uiScale)
                     font.bold: true
@@ -268,7 +268,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: Logic.summary(appRow.modelData)
                     elide: Text.ElideRight
-                    color: Config.fgcolorhint
+                    color: Theme.fgcolorhint
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, root.uiScale)
                 }
@@ -287,7 +287,7 @@ ColumnLayout {
     Text {
         visible: root.loaded && root.rules.length === 0
         text: "No apps yet - add one below."
-        color: Config.fgcolorhint
+        color: Theme.fgcolorhint
         font.family: Config.fontfamily
         font.pixelSize: Config.scaled(13, root.uiScale)
     }
@@ -301,7 +301,7 @@ ColumnLayout {
         Text {
             Layout.preferredWidth: Config.scaled(150, root.uiScale)
             text: "Add an open app:"
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true
@@ -337,7 +337,7 @@ ColumnLayout {
         Text {
             Layout.preferredWidth: Config.scaled(150, root.uiScale)
             text: "Or by its class:"
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true
@@ -348,7 +348,7 @@ ColumnLayout {
             Layout.preferredHeight: Config.scaled(28, root.uiScale)
             color: Config.fillcolor
             border.width: Config.scaled(2, root.uiScale)
-            border.color: classInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+            border.color: classInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
             TextInput {
                 id: classInput
@@ -358,8 +358,8 @@ ColumnLayout {
                 anchors.rightMargin: Config.scaled(8, root.uiScale)
                 verticalAlignment: TextInput.AlignVCenter
                 clip: true
-                color: Config.fgcolor
-                selectionColor: Config.fgcolorhover
+                color: Theme.fgcolor
+                selectionColor: Theme.fgcolorhover
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
                 maximumLength: 128
@@ -373,7 +373,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: classInput.text.length === 0
                 text: "kitty, org.kde.dolphin..."
-                color: Config.fgcolorhint
+                color: Theme.fgcolorhint
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
             }
@@ -418,7 +418,7 @@ ColumnLayout {
             Text {
                 Layout.preferredWidth: root.labelWidth
                 text: "Opens as:"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
                 font.bold: true
@@ -455,7 +455,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Config.scaled(8, root.uiScale)
 
-            readonly property color shownColor: root.floating ? Config.fgcolor : Config.fgcolordark
+            readonly property color shownColor: root.floating ? Theme.fgcolor : Theme.fgcolordark
 
             Text {
                 Layout.preferredWidth: root.labelWidth
@@ -525,7 +525,7 @@ ColumnLayout {
             Text {
                 Layout.preferredWidth: root.labelWidth
                 text: "Opacity:"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
                 font.bold: true
@@ -547,7 +547,7 @@ ColumnLayout {
 
             Text {
                 text: Math.round(root.shownOpacity * 100) + "%"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
                 font.bold: true
@@ -572,7 +572,7 @@ ColumnLayout {
             Text {
                 Layout.preferredWidth: root.labelWidth
                 text: "Animation:"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
                 font.bold: true

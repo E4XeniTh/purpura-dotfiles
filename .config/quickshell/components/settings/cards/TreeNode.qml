@@ -27,7 +27,7 @@ Rectangle {
     // Still waiting for its first answer: "loading" and a spinning circle
     // at the right, in place of the subtitle.
     property bool loading: false
-    property color stateColor: Config.fgcolor
+    property color stateColor: Theme.fgcolor
     property bool selected: false
     // Its charge, 0 - 1, or below 0 for no battery.
     property real battery: -1
@@ -58,7 +58,7 @@ Rectangle {
 
     readonly property bool hasBattery: root.battery >= 0
 
-    color: nodeMouse.containsMouse || root.selected ? Config.fgcolorhover : Config.fillcolor
+    color: nodeMouse.containsMouse || root.selected ? Theme.fgcolorhover : Config.fillcolor
     border.width: Config.scaled(2, root.uiScale)
     border.color: root.stateColor
 
@@ -109,8 +109,8 @@ Rectangle {
             id: renameInput
             Layout.fillWidth: true
             visible: root.renaming
-            color: Config.fgcolorlight
-            selectionColor: Config.fgcolor
+            color: Theme.fgcolorlight
+            selectionColor: Theme.fgcolor
             selectedTextColor: "#000000"
             font: titleText.font
             selectByMouse: true
@@ -131,7 +131,7 @@ Rectangle {
                     top: parent.bottom
                 }
                 height: Config.scaled(1, root.uiScale)
-                color: Config.fgcolorlight
+                color: Theme.fgcolorlight
             }
         }
 
@@ -140,7 +140,7 @@ Rectangle {
             visible: root.subtitle.length > 0 && !root.loading
             text: root.subtitle
             textFormat: Text.PlainText
-            color: Config.fgcolorhint
+            color: Theme.fgcolorhint
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(11, root.uiScale)
             elide: Text.ElideRight
@@ -149,7 +149,7 @@ Rectangle {
         Text {
             visible: root.loading
             text: "loading"
-            color: Config.fgcolorhint
+            color: Theme.fgcolorhint
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(11, root.uiScale)
         }

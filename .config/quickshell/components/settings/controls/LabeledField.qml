@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../Config.js" as Config
+import "../../common"
 
 // A small labeled numeric input box, DashCard-style border, used for the
 // position fields in ScreenSettings.qml. Controlled component - value is
@@ -38,7 +39,7 @@ Item {
             width: parent.width
             visible: root.showLabel
             text: root.label
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(14, root.uiScale)
             font.bold: true
@@ -50,7 +51,7 @@ Item {
             height: Config.scaled(32, root.uiScale)
             color: Config.fillcolor
             border.width: Config.scaled(2, root.uiScale)
-            border.color: input.activeFocus ? Config.fgcolorlight : Config.fgcolor
+            border.color: input.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
             TextInput {
                 id: input
@@ -60,7 +61,7 @@ Item {
                 }
                 horizontalAlignment: TextInput.AlignHCenter
                 verticalAlignment: TextInput.AlignVCenter
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(16, root.uiScale)
                 selectByMouse: true

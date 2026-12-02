@@ -17,7 +17,7 @@ RowLayout {
 
     signal toggled()
 
-    readonly property color shownColor: root.usable ? Config.fgcolor : Config.fgcolordark
+    readonly property color shownColor: root.usable ? Theme.fgcolor : Theme.fgcolordark
 
     spacing: Config.scaled(8, root.uiScale)
 

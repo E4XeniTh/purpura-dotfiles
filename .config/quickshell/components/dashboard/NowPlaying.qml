@@ -6,6 +6,7 @@ import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 
 // Media controls + album art. Loaded lazily via Loader from Dashboard.qml
 // so a wrong MPRIS API guess only blanks this panel instead of breaking
@@ -67,7 +68,7 @@ Item {
                 anchors.centerIn: parent
                 visible: !root.player
                 text: "♪"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(72, root.uiScale)
                 font.bold: true
@@ -86,7 +87,7 @@ Item {
                 anchors.fill: parent
                 color: "transparent"
                 border.width: Config.scaled(2, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
                 z: 10
             }
         }
@@ -94,7 +95,7 @@ Item {
         Text {
             Layout.fillWidth: true
             text: root.player && root.player.trackTitle ? root.player.trackTitle : "No media detected"
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true
@@ -105,7 +106,7 @@ Item {
         Text {
             Layout.fillWidth: true
             text: root.player && root.player.trackArtist ? root.player.trackArtist : ""
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(11, root.uiScale)
             elide: Text.ElideRight
@@ -135,9 +136,9 @@ Item {
                 width: Config.scaled(36, root.uiScale)
                 height: Config.scaled(36, root.uiScale)
 
-                color: shuffleMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                color: shuffleMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                 border.width: Config.scaled(1, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 IconImage {
                     id: shuffleIcon
@@ -149,7 +150,7 @@ Item {
                 ColorOverlay {
                     anchors.fill: shuffleIcon
                     source: shuffleIcon
-                    color: root.player && root.player.shuffle ? Config.fgcolor : Config.fgcolordark
+                    color: root.player && root.player.shuffle ? Theme.fgcolor : Theme.fgcolordark
                 }
 
                 MouseArea {
@@ -168,9 +169,9 @@ Item {
                 width: Config.scaled(36, root.uiScale)
                 height: Config.scaled(36, root.uiScale)
 
-                color: prevMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                color: prevMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                 border.width: Config.scaled(1, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 IconImage {
                     id: prevIcon
@@ -182,7 +183,7 @@ Item {
                 ColorOverlay {
                     anchors.fill: prevIcon
                     source: prevIcon
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
 
                 MouseArea {
@@ -206,9 +207,9 @@ Item {
                 width: Config.scaled(36, root.uiScale)
                 height: Config.scaled(36, root.uiScale)
 
-                color: playMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                color: playMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                 border.width: Config.scaled(1, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 IconImage {
                     id: playIcon
@@ -220,7 +221,7 @@ Item {
                 ColorOverlay {
                     anchors.fill: playIcon
                     source: playIcon
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
 
                 MouseArea {
@@ -239,9 +240,9 @@ Item {
                 width: Config.scaled(36, root.uiScale)
                 height: Config.scaled(36, root.uiScale)
 
-                color: nextMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                color: nextMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                 border.width: Config.scaled(1, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 IconImage {
                     id: nextIcon
@@ -253,7 +254,7 @@ Item {
                 ColorOverlay {
                     anchors.fill: nextIcon
                     source: nextIcon
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
 
                 MouseArea {
@@ -279,9 +280,9 @@ Item {
                 width: Config.scaled(36, root.uiScale)
                 height: Config.scaled(36, root.uiScale)
 
-                color: repeatMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                color: repeatMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                 border.width: Config.scaled(1, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 IconImage {
                     id: repeatIcon
@@ -293,7 +294,7 @@ Item {
                 ColorOverlay {
                     anchors.fill: repeatIcon
                     source: repeatIcon
-                    color: root.player && root.player.loopState ? Config.fgcolor : Config.fgcolordark
+                    color: root.player && root.player.loopState ? Theme.fgcolor : Theme.fgcolordark
                 }
 
                 MouseArea {

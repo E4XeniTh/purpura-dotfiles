@@ -128,7 +128,7 @@ Item {
 
                 Text {
                     text: "Playback"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(14, root.uiScale)
                     font.bold: true
@@ -166,7 +166,7 @@ Item {
             Rectangle {
                 Layout.preferredWidth: soundContent.dividerWidth
                 Layout.fillHeight: true
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
 
             ColumnLayout {
@@ -178,7 +178,7 @@ Item {
                 Text {
                     Layout.alignment: Qt.AlignRight
                     text: "Recording"
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(14, root.uiScale)
                     font.bold: true
@@ -222,7 +222,7 @@ Item {
                 bottomMargin: Config.scaled(10, root.uiScale)
             }
             height: Config.scaled(2, root.uiScale)
-            color: Config.fgcolor
+            color: Theme.fgcolor
         }
 
         // ---------------- bottom: per-application volume mixer ----------------
@@ -253,7 +253,7 @@ Item {
                 // do when there are cards to show).
                 Layout.alignment: Qt.AlignTop
                 text: "Volume Mixer"
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(14, root.uiScale)
                 font.bold: true
@@ -274,7 +274,7 @@ Item {
                     anchors.centerIn: parent
                     visible: root.playbackStreamNodes.length === 0
                     text: "No applications playing audio right now."
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.bold: true
                     font.pixelSize: Config.scaled(16, root.uiScale)
@@ -310,7 +310,7 @@ Item {
                 bottomMargin: Config.scaled(10, root.uiScale)
             }
             border.width: Config.scaled(2, root.uiScale)
-            border.color: Config.fgcolor
+            border.color: Theme.fgcolor
             height: Config.scaled(2, root.uiScale)
         }
 

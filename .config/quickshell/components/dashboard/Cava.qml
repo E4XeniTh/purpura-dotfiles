@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../../Config.js" as Config
+import "../common"
 
 // Audio visualizer. The `cava` CLI's own raw/ascii output mode kept
 // producing frozen bars, so this runs helpers/cava_bridge - a small
@@ -68,7 +69,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: (parent.width - (root.barCount - 1) * parent.spacing) / root.barCount
                 height: Math.max(1, parent.height * (root.levels[index] || 0))
-                color: Config.fgcolor
+                color: Theme.fgcolor
 
                 Behavior on height {
                     NumberAnimation { duration: 50 }

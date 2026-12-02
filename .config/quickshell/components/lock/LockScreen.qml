@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../../Config.js" as Config
+import "../common"
 import "../power"
 
 // Lock screen - a real Wayland session lock (ext-session-lock-v1, through
@@ -427,7 +428,7 @@ Scope {
 
                                 color: "transparent"
 
-                                border.color: root.wrongPassword ? "#ff3b3b" : Config.fgcolor
+                                border.color: root.wrongPassword ? "#ff3b3b" : Theme.fgcolor
                                 border.width: Config.scaled(2, prompt.uiScale)
 
                                 radius: 0
@@ -462,7 +463,7 @@ Scope {
                             background: Rectangle {
                                 color: Qt.rgba(0, 0, 0, 0.3)
 
-                                border.color: root.wrongPassword ? "#ff3b3b" : Config.fgcolor
+                                border.color: root.wrongPassword ? "#ff3b3b" : Theme.fgcolor
                                 border.width: Config.scaled(2, prompt.uiScale)
 
                                 radius: 0
@@ -485,7 +486,7 @@ Scope {
 
                     color: "transparent"
 
-                    border.color: root.wrongPassword ? "#ff3b3b" : Config.fgcolor
+                    border.color: root.wrongPassword ? "#ff3b3b" : Theme.fgcolor
                     border.width: Config.scaled(2, prompt.uiScale)
 
                     z: 10
@@ -565,7 +566,7 @@ Scope {
                                 required property string modelData
 
                                 text: modelData
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font: clockMetrics.font
                             }
                         }
@@ -577,7 +578,7 @@ Scope {
 
                     color: "transparent"
 
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
                     border.width: Config.scaled(2, prompt.uiScale)
 
                     z: 10

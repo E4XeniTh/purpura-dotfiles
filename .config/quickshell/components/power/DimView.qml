@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 import "IdleLogic.js" as Logic
 
 // One monitor's dimmed screen: black at the dim opacity, the moon - with a
@@ -88,7 +89,7 @@ Item {
             width: Config.scaled(160, root.uiScale)
             height: moon.width
 
-            property color tint: root.look === "dimmed" ? Config.fgcolordark : Config.fgcolor
+            property color tint: root.look === "dimmed" ? Theme.fgcolordark : Theme.fgcolor
 
             Behavior on tint {
                 ColorAnimation { duration: 400 }
@@ -146,7 +147,7 @@ Item {
 
             visible: root.isPrimary && !!root.idle && root.idle.countdown >= 0
             text: root.idle ? Logic.countdownText(root.idle.countdown, root.idle.countdownFor) : ""
-            color: Config.fgcolordark
+            color: Theme.fgcolordark
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(15, root.uiScale)
             font.italic: true

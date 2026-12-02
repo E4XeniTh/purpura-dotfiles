@@ -777,8 +777,8 @@ Item {
         uiScale: root.uiScale
         implicitWidth: button.icon.length > 0 ? implicitHeight : Math.ceil(buttonLabel.implicitWidth) + Config.scaled(20, root.uiScale)
         implicitHeight: Config.scaled(32, root.uiScale)
-        color: buttonMouse.containsMouse && button.enabled ? Config.fgcolorhover : Config.fillcolor
-        border.color: button.lit ? Config.fgcolorlight : Config.fgcolor
+        color: buttonMouse.containsMouse && button.enabled ? Theme.fgcolorhover : Config.fillcolor
+        border.color: button.lit ? Theme.fgcolorlight : Theme.fgcolor
         opacity: button.enabled ? 1 : 0.5
 
         Text {
@@ -859,7 +859,7 @@ Item {
         height: Config.scaled(32, root.uiScale)
         color: Config.fillcolor
         border.width: Config.scaled(2, root.uiScale)
-        border.color: fieldInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+        border.color: fieldInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
         TextInput {
             id: fieldInput
@@ -868,7 +868,7 @@ Item {
                 margins: Config.scaled(8, root.uiScale)
             }
             verticalAlignment: TextInput.AlignVCenter
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             selectByMouse: true
@@ -881,7 +881,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 visible: fieldInput.text.length === 0
                 text: field.placeholder
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 opacity: 0.6
                 font: fieldInput.font
             }
@@ -896,7 +896,9 @@ Item {
         Canvas {
             id: shading
 
-            readonly property color ink: Config.fgcolordark
+            readonly property color ink: Theme.fgcolordark
+            // Repainted as the highlight color fades (Settings > General > Shell).
+            onInkChanged: requestPaint()
 
             onPaint: {
                 const ctx = getContext("2d")
@@ -947,9 +949,9 @@ Item {
         readonly property bool selected: root.selectedKey === cap.modelData || (!!cap.modelData.more && root.pickingButton)
         readonly property bool locked: root.lockedKeySyms.indexOf(cap.modelData.sym) !== -1
 
-        color: capMouse.containsMouse || cap.selected ? Config.fgcolorhover : Config.fillcolor
+        color: capMouse.containsMouse || cap.selected ? Theme.fgcolorhover : Config.fillcolor
         border.width: cap.locked ? 0 : Config.scaled(2, root.uiScale)
-        border.color: cap.described ? Config.fgcolorlight : cap.bound ? Config.fgcolor : Config.fgcolordark
+        border.color: cap.described ? Theme.fgcolorlight : cap.bound ? Theme.fgcolor : Theme.fgcolordark
 
         // On whole pixels: a Canvas blurs off them, where a Rectangle snaps.
         Loader {
@@ -983,7 +985,7 @@ Item {
             fontSizeMode: cap.modelData.small ? Text.Fit : Text.FixedSize
             minimumPixelSize: Config.scaled(7, root.uiScale)
             text: cap.modelData.label
-            color: cap.locked ? Config.fgcolordark : cap.described ? Config.fgcolorlight : Config.fgcolor
+            color: cap.locked ? Theme.fgcolordark : cap.described ? Theme.fgcolorlight : Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true
@@ -1026,7 +1028,7 @@ Item {
         Canvas {
             id: mouseBody
 
-            readonly property color ink: Config.fgcolordark
+            readonly property color ink: Theme.fgcolordark
             readonly property real line: Config.scaled(2, root.uiScale)
             readonly property real unit: keyboard.unitWidth
 
@@ -1087,7 +1089,7 @@ Item {
             wrapMode: Text.Wrap
             elide: Text.ElideRight
             text: root.applyError.length > 0 ? root.applyError : "Click a key or a mouse button to bind it"
-            color: root.applyError.length > 0 ? Config.fgcolorred : Config.fgcolor
+            color: root.applyError.length > 0 ? Config.fgcolorred : Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
         }
@@ -1115,7 +1117,7 @@ Item {
                 width: Math.min(implicitWidth, Config.scaled(420, root.uiScale))
                 wrapMode: Text.Wrap
                 text: root.hoveredHintLines.join("\n")
-                color: Config.fgcolor
+                color: Theme.fgcolor
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
             }
@@ -1176,7 +1178,7 @@ Item {
                 text: !root.selectedKey ? ""
                     : root.selectedKey.mouse ? "Mouse: " + root.selectedKey.name
                     : "Key: " + root.selectedKey.label
-                color: Config.fgcolorlight
+                color: Theme.fgcolorlight
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(16, root.uiScale)
                 font.bold: true
@@ -1200,7 +1202,7 @@ Item {
                             margins: -Config.scaled(4, root.uiScale)
                         }
                         visible: root.isEditing(bindRow.modelData)
-                        color: Config.fgcolorhover
+                        color: Theme.fgcolorhover
                     }
 
                     Text {
@@ -1212,7 +1214,7 @@ Item {
                         }
                         elide: Text.ElideRight
                         text: root.prettyCombo(bindRow.modelData.combo) + "  -  " + (bindRow.modelData.description || bindRow.modelData.label)
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                     }
@@ -1243,17 +1245,17 @@ Item {
                 height: Config.scaled(44, root.uiScale)
                 color: addMouse.containsMouse ? addFill : "transparent"
                 border.width: Config.scaled(2, root.uiScale)
-                border.color: Config.fgcolorlight
+                border.color: Theme.fgcolorlight
 
                 readonly property color addFill: {
-                    const c = Qt.color(Config.fgcolorlight)
+                    const c = Qt.color(Theme.fgcolorlight)
                     return Qt.rgba(c.r, c.g, c.b, 0.12)
                 }
 
                 Text {
                     anchors.centerIn: parent
                     text: "+"
-                    color: Config.fgcolorlight
+                    color: Theme.fgcolorlight
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(24, root.uiScale)
                 }
@@ -1275,7 +1277,7 @@ Item {
                     visible: root.selectedBinds.length > 0
                     width: panelColumn.innerWidth
                     height: Config.scaled(2, root.uiScale)
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
 
                 Row {
@@ -1371,7 +1373,7 @@ Item {
                         }
                         elide: Text.ElideRight
                         text: root.prettyCombo(root.formCombo)
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                     }
@@ -1446,7 +1448,7 @@ Item {
 
             Text {
                 text: "Mouse: more buttons"
-                color: Config.fgcolorlight
+                color: Theme.fgcolorlight
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(16, root.uiScale)
                 font.bold: true
@@ -1455,9 +1457,9 @@ Item {
             Rectangle {
                 width: moreColumn.innerWidth
                 height: Config.scaled(64, root.uiScale)
-                color: captureMouse.containsMouse ? Config.fgcolorhover : "transparent"
+                color: captureMouse.containsMouse ? Theme.fgcolorhover : "transparent"
                 border.width: Config.scaled(2, root.uiScale)
-                border.color: Config.fgcolorlight
+                border.color: Theme.fgcolorlight
 
                 Text {
                     anchors {
@@ -1468,7 +1470,7 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.Wrap
                     text: "Press the button here - or tilt the wheel"
-                    color: Config.fgcolorlight
+                    color: Theme.fgcolorlight
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(13, root.uiScale)
                     font.bold: true
@@ -1503,7 +1505,7 @@ Item {
 
                     Text {
                         text: moreGroup.modelData
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                     }

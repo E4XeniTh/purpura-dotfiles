@@ -82,10 +82,10 @@ DashCard {
 
     // Selecting it only lights up the background; the text goes by its
     // state alone - primary, enabled, disabled - as in the arrangement view.
-    color: root.selected ? Config.fgcolorhover : Config.fillcolor
-    readonly property color textColor: root.isPrimary ? Config.fgcolorlight
-        : (root.pendingEnabled ? Config.fgcolor : Config.fgcolorred)
-    border.color: root.isPrimary ? Config.fgcolorlight : (root.pendingEnabled ? Config.fgcolor : Config.fgcolorred)
+    color: root.selected ? Theme.fgcolorhover : Config.fillcolor
+    readonly property color textColor: root.isPrimary ? Theme.fgcolorlight
+        : (root.pendingEnabled ? Theme.fgcolor : Config.fgcolorred)
+    border.color: root.isPrimary ? Theme.fgcolorlight : (root.pendingEnabled ? Theme.fgcolor : Config.fgcolorred)
 
     MouseArea {
         anchors.fill: parent
@@ -164,7 +164,7 @@ DashCard {
                 visible: root.renamed && !root.renaming
                 text: root.name
                 textFormat: Text.PlainText
-                color: Config.fgcolorhint
+                color: Theme.fgcolorhint
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(12, root.uiScale)
                 elide: Text.ElideRight
@@ -175,8 +175,8 @@ DashCard {
 
                 Layout.fillWidth: true
                 visible: root.renaming
-                color: Config.fgcolorlight
-                selectionColor: Config.fgcolor
+                color: Theme.fgcolorlight
+                selectionColor: Theme.fgcolor
                 selectedTextColor: "#000000"
                 font: nameText.font
                 selectByMouse: true
@@ -196,7 +196,7 @@ DashCard {
                         top: parent.bottom
                     }
                     height: Config.scaled(1, root.uiScale)
-                    color: Config.fgcolorlight
+                    color: Theme.fgcolorlight
                 }
             }
 

@@ -34,6 +34,9 @@ import "controls"
 // slider under the category list works the same way: UiScale.qml owns
 // its file and hands the value to every component through shell.qml, and
 // the slider here only calls its set() (`uiScaleSetting`).
+// Highlight Color, at the top of Shell, is the same again with the
+// Theme singleton (components/common/Theme.qml): its swatches and hex box
+// only call Theme.set().
 Item {
     id: root
 
@@ -494,8 +497,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: barCategoryMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                    border.color: root.currentCategory === 0 ? Config.fgcolorlight : Config.fgcolor
+                    color: barCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    border.color: root.currentCategory === 0 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
@@ -520,8 +523,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: peripheralsCategoryMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                    border.color: root.currentCategory === 1 ? Config.fgcolorlight : Config.fgcolor
+                    color: peripheralsCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    border.color: root.currentCategory === 1 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
@@ -546,8 +549,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: updaterCategoryMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                    border.color: root.currentCategory === 2 ? Config.fgcolorlight : Config.fgcolor
+                    color: updaterCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    border.color: root.currentCategory === 2 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
@@ -572,8 +575,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: nightLightCategoryMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                    border.color: root.currentCategory === 3 ? Config.fgcolorlight : Config.fgcolor
+                    color: nightLightCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    border.color: root.currentCategory === 3 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
@@ -598,8 +601,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: consoleCategoryMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                    border.color: root.currentCategory === 4 ? Config.fgcolorlight : Config.fgcolor
+                    color: consoleCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    border.color: root.currentCategory === 4 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
@@ -624,8 +627,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: powerCategoryMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                    border.color: root.currentCategory === 5 ? Config.fgcolorlight : Config.fgcolor
+                    color: powerCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    border.color: root.currentCategory === 5 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
@@ -650,8 +653,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: windowsCategoryMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                    border.color: root.currentCategory === 6 ? Config.fgcolorlight : Config.fgcolor
+                    color: windowsCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    border.color: root.currentCategory === 6 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
@@ -680,7 +683,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(2, root.uiScale)
                     visible: !!root.uiScaleSetting
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                 }
 
                 RowLayout {
@@ -691,7 +694,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: "UI Scale"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         font.bold: true
@@ -699,7 +702,7 @@ Item {
 
                     Text {
                         text: Math.round(root.shownUiScale * 100) + "%"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(13, root.uiScale)
                         font.bold: true
@@ -738,7 +741,7 @@ Item {
             Rectangle {
                 Layout.preferredWidth: contentRow.dividerWidth
                 Layout.fillHeight: true
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
 
             // ---------------- RIGHT: current category's settings ----------------
@@ -769,9 +772,107 @@ Item {
                         visible: root.currentCategory === 0
                         spacing: Config.scaled(10, root.uiScale)
 
-                    // ---------------- Main Bar ----------------
+                    // ---------------- Highlight Color ----------------
+                    // Theme.qml's color: picking one fades the shell to it,
+                    // and the desktop with it (see Theme.qml).
                     SectionHeader {
                         Layout.topMargin: Config.scaled(8, root.uiScale)
+                        uiScale: root.uiScale
+                        text: "Highlight Color"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Config.scaled(6, root.uiScale)
+
+                        RowLayout {
+                            spacing: Config.scaled(6, root.uiScale)
+
+                            Repeater {
+                                model: Theme.presets
+
+                                Rectangle {
+                                    id: swatch
+
+                                    required property var modelData
+                                    readonly property bool chosen: Theme.hexOf(Theme.picked) === swatch.modelData.color
+
+                                    Layout.preferredWidth: Config.scaled(32, root.uiScale)
+                                    Layout.preferredHeight: Config.scaled(32, root.uiScale)
+                                    color: Config.fillcolor
+                                    border.width: Config.scaled(2, root.uiScale)
+                                    border.color: swatch.chosen ? Theme.fgcolorlight
+                                        : swatchMouse.containsMouse ? Theme.fgcolor : "transparent"
+
+                                    Rectangle {
+                                        anchors {
+                                            fill: parent
+                                            margins: Config.scaled(5, root.uiScale)
+                                        }
+                                        color: swatch.modelData.color
+                                    }
+
+                                    MouseArea {
+                                        id: swatchMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        onClicked: Theme.set(swatch.modelData.color)
+                                    }
+                                }
+                            }
+
+                            Item { Layout.preferredWidth: Config.scaled(6, root.uiScale) }
+
+                            // A hex color of your own: applied on Enter (or
+                            // when the box loses focus), as long as it is one.
+                            Rectangle {
+                                Layout.preferredWidth: Config.scaled(110, root.uiScale)
+                                Layout.preferredHeight: Config.scaled(32, root.uiScale)
+                                color: Config.fillcolor
+                                border.width: Config.scaled(2, root.uiScale)
+                                border.color: hexInput.acceptableInput || hexInput.text.length === 0
+                                    ? (hexInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor)
+                                    : Config.fgcolorred
+
+                                TextInput {
+                                    id: hexInput
+
+                                    anchors {
+                                        fill: parent
+                                        margins: Config.scaled(8, root.uiScale)
+                                    }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    horizontalAlignment: TextInput.AlignHCenter
+                                    color: Theme.fgcolor
+                                    font.family: Config.fontfamily
+                                    font.pixelSize: Config.scaled(14, root.uiScale)
+                                    selectByMouse: true
+                                    clip: true
+                                    validator: RegularExpressionValidator { regularExpression: /^#?[0-9a-fA-F]{6}$/ }
+
+                                    // Shows the color picked, unless it's being typed in.
+                                    readonly property string current: Theme.hexOf(Theme.picked)
+                                    onCurrentChanged: if (!hexInput.activeFocus) hexInput.text = hexInput.current
+                                    Component.onCompleted: hexInput.text = hexInput.current
+                                    onActiveFocusChanged: if (!hexInput.activeFocus) hexInput.text = hexInput.current
+
+                                    onAccepted: Theme.set(hexInput.text)
+                                    onEditingFinished: if (hexInput.acceptableInput) Theme.set(hexInput.text)
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+                        }
+
+                        SettingHint {
+                            uiScale: root.uiScale
+                            indented: false
+                            text: "The color the shell is drawn in. Open GTK and Qt apps fade along with it. kitty, Hyprland's borders, rofi and the wallpaper switch over a few seconds after the last change."
+                        }
+                    }
+
+                    // ---------------- Main Bar ----------------
+                    SectionHeader {
                         uiScale: root.uiScale
                         text: "Main Bar"
                     }
@@ -786,7 +887,7 @@ Item {
                             Layout.preferredHeight: Config.scaled(20, root.uiScale)
                             uiScale: root.uiScale
                             checked: root.showSingleWorkspaceMonitors
-                            tint: Config.fgcolor
+                            tint: Theme.fgcolor
                             hovered: checkBoxMouse1.containsMouse || checkLabelMouse1.containsMouse
 
                             MouseArea {
@@ -799,7 +900,7 @@ Item {
 
                         Text {
                             text: "Show Single Workspace Monitors"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -832,7 +933,7 @@ Item {
                             Layout.preferredHeight: Config.scaled(20, root.uiScale)
                             uiScale: root.uiScale
                             checked: root.showEmptyWidget
-                            tint: Config.fgcolor
+                            tint: Theme.fgcolor
                             hovered: checkBoxMouse2.containsMouse || checkLabelMouse2.containsMouse
 
                             MouseArea {
@@ -845,7 +946,7 @@ Item {
 
                         Text {
                             text: "Show Empty Workspaces In Widget"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -878,7 +979,7 @@ Item {
                             Layout.preferredHeight: Config.scaled(20, root.uiScale)
                             uiScale: root.uiScale
                             checked: root.createFullscreenWorkspaces
-                            tint: Config.fgcolor
+                            tint: Theme.fgcolor
                             hovered: checkBoxMouse14.containsMouse || checkLabelMouse14.containsMouse
 
                             MouseArea {
@@ -891,7 +992,7 @@ Item {
 
                         Text {
                             text: "Create Workspace For Fullscreen Apps"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -925,7 +1026,7 @@ Item {
                             Layout.preferredHeight: Config.scaled(20, root.uiScale)
                             uiScale: root.uiScale
                             checked: root.showBrightnessControl
-                            tint: Config.fgcolor
+                            tint: Theme.fgcolor
                             hovered: checkBoxMouse3.containsMouse || checkLabelMouse3.containsMouse
 
                             MouseArea {
@@ -938,7 +1039,7 @@ Item {
 
                         Text {
                             text: "Show Brightness Control Widget"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -971,7 +1072,7 @@ Item {
                             Layout.preferredHeight: Config.scaled(20, root.uiScale)
                             uiScale: root.uiScale
                             checked: root.showFullscreenHint
-                            tint: Config.fgcolor
+                            tint: Theme.fgcolor
                             hovered: checkBoxMouse5.containsMouse || checkLabelMouse5.containsMouse
 
                             MouseArea {
@@ -984,7 +1085,7 @@ Item {
 
                         Text {
                             text: "Show fullscreen hint"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -1026,7 +1127,7 @@ Item {
 
                             Text {
                                 text: "OSD Size:"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1036,7 +1137,7 @@ Item {
 
                             Text {
                                 text: Math.round(root.osdSize * 100) + "%"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1064,7 +1165,7 @@ Item {
 
                         Text {
                             text: "OSD Position:"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -1088,13 +1189,13 @@ Item {
                                     Layout.preferredWidth: Config.scaled(130, root.uiScale)
                                     Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                     uiScale: root.uiScale
-                                    color: (positionMouse.containsMouse || positionButton.chosen) ? Config.fgcolorhover : Config.fillcolor
-                                    border.color: positionButton.chosen ? Config.fgcolorlight : Config.fgcolor
+                                    color: (positionMouse.containsMouse || positionButton.chosen) ? Theme.fgcolorhover : Config.fillcolor
+                                    border.color: positionButton.chosen ? Theme.fgcolorlight : Theme.fgcolor
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: positionButton.modelData.label
-                                        color: positionButton.chosen ? Config.fgcolorlight : Config.fgcolor
+                                        color: positionButton.chosen ? Theme.fgcolorlight : Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -1123,7 +1224,7 @@ Item {
 
                         Text {
                             text: "OSD Stacking:"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -1147,13 +1248,13 @@ Item {
                                     Layout.preferredWidth: Config.scaled(130, root.uiScale)
                                     Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                     uiScale: root.uiScale
-                                    color: (stackingMouse.containsMouse || stackingButton.chosen) ? Config.fgcolorhover : Config.fillcolor
-                                    border.color: stackingButton.chosen ? Config.fgcolorlight : Config.fgcolor
+                                    color: (stackingMouse.containsMouse || stackingButton.chosen) ? Theme.fgcolorhover : Config.fillcolor
+                                    border.color: stackingButton.chosen ? Theme.fgcolorlight : Theme.fgcolor
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: stackingButton.modelData.label
-                                        color: stackingButton.chosen ? Config.fgcolorlight : Config.fgcolor
+                                        color: stackingButton.chosen ? Theme.fgcolorlight : Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -1199,7 +1300,7 @@ Item {
 
                             Text {
                                 text: "Workspace OSD Size:"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1209,7 +1310,7 @@ Item {
 
                             Text {
                                 text: Math.round(root.workspaceOsdSize * 100) + "%"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1297,7 +1398,7 @@ Item {
 
                                 Text {
                                     text: "Mouse Sensitivity:"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -1307,7 +1408,7 @@ Item {
 
                                 Text {
                                     text: root.stagedSensitivity.toFixed(2)
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -1367,7 +1468,7 @@ Item {
 
                         Text {
                             text: "Input Languages:"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.bold: true
@@ -1393,8 +1494,8 @@ Item {
                                     uiScale: root.uiScale
                                     width: chipRow.implicitWidth + Config.scaled(16, root.uiScale)
                                     height: Config.scaled(28, root.uiScale)
-                                    color: chipMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                                    border.color: languageChip.first ? Config.fgcolorlight : Config.fgcolor
+                                    color: chipMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                                    border.color: languageChip.first ? Theme.fgcolorlight : Theme.fgcolor
 
                                     MouseArea {
                                         id: chipMouse
@@ -1412,7 +1513,7 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: root.layoutName(languageChip.modelData)
-                                            color: languageChip.first ? Config.fgcolorlight : Config.fgcolor
+                                            color: languageChip.first ? Theme.fgcolorlight : Theme.fgcolor
                                             font.family: Config.fontfamily
                                             font.pixelSize: Config.scaled(12, root.uiScale)
                                             font.bold: true
@@ -1422,7 +1523,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: root.keyboardLayouts.length > 1
                                             text: "x"
-                                            color: removeMouse.containsMouse ? Config.fgcolorred : Config.fgcolorhint
+                                            color: removeMouse.containsMouse ? Config.fgcolorred : Theme.fgcolorhint
                                             font.family: Config.fontfamily
                                             font.pixelSize: Config.scaled(12, root.uiScale)
                                             font.bold: true
@@ -1446,7 +1547,7 @@ Item {
                             Layout.preferredHeight: Config.scaled(30, root.uiScale)
                             color: Config.fillcolor
                             border.width: Config.scaled(2, root.uiScale)
-                            border.color: layoutSearchInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+                            border.color: layoutSearchInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
                             TextInput {
                                 id: layoutSearchInput
@@ -1456,8 +1557,8 @@ Item {
                                 anchors.rightMargin: Config.scaled(8, root.uiScale)
                                 verticalAlignment: TextInput.AlignVCenter
                                 clip: true
-                                color: Config.fgcolor
-                                selectionColor: Config.fgcolorhover
+                                color: Theme.fgcolor
+                                selectionColor: Theme.fgcolorhover
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 onTextEdited: root.layoutSearch = layoutSearchInput.text
@@ -1469,7 +1570,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: layoutSearchInput.text.length === 0
                                 text: "Search languages..."
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                             }
@@ -1480,7 +1581,7 @@ Item {
                             Layout.preferredHeight: Config.scaled(200, root.uiScale)
                             color: Config.fillcolor
                             border.width: Config.scaled(2, root.uiScale)
-                            border.color: Config.fgcolor
+                            border.color: Theme.fgcolor
 
                             ListView {
                                 id: layoutList
@@ -1499,7 +1600,7 @@ Item {
 
                                     width: layoutList.width
                                     height: Config.scaled(26, root.uiScale)
-                                    color: layoutRowMouse.containsMouse ? Config.fgcolorhover : "transparent"
+                                    color: layoutRowMouse.containsMouse ? Theme.fgcolorhover : "transparent"
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1512,14 +1613,14 @@ Item {
                                             Layout.preferredHeight: Config.scaled(16, root.uiScale)
                                             uiScale: root.uiScale
                                             checked: layoutRow.ticked
-                                            tint: Config.fgcolor
+                                            tint: Theme.fgcolor
                                             hovered: layoutRowMouse.containsMouse
                                         }
 
                                         Text {
                                             Layout.fillWidth: true
                                             text: layoutRow.modelData.name
-                                            color: layoutRow.ticked ? Config.fgcolorlight : Config.fgcolor
+                                            color: layoutRow.ticked ? Theme.fgcolorlight : Theme.fgcolor
                                             font.family: Config.fontfamily
                                             font.pixelSize: Config.scaled(13, root.uiScale)
                                             font.bold: layoutRow.ticked
@@ -1528,7 +1629,7 @@ Item {
 
                                         Text {
                                             text: layoutRow.modelData.code
-                                            color: Config.fgcolorhint
+                                            color: Theme.fgcolorhint
                                             font.family: Config.fontfamily
                                             font.pixelSize: Config.scaled(12, root.uiScale)
                                         }
@@ -1547,7 +1648,7 @@ Item {
                                 anchors.centerIn: parent
                                 visible: layoutList.count === 0
                                 text: root.availableLayouts.length === 0 ? "Loading..." : "No language matches."
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                             }
@@ -1602,7 +1703,7 @@ Item {
                                 Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                 uiScale: root.uiScale
                                 checked: root.showUpdater
-                                tint: Config.fgcolor
+                                tint: Theme.fgcolor
                                 hovered: checkBoxMouse4.containsMouse || checkLabelMouse4.containsMouse
 
                                 MouseArea {
@@ -1615,7 +1716,7 @@ Item {
 
                             Text {
                                 text: "Show Updater Widget"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1648,7 +1749,7 @@ Item {
                                 Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                 uiScale: root.uiScale
                                 checked: root.highlightOnUpdates
-                                tint: Config.fgcolor
+                                tint: Theme.fgcolor
                                 hovered: checkBoxMouse7.containsMouse || checkLabelMouse7.containsMouse
 
                                 MouseArea {
@@ -1661,7 +1762,7 @@ Item {
 
                             Text {
                                 text: "Highlight Button When Updates Available"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1700,7 +1801,7 @@ Item {
                                     Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                     uiScale: root.uiScale
                                     checked: root.followPurpura
-                                    tint: Config.fgcolor
+                                    tint: Theme.fgcolor
                                     hovered: checkBoxMouse8.containsMouse || checkLabelMouse8.containsMouse
 
                                     MouseArea {
@@ -1713,7 +1814,7 @@ Item {
 
                                 Text {
                                     text: "Follow Purpura versioning"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -1736,7 +1837,7 @@ Item {
                                 text: "Checks the checkout purpura was installed from for new commits: a notification for each new version, "
                                     + "its state under the updater's list, and right-clicking the updater installs it just before the firmware updates. "
                                     + "Off, the updater leaves purpura out altogether."
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
                             }
@@ -1750,7 +1851,7 @@ Item {
 
                             Text {
                                 text: "Check for updates every"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1761,7 +1862,7 @@ Item {
                                 Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                 color: Config.fillcolor
                                 border.width: Config.scaled(2, root.uiScale)
-                                border.color: intervalInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+                                border.color: intervalInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
                                 TextInput {
                                     id: intervalInput
@@ -1772,7 +1873,7 @@ Item {
                                     }
                                     horizontalAlignment: TextInput.AlignHCenter
                                     verticalAlignment: TextInput.AlignVCenter
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     selectByMouse: true
@@ -1820,7 +1921,7 @@ Item {
 
                             Text {
                                 text: "minutes"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -1877,7 +1978,7 @@ Item {
                                     Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                     uiScale: root.uiScale
                                     checked: root.nlEnabled
-                                    tint: Config.fgcolor
+                                    tint: Theme.fgcolor
                                     hovered: checkBoxMouse9.containsMouse || checkLabelMouse9.containsMouse
 
                                     MouseArea {
@@ -1890,7 +1991,7 @@ Item {
 
                                 Text {
                                     text: "Night Light"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -1906,7 +2007,7 @@ Item {
                                 Text {
                                     visible: root.nlFading
                                     text: root.nlEnabled ? "(fading in)" : "(fading out)"
-                                    color: Config.fgcolorhint
+                                    color: Theme.fgcolorhint
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                 }
@@ -1933,7 +2034,7 @@ Item {
 
                                     Text {
                                         text: "Strength:"
-                                        color: Config.fgcolor
+                                        color: Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -1943,7 +2044,7 @@ Item {
 
                                     Text {
                                         text: Math.round(root.nlStrength * 100) + "%"
-                                        color: Config.fgcolor
+                                        color: Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -1975,7 +2076,7 @@ Item {
                                     Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                     uiScale: root.uiScale
                                     checked: root.nlDisableDuringFullscreen
-                                    tint: Config.fgcolor
+                                    tint: Theme.fgcolor
                                     hovered: checkBoxMouse15.containsMouse || checkLabelMouse15.containsMouse
 
                                     MouseArea {
@@ -1988,7 +2089,7 @@ Item {
 
                                 Text {
                                     text: "Disable During Fullscreen"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2004,7 +2105,7 @@ Item {
                                 Text {
                                     visible: root.nlSteppedAside && root.nlEnabled
                                     text: "(off now - something's fullscreen)"
-                                    color: Config.fgcolorhint
+                                    color: Theme.fgcolorhint
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                 }
@@ -2030,7 +2131,7 @@ Item {
                                     Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                     uiScale: root.uiScale
                                     checked: root.nlScheduled
-                                    tint: Config.fgcolor
+                                    tint: Theme.fgcolor
                                     hovered: checkBoxMouse10.containsMouse || checkLabelMouse10.containsMouse
 
                                     MouseArea {
@@ -2043,7 +2144,7 @@ Item {
 
                                 Text {
                                     text: "Scheduled Night Light"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2081,7 +2182,7 @@ Item {
                                     Text {
                                         text: "From " + scheduleSlider.format(scheduleSlider.previewStart)
                                             + " to " + scheduleSlider.format(scheduleSlider.previewEnd)
-                                        color: Config.fgcolor
+                                        color: Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -2091,7 +2192,7 @@ Item {
 
                                     Text {
                                         text: root.formatDuration(scheduleSlider.previewLength)
-                                        color: Config.fgcolor
+                                        color: Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -2123,7 +2224,7 @@ Item {
 
                                     Text {
                                         text: "Fade In/Out:"
-                                        color: Config.fgcolor
+                                        color: Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -2133,7 +2234,7 @@ Item {
 
                                     Text {
                                         text: root.nightLight ? root.nightLight.fadeLabel(root.nlFadeIndex) : ""
-                                        color: Config.fgcolor
+                                        color: Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(13, root.uiScale)
                                         font.bold: true
@@ -2178,7 +2279,7 @@ Item {
 
                                 Text {
                                     text: "Width:"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2188,7 +2289,7 @@ Item {
 
                                 Text {
                                     text: (root.dropdownConsole ? root.dropdownConsole.widthPercent : 0) + "%"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2220,7 +2321,7 @@ Item {
 
                                 Text {
                                     text: "Height:"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2230,7 +2331,7 @@ Item {
 
                                 Text {
                                     text: (root.dropdownConsole ? root.dropdownConsole.heightPercent : 0) + "%"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2262,7 +2363,7 @@ Item {
 
                                 Text {
                                     text: "Font Size:"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2272,7 +2373,7 @@ Item {
 
                                 Text {
                                     text: (root.dropdownConsole ? root.dropdownConsole.fontSize : 0) + "pt"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2309,7 +2410,7 @@ Item {
 
                                 Text {
                                     text: "Opacity:"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2319,7 +2420,7 @@ Item {
 
                                 Text {
                                     text: (root.dropdownConsole ? root.dropdownConsole.opacityPercent : 0) + "%"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2355,7 +2456,7 @@ Item {
                                 Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                 uiScale: root.uiScale
                                 checked: parent.on
-                                tint: Config.fgcolor
+                                tint: Theme.fgcolor
                                 hovered: checkBoxMouse11.containsMouse || checkLabelMouse11.containsMouse
 
                                 MouseArea {
@@ -2368,7 +2469,7 @@ Item {
 
                             Text {
                                 text: "Auto-hide when unfocused"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -2402,7 +2503,7 @@ Item {
                                 Layout.preferredHeight: Config.scaled(20, root.uiScale)
                                 uiScale: root.uiScale
                                 checked: parent.on
-                                tint: Config.fgcolor
+                                tint: Theme.fgcolor
                                 hovered: checkBoxMouse12.containsMouse || checkLabelMouse12.containsMouse
 
                                 MouseArea {
@@ -2415,7 +2516,7 @@ Item {
 
                             Text {
                                 text: "Autokill when inactive / in background"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -2446,8 +2547,8 @@ Item {
                                 Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                 color: Config.fillcolor
                                 border.width: Config.scaled(2, root.uiScale)
-                                border.color: !autokillDelayRow.on ? Config.fgcolordark
-                                    : autokillDelayInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+                                border.color: !autokillDelayRow.on ? Theme.fgcolordark
+                                    : autokillDelayInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
                                 TextInput {
                                     id: autokillDelayInput
@@ -2459,7 +2560,7 @@ Item {
                                     enabled: autokillDelayRow.on
                                     horizontalAlignment: TextInput.AlignHCenter
                                     verticalAlignment: TextInput.AlignVCenter
-                                    color: autokillDelayRow.on ? Config.fgcolor : Config.fgcolordark
+                                    color: autokillDelayRow.on ? Theme.fgcolor : Theme.fgcolordark
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     selectByMouse: true
@@ -2483,7 +2584,7 @@ Item {
 
                             Text {
                                 text: "minute delay"
-                                color: autokillDelayRow.on ? Config.fgcolor : Config.fgcolordark
+                                color: autokillDelayRow.on ? Theme.fgcolor : Theme.fgcolordark
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -2509,7 +2610,7 @@ Item {
                             // Dark and locked while autokill is off, like the delay.
                             readonly property bool usable: autokillDelayRow.on
                             readonly property bool on: !!root.dropdownConsole && root.dropdownConsole.autokillNotification
-                            readonly property color shownColor: usable ? Config.fgcolor : Config.fgcolordark
+                            readonly property color shownColor: usable ? Theme.fgcolor : Theme.fgcolordark
 
                             CheckSquare {
                                 Layout.preferredWidth: Config.scaled(20, root.uiScale)
@@ -2561,7 +2662,7 @@ Item {
 
                             Text {
                                 text: "Execute on new instance:"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: true
@@ -2572,7 +2673,7 @@ Item {
                                 Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                 color: Config.fillcolor
                                 border.width: Config.scaled(2, root.uiScale)
-                                border.color: startupCommandInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+                                border.color: startupCommandInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
                                 TextInput {
                                     id: startupCommandInput
@@ -2582,7 +2683,7 @@ Item {
                                         margins: Config.scaled(6, root.uiScale)
                                     }
                                     verticalAlignment: TextInput.AlignVCenter
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     selectByMouse: true
@@ -2634,7 +2735,7 @@ Item {
 
                             Text {
                                 text: "Lockscreen"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(16, root.uiScale)
                                 font.bold: true
@@ -2643,7 +2744,7 @@ Item {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Config.scaled(2, root.uiScale)
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                             }
                         }
 
@@ -2663,7 +2764,7 @@ Item {
                             Layout.leftMargin: Config.scaled(28, root.uiScale)
                             spacing: Config.scaled(8, root.uiScale)
 
-                            readonly property color shownColor: powerCategoryContent.autoLock ? Config.fgcolor : Config.fgcolordark
+                            readonly property color shownColor: powerCategoryContent.autoLock ? Theme.fgcolor : Theme.fgcolordark
 
                             Text {
                                 text: "after"
@@ -2709,7 +2810,7 @@ Item {
                             Text {
                                 visible: !!root.idle && root.idle.lockMinutes < 2
                                 text: "(needs 2 minutes or more)"
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                             }
@@ -2743,7 +2844,7 @@ Item {
 
                             Text {
                                 text: "Dim"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(16, root.uiScale)
                                 font.bold: true
@@ -2752,7 +2853,7 @@ Item {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Config.scaled(2, root.uiScale)
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                             }
                         }
 
@@ -2774,7 +2875,7 @@ Item {
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
                                 text: "Never a monitor showing something fullscreen - a video, a game - while the screen's unlocked, even when the app doesn't ask to keep it awake."
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
                             }
@@ -2789,7 +2890,7 @@ Item {
                             spacing: Config.scaled(10, root.uiScale)
 
                             readonly property bool usable: powerCategoryContent.autoDim
-                            readonly property color shownColor: dimOptions.usable ? Config.fgcolor : Config.fgcolordark
+                            readonly property color shownColor: dimOptions.usable ? Theme.fgcolor : Theme.fgcolordark
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -2809,7 +2910,7 @@ Item {
                                     Layout.leftMargin: Config.scaled(28, root.uiScale)
                                     wrapMode: Text.WordWrap
                                     text: "Every monitor dims after its own inactivity, without waiting for the lock - input while it has focus, or a window on it keeping the computer awake, counts."
-                                    color: Config.fgcolorhint
+                                    color: Theme.fgcolorhint
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(12, root.uiScale)
                                 }
@@ -2867,7 +2968,7 @@ Item {
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
                                 text: "Names the monitors still in use on the dimmed ones - with Per monitor, or after a Manual dim."
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
                             }
@@ -2887,7 +2988,7 @@ Item {
 
                                 Text {
                                     text: "Dim opacity:"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2897,7 +2998,7 @@ Item {
 
                                 Text {
                                     text: (root.idle ? root.idle.dimOpacity : 100) + "%"
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(13, root.uiScale)
                                     font.bold: true
@@ -2920,7 +3021,7 @@ Item {
 
                             Text {
                                 text: "Suspend"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(16, root.uiScale)
                                 font.bold: true
@@ -2929,7 +3030,7 @@ Item {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Config.scaled(2, root.uiScale)
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                             }
                         }
 
@@ -2951,7 +3052,7 @@ Item {
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
                                 text: "Counts down on the main monitor before suspending - once every monitor is dimmed, or for the last 30 seconds without auto-dim, with the other monitors black. Any input calls it off."
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
                             }
@@ -2966,7 +3067,7 @@ Item {
                             spacing: Config.scaled(10, root.uiScale)
 
                             readonly property bool usable: powerCategoryContent.autoSuspend
-                            readonly property color shownColor: suspendOptions.usable ? Config.fgcolor : Config.fgcolordark
+                            readonly property color shownColor: suspendOptions.usable ? Theme.fgcolor : Theme.fgcolordark
 
                             RowLayout {
                                 Layout.fillWidth: true
@@ -3017,7 +3118,7 @@ Item {
                                     Layout.leftMargin: Config.scaled(28, root.uiScale)
                                     wrapMode: Text.WordWrap
                                     text: "Locks the screen before suspending, so the computer wakes up locked. Always on while auto-lock is."
-                                    color: Config.fgcolorhint
+                                    color: Theme.fgcolorhint
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(12, root.uiScale)
                                 }

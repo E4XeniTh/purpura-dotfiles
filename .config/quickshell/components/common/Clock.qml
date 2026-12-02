@@ -12,7 +12,7 @@ Text {
 
     font.family: Config.fontfamily
     font.pixelSize: Config.scaled(22, root.uiScale)
-    color: Config.fgcolor
+    color: Theme.fgcolor
 
     Timer {
         interval: 1000

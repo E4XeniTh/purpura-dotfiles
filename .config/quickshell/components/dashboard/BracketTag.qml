@@ -1,5 +1,6 @@
 import QtQuick
 import "../../Config.js" as Config
+import "../common"
 
 // "┌ TEXT ┐" bracket-wrapped stat tag - SystemMonitor.qml's own small
 // stat readouts (temp, percent, used/total) all use this, right-aligned
@@ -26,7 +27,7 @@ Row {
     Text {
         anchors.verticalCenter: parent.verticalCenter
         text: "┌"
-        color: Config.fgcolor
+        color: Theme.fgcolor
         font.family: Config.fontfamily
         font.pixelSize: Config.scaled(10, root.uiScale)
         font.bold: true
@@ -37,7 +38,7 @@ Row {
         width: root.valueWidth >= 0 ? Config.scaled(root.valueWidth, root.uiScale) : implicitWidth
         horizontalAlignment: Text.AlignHCenter
         text: root.text
-        color: Config.fgcolor
+        color: Theme.fgcolor
         font.family: Config.fontfamily
         font.pixelSize: Config.scaled(11, root.uiScale)
         font.bold: true
@@ -46,7 +47,7 @@ Row {
     Text {
         anchors.verticalCenter: parent.verticalCenter
         text: "┐"
-        color: Config.fgcolor
+        color: Theme.fgcolor
         font.family: Config.fontfamily
         font.pixelSize: Config.scaled(10, root.uiScale)
         font.bold: true

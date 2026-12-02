@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../Config.js" as Config
+import "../../common"
 
 // Small inline dropdown in the settings' own look: a bordered box showing
 // the current option and an arrow, opening a list of the options straight
@@ -59,9 +60,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: boxMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
+        color: boxMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
         border.width: root.borderWidth
-        border.color: root.open ? Config.fgcolorlight : Config.fgcolor
+        border.color: root.open ? Theme.fgcolorlight : Theme.fgcolor
 
         Text {
             anchors {
@@ -73,7 +74,7 @@ Item {
             }
             elide: Text.ElideRight
             text: root.options[root.currentIndex] || ""
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true
@@ -92,7 +93,7 @@ Item {
             height: Config.scaled(6, root.uiScale)
 
             readonly property bool pointsUp: root.open
-            readonly property color fill: root.open ? Config.fgcolorlight : Config.fgcolor
+            readonly property color fill: root.open ? Theme.fgcolorlight : Theme.fgcolor
             onPointsUpChanged: requestPaint()
             onFillChanged: requestPaint()
 
@@ -174,9 +175,9 @@ Item {
 
                         width: root.width
                         height: root.rowHeight
-                        color: optionMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                        color: optionMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                         border.width: root.borderWidth
-                        border.color: option.index === root.currentIndex ? Config.fgcolorlight : Config.fgcolor
+                        border.color: option.index === root.currentIndex ? Theme.fgcolorlight : Theme.fgcolor
                         // The highlighted option's border sits over its neighbours'.
                         z: option.index === root.currentIndex ? 1 : 0
 
@@ -218,7 +219,7 @@ Item {
             y: list.y + list.contentY / root.listHeight * root.shownListHeight
             width: Config.scaled(3, root.uiScale)
             height: root.shownListHeight * root.shownListHeight / root.listHeight
-            color: Config.fgcolorlight
+            color: Theme.fgcolorlight
         }
     }
 }

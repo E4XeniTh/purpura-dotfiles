@@ -855,7 +855,7 @@ Scope {
                                     anchors.centerIn: parent
                                     font.family: Config.fontfamily
                                     font.pixelSize: Math.min(parent.height, parent.width) * 0.6
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                 }
                             }
 
@@ -937,7 +937,7 @@ Scope {
 
                                     text: Quickshell.env("USER") + "@" + (greetingtext.hostname.length > 0 ? greetingtext.hostname : "...")
 
-                                    color: Config.fgcolor
+                                    color: Theme.fgcolor
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(16, dashWindow.uiScale)
 
@@ -1041,7 +1041,7 @@ Scope {
                                         uiScale: dashWindow.uiScale
                                         width: powerrow.width / 2.2
                                         height: powerrow.height
-                                        color: mouseAreaPower.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                                        color: mouseAreaPower.containsMouse ? Theme.fgcolorhover : Config.fillcolor
 
                                         IconImage {
                                             id: powerIcon
@@ -1053,7 +1053,7 @@ Scope {
                                         ColorOverlay {
                                             anchors.fill: powerIcon
                                             source: powerIcon
-                                            color: Config.fgcolor
+                                            color: Theme.fgcolor
                                         }
 
                                         MouseArea {
@@ -1073,7 +1073,7 @@ Scope {
                                         uiScale: dashWindow.uiScale
                                         width: powerrow.width / 2.2
                                         height: powerrow.height
-                                        color: mouseAreaSettings.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                                        color: mouseAreaSettings.containsMouse ? Theme.fgcolorhover : Config.fillcolor
 
                                         IconImage {
                                             id: settingsIcon
@@ -1085,7 +1085,7 @@ Scope {
                                         ColorOverlay {
                                             anchors.fill: settingsIcon
                                             source: settingsIcon
-                                            color: Config.fgcolor
+                                            color: Theme.fgcolor
                                         }
 
                                         MouseArea {
@@ -1186,7 +1186,7 @@ Scope {
                     color: "transparent"
 
                     border.width: Config.scaled(2, dashWindow.uiScale)
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
 
                     radius: 0
 
@@ -1409,7 +1409,7 @@ Scope {
                         horizontalAlignment: Text.AlignHCenter
                         text: identifyCard.given
                         textFormat: Text.PlainText
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(identifyCard.given !== identifyCard.port ? 36 : 48, identifyWindow.uiScale)
                         font.bold: true
@@ -1421,7 +1421,7 @@ Scope {
                         visible: identifyCard.given !== identifyCard.port
                         horizontalAlignment: Text.AlignHCenter
                         text: identifyCard.port
-                        color: Config.fgcolorhint
+                        color: Theme.fgcolorhint
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(20, identifyWindow.uiScale)
                         font.bold: true

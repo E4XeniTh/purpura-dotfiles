@@ -516,7 +516,7 @@ Item {
         implicitHeight: Config.scaled(32, root.uiScale)
         color: Config.fillcolor
         border.width: Config.scaled(2, root.uiScale)
-        border.color: fieldInput.activeFocus ? Config.fgcolorlight : Config.fgcolor
+        border.color: fieldInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor
 
         TextInput {
             id: fieldInput
@@ -526,7 +526,7 @@ Item {
                 margins: Config.scaled(8, root.uiScale)
             }
             verticalAlignment: TextInput.AlignVCenter
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             echoMode: field.secret ? TextInput.Password : TextInput.Normal
@@ -539,7 +539,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 visible: fieldInput.text.length === 0
                 text: field.placeholder
-                color: Config.fgcolorhint
+                color: Theme.fgcolorhint
                 font: fieldInput.font
             }
         }
@@ -550,7 +550,7 @@ Item {
         id: bars
 
         property real strength: 0
-        property color color: Config.fgcolor
+        property color color: Theme.fgcolor
 
         implicitWidth: Config.scaled(18, root.uiScale)
         implicitHeight: Config.scaled(14, root.uiScale)
@@ -567,7 +567,7 @@ Item {
                 y: bars.height - height
                 width: barWidth
                 height: bars.height * (index + 1) / 4
-                color: index < Logic.signalBars(bars.strength) ? bars.color : Config.fgcolordark
+                color: index < Logic.signalBars(bars.strength) ? bars.color : Theme.fgcolordark
             }
         }
     }
@@ -597,7 +597,7 @@ Item {
                     Layout.fillWidth: true
                     text: root.node ? root.node.name : ""
                     textFormat: Text.PlainText
-                    color: Config.fgcolorlight
+                    color: Theme.fgcolorlight
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(20, root.uiScale)
                     font.bold: true
@@ -615,7 +615,7 @@ Item {
                 visible: !!root.node && root.node.name !== root.node.systemName
                 text: root.node ? "Renamed here from " + root.node.systemName : ""
                 textFormat: Text.PlainText
-                color: Config.fgcolorhint
+                color: Theme.fgcolorhint
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(12, root.uiScale)
                 elide: Text.ElideRight
@@ -643,7 +643,7 @@ Item {
                             Layout.alignment: Qt.AlignTop
                             text: factRow.modelData.label
                             textFormat: Text.PlainText
-                            color: Config.fgcolorhint
+                            color: Theme.fgcolorhint
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             elide: Text.ElideRight
@@ -653,7 +653,7 @@ Item {
                             Layout.fillWidth: true
                             text: factRow.modelData.value
                             textFormat: Text.PlainText
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             wrapMode: Text.WrapAnywhere
@@ -723,7 +723,7 @@ Item {
 
                 Text {
                     text: "↓ " + Logic.formatRate(root.rxRate)
-                    color: Config.fgcolor
+                    color: Theme.fgcolor
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(15, root.uiScale)
                     font.bold: true
@@ -731,7 +731,7 @@ Item {
 
                 Text {
                     text: "↑ " + Logic.formatRate(root.txRate)
-                    color: Config.fgcolorlight
+                    color: Theme.fgcolorlight
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(15, root.uiScale)
                     font.bold: true
@@ -741,7 +741,7 @@ Item {
 
                 Text {
                     text: "since boot ↓ " + Logic.formatBytes(root.rxTotal) + "  ↑ " + Logic.formatBytes(root.txTotal)
-                    color: Config.fgcolorhint
+                    color: Theme.fgcolorhint
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(12, root.uiScale)
                 }
@@ -759,6 +759,10 @@ Item {
                 Layout.preferredHeight: Config.scaled(70, root.uiScale)
                 visible: root.iface.length > 0
 
+                // Repainted as the highlight color fades (Settings > General > Shell).
+                readonly property color ink: Theme.fgcolor
+                onInkChanged: requestPaint()
+
                 onRxChanged: requestPaint()
                 onTxChanged: requestPaint()
                 onWidthChanged: requestPaint()
@@ -769,7 +773,7 @@ Item {
                     ctx.reset()
                     const line = Config.scaled(2, root.uiScale)
                     ctx.lineWidth = line
-                    ctx.strokeStyle = Config.fgcolordark
+                    ctx.strokeStyle = Theme.fgcolordark
                     ctx.strokeRect(line / 2, line / 2, width - line, height - line)
                     const peak = Math.max(1024, Math.max.apply(null, trafficGraph.rx.concat(trafficGraph.tx, [0])))
                     const step = (width - line * 2) / (root.historyLength - 1)
@@ -786,8 +790,8 @@ Item {
                         }
                         ctx.stroke()
                     }
-                    draw(trafficGraph.tx, Config.fgcolorlight)
-                    draw(trafficGraph.rx, Config.fgcolor)
+                    draw(trafficGraph.tx, Theme.fgcolorlight)
+                    draw(trafficGraph.rx, Theme.fgcolor)
                 }
             }
 
@@ -841,8 +845,8 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Config.scaled(40, root.uiScale)
                         uiScale: root.uiScale
-                        color: rowMouse.containsMouse ? Config.fgcolorhover : Config.fillcolor
-                        border.color: networkRow.net.connected ? Config.fgcolorlight : Config.fgcolor
+                        color: rowMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                        border.color: networkRow.net.connected ? Theme.fgcolorlight : Theme.fgcolor
 
                         MouseArea {
                             id: rowMouse
@@ -865,14 +869,14 @@ Item {
 
                             SignalBars {
                                 strength: networkRow.net.signalStrength
-                                color: networkRow.net.connected ? Config.fgcolorlight : Config.fgcolor
+                                color: networkRow.net.connected ? Theme.fgcolorlight : Theme.fgcolor
                             }
 
                             Text {
                                 Layout.fillWidth: true
                                 text: networkRow.displayName
                                 textFormat: Text.PlainText
-                                color: networkRow.net.connected ? Config.fgcolorlight : Config.fgcolor
+                                color: networkRow.net.connected ? Theme.fgcolorlight : Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 font.bold: networkRow.net.connected
@@ -881,7 +885,7 @@ Item {
 
                             Text {
                                 text: WifiSecurityType.toString(networkRow.net.security)
-                                color: Config.fgcolorhint
+                                color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(11, root.uiScale)
                             }
@@ -956,7 +960,7 @@ Item {
                 Layout.fillWidth: true
                 visible: root.wifiListShown && root.networkList.length === 0
                 text: root.search.length > 0 ? "No network matches." : "Looking for networks…"
-                color: Config.fgcolorhint
+                color: Theme.fgcolorhint
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
             }
@@ -1019,7 +1023,7 @@ Item {
                             Layout.fillWidth: true
                             text: nearbyRow.device.name.length > 0 ? nearbyRow.device.name : nearbyRow.device.address
                             textFormat: Text.PlainText
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             elide: Text.ElideRight
@@ -1027,7 +1031,7 @@ Item {
 
                         Text {
                             text: Logic.bluetoothKind(nearbyRow.device.icon)
-                            color: Config.fgcolorhint
+                            color: Theme.fgcolorhint
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(11, root.uiScale)
                         }
@@ -1047,7 +1051,7 @@ Item {
                 Layout.fillWidth: true
                 visible: !!root.adapter && root.adapter.enabled && root.nearbyDevices.length === 0
                 text: "Looking for devices… (they need to be in pairing mode)"
-                color: Config.fgcolorhint
+                color: Theme.fgcolorhint
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(13, root.uiScale)
                 wrapMode: Text.Wrap
@@ -1063,7 +1067,7 @@ Item {
                     : root.kind === "solaar" || root.kind === "solaarHub"
                     ? "Read from Solaar every " + (root.page ? root.page.solaarInterval : 15) + " seconds while this page is open. Solaar's own window has the devices' settings."
                     : ""
-                color: Config.fgcolorhint
+                color: Theme.fgcolorhint
                 font.family: Config.fontfamily
                 font.pixelSize: Config.scaled(12, root.uiScale)
                 wrapMode: Text.Wrap

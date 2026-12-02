@@ -6,5 +6,5 @@ Rectangle {
 
     color: Config.fillcolor
     border.width: Config.scaled(2, uiScale)
-    border.color: Config.fgcolor
+    border.color: Theme.fgcolor
 }

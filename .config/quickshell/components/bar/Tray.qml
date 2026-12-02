@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
 import "../../Config.js" as Config
+import "../common"
 
 // Bar-row tray icons plus their right-click context menu, in one file since
 // the menu needs no state beyond what a right-click on one of these icons
@@ -262,7 +263,7 @@ Rectangle {
                                 }
 
                                 height: Config.scaled(1, root.uiScale)
-                                color: Config.fgcolordark
+                                color: Theme.fgcolordark
                             }
 
                             Rectangle {
@@ -270,7 +271,7 @@ Rectangle {
 
                                 anchors.fill: parent
 
-                                color: entryMouse.containsMouse ? Config.fgcolordark : "transparent"
+                                color: entryMouse.containsMouse ? Theme.fgcolordark : "transparent"
 
                                 Text {
                                     anchors {
@@ -282,7 +283,7 @@ Rectangle {
                                     verticalAlignment: Text.AlignVCenter
 
                                     text: entryDelegate.modelData.isSeparator ? "" : entryDelegate.modelData.text
-                                    color: entryDelegate.modelData.enabled ? Config.fgcolor : Qt.rgba(1, 1, 1, 0.35)
+                                    color: entryDelegate.modelData.enabled ? Theme.fgcolor : Qt.rgba(1, 1, 1, 0.35)
                                     elide: Text.ElideRight
                                     // The shell's font at the qt6ct preset's size,
                                     // scaled with the screen like the rest of the
@@ -315,7 +316,7 @@ Rectangle {
                 color: "transparent"
 
                 border.width: Config.scaled(2, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
 
                 radius: 0
 

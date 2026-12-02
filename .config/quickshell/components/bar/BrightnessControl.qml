@@ -108,7 +108,7 @@ Rectangle {
 
     color: "transparent"
     border.width: Config.scaled(2, root.uiScale)
-    border.color: Config.fgcolor
+    border.color: Theme.fgcolor
     radius: 0
 
     implicitHeight: Config.scaled(34, root.uiScale)
@@ -133,7 +133,7 @@ Rectangle {
             ColorOverlay {
                 anchors.fill: brightnessIcon
                 source: brightnessIcon
-                color: Config.fgcolor
+                color: Theme.fgcolor
             }
         }
 
@@ -152,7 +152,7 @@ Rectangle {
                 uiScale: root.uiScale
                 value: root.brightness / 100
                 segmentCount: 18
-                litColor: dragArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                litColor: dragArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
             }
 
             MouseArea {
@@ -177,7 +177,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             text: "detecting"
             font.italic: true
-            color: Config.fgcolordarklight
+            color: Theme.fgcolordarklight
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
         }
@@ -191,7 +191,7 @@ Rectangle {
             width: Config.scaled(40, root.uiScale)
             horizontalAlignment: Text.AlignRight
             text: root.detecting ? "--" : Math.round(root.brightness) + "%"
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
             font.bold: true
@@ -454,7 +454,7 @@ Rectangle {
 
                             Rectangle {
                                 anchors.fill: parent
-                                color: monitorMouse.containsMouse ? Config.fgcolordark : "transparent"
+                                color: monitorMouse.containsMouse ? Theme.fgcolordark : "transparent"
                             }
 
                             Text {
@@ -467,7 +467,7 @@ Rectangle {
                                 }
                                 text: monitorNames.name(monitorEntry.modelData.name, monitorEntry.modelData.name)
                                 textFormat: Text.PlainText
-                                color: monitorEntry.isOn ? Config.fgcolor : Config.fgcolordarklight
+                                color: monitorEntry.isOn ? Theme.fgcolor : Theme.fgcolordarklight
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 elide: Text.ElideRight
@@ -511,7 +511,7 @@ Rectangle {
                             }
                             verticalAlignment: Text.AlignVCenter
                             text: "No other monitors"
-                            color: Config.fgcolordarklight
+                            color: Theme.fgcolordarklight
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(13, root.uiScale)
                             font.italic: true
@@ -533,7 +533,7 @@ Rectangle {
                                 rightMargin: Config.scaled(8, root.uiScale)
                             }
                             height: Config.scaled(1, root.uiScale)
-                            color: Config.fgcolordark
+                            color: Theme.fgcolordark
                         }
                     }
 
@@ -544,7 +544,7 @@ Rectangle {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: displaySettingsMouse.containsMouse ? Config.fgcolordark : "transparent"
+                            color: displaySettingsMouse.containsMouse ? Theme.fgcolordark : "transparent"
 
                             Text {
                                 anchors {
@@ -554,7 +554,7 @@ Rectangle {
                                 }
                                 verticalAlignment: Text.AlignVCenter
                                 text: "Display Settings"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 elide: Text.ElideRight
@@ -585,7 +585,7 @@ Rectangle {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: nightLightMouse.containsMouse ? Config.fgcolordark : "transparent"
+                            color: nightLightMouse.containsMouse ? Theme.fgcolordark : "transparent"
 
                             Text {
                                 anchors {
@@ -595,7 +595,7 @@ Rectangle {
                                 }
                                 verticalAlignment: Text.AlignVCenter
                                 text: "Night Light Settings"
-                                color: Config.fgcolor
+                                color: Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(13, root.uiScale)
                                 elide: Text.ElideRight
@@ -627,7 +627,7 @@ Rectangle {
                 anchors.fill: parent
                 color: "transparent"
                 border.width: Config.scaled(2, root.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
                 z: 10
             }
         }

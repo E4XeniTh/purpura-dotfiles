@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
+import "../common"
 import "../settings/controls"
 
 // Power menu overlay - one dimmed (and, via hyprland.lua's own
@@ -385,7 +386,7 @@ Scope {
                                     radius: 0
                                     color: buttonItem.inReach
                                         && (root.keyboardSelecting ? buttonItem.isSelected : buttonMouseArea.containsMouse)
-                                        ? Config.fgcolorhover : "transparent"
+                                        ? Theme.fgcolorhover : "transparent"
 
                                     // Selected (keyboard-highlighted)
                                     // button gets a thicker, lighter
@@ -394,7 +395,7 @@ Scope {
                                     // mouse anywhere near the menu.
                                     border.width: Config.scaled(buttonItem.isSelected ? 3 : 2, menuScope.uiScale)
                                     border.color: buttonItem.isWaiting ? Config.fgcolorred
-                                        : buttonItem.isSelected ? Config.fgcolorlight : Config.fgcolor
+                                        : buttonItem.isSelected ? Theme.fgcolorlight : Theme.fgcolor
 
                                     IconImage {
                                         id: buttonIcon
@@ -406,7 +407,7 @@ Scope {
                                     ColorOverlay {
                                         anchors.fill: buttonIcon
                                         source: buttonIcon
-                                        color: buttonItem.isWaiting ? Config.fgcolorred : Config.fgcolor
+                                        color: buttonItem.isWaiting ? Config.fgcolorred : Theme.fgcolor
                                     }
                                 }
 
@@ -459,7 +460,7 @@ Scope {
 
                     color: "transparent"
 
-                    border.color: Config.fgcolor
+                    border.color: Theme.fgcolor
                     border.width: Config.scaled(2, menuScope.uiScale)
 
                     z: 10

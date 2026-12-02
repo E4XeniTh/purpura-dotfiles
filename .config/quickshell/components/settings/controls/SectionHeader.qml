@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../../Config.js" as Config
+import "../../common"
 
 // A settings section's title over a line, like the Power category's
 // "Lockscreen" - or, with no text, just the line.
@@ -17,7 +18,7 @@ ColumnLayout {
     Text {
         visible: root.text.length > 0
         text: root.text
-        color: Config.fgcolor
+        color: Theme.fgcolor
         font.family: Config.fontfamily
         font.pixelSize: Config.scaled(16, root.uiScale)
         font.bold: true
@@ -26,6 +27,6 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: Config.scaled(2, root.uiScale)
-        color: Config.fgcolor
+        color: Theme.fgcolor
     }
 }

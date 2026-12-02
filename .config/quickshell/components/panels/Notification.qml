@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import "../../Config.js" as Config
+import "../common"
 
 Scope {
     id: root
@@ -236,9 +237,9 @@ Scope {
                     // Grows for wrapped multi-line bodies instead of
                     // clipping them to a fixed 60px card.
                     Layout.preferredHeight: Math.max(Config.scaled(60, toastWindow.uiScale), toastContentColumn.implicitHeight + Config.scaled(20, toastWindow.uiScale))
-                    color: cardMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                    color: cardMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                     border.width: Config.scaled(2, toastWindow.uiScale)
-                    border.color: modelData.urgency === NotificationUrgency.Critical ? "red" : Config.fgcolor
+                    border.color: modelData.urgency === NotificationUrgency.Critical ? "red" : Theme.fgcolor
 
                     RowLayout {
                         id: layout
@@ -266,7 +267,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 text: card.modelData.summary
-                                color: modelData.urgency === NotificationUrgency.Critical ? "red" : Config.fgcolor
+                                color: modelData.urgency === NotificationUrgency.Critical ? "red" : Theme.fgcolor
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(14, toastWindow.uiScale)
                                 font.bold: true
@@ -277,7 +278,7 @@ Scope {
                                 Layout.fillWidth: true
                                 visible: text !== ""
                                 text: card.modelData.body
-                                color: modelData.urgency === NotificationUrgency.Critical ? "red" : Config.fgcolorlight
+                                color: modelData.urgency === NotificationUrgency.Critical ? "red" : Theme.fgcolorlight
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, toastWindow.uiScale)
                                 wrapMode: Text.WordWrap
@@ -440,7 +441,7 @@ Scope {
                 anchors.fill: parent
                 color: Config.fillcolor
                 border.width: Config.scaled(2, centerWindow.uiScale)
-                border.color: Config.fgcolor
+                border.color: Theme.fgcolor
                 clip: true
 
                 // Purely observational - doesn't grab/consume anything
@@ -485,7 +486,7 @@ Scope {
                         Text {
                             Layout.fillWidth: true
                             text: "Notifications"
-                            color: Config.fgcolor
+                            color: Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(14, centerWindow.uiScale)
                             font.bold: true
@@ -494,7 +495,7 @@ Scope {
                         Text {
                             visible: historyModel.count > 0
                             text: "Clear all"
-                            color: clearAllMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                            color: clearAllMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
                             font.family: Config.fontfamily
                             font.pixelSize: Config.scaled(14, centerWindow.uiScale)
 
@@ -511,7 +512,7 @@ Scope {
                         Layout.fillWidth: true
                         visible: historyModel.count === 0
                         text: "No notifications"
-                        color: Config.fgcolor
+                        color: Theme.fgcolor
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(12, centerWindow.uiScale)
                         font.bold: true
@@ -533,9 +534,9 @@ Scope {
                             // Grows for wrapped multi-line bodies instead
                             // of clipping them to a fixed 60px card.
                             height: Math.max(Config.scaled(60, centerWindow.uiScale), historyContentColumn.implicitHeight + Config.scaled(20, centerWindow.uiScale))
-                            color: historyMouseArea.containsMouse ? Config.fgcolorhover : Config.fillcolor
+                            color: historyMouseArea.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                             border.width: Config.scaled(2, centerWindow.uiScale)
-                            border.color: model.urgency === NotificationUrgency.Critical ? "red" : Config.fgcolor
+                            border.color: model.urgency === NotificationUrgency.Critical ? "red" : Theme.fgcolor
 
                             RowLayout {
                                 anchors.fill: parent
@@ -563,7 +564,7 @@ Scope {
                                     Text {
                                         Layout.fillWidth: true
                                         text: model.summary
-                                        color: model.urgency === NotificationUrgency.Critical ? "red" : Config.fgcolor
+                                        color: model.urgency === NotificationUrgency.Critical ? "red" : Theme.fgcolor
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(14, centerWindow.uiScale)
                                         font.bold: true
@@ -574,7 +575,7 @@ Scope {
                                         Layout.fillWidth: true
                                         visible: text !== ""
                                         text: model.body
-                                        color: model.urgency === NotificationUrgency.Critical ? "red" : Config.fgcolorlight
+                                        color: model.urgency === NotificationUrgency.Critical ? "red" : Theme.fgcolorlight
                                         font.family: Config.fontfamily
                                         font.pixelSize: Config.scaled(12, centerWindow.uiScale)
                                         wrapMode: Text.WordWrap

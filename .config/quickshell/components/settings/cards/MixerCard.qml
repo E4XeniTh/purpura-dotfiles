@@ -49,7 +49,7 @@ DashCard {
     }
 
     // Dark, like the sound devices that aren't the default (DeviceCard.qml).
-    border.color: Config.fgcolordark
+    border.color: Theme.fgcolordark
 
     ColumnLayout {
         anchors {
@@ -61,7 +61,7 @@ DashCard {
         Text {
             Layout.fillWidth: true
             text: root.label
-            color: Config.fgcolor
+            color: Theme.fgcolor
             font.bold: true
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(12, root.uiScale)
@@ -118,7 +118,7 @@ DashCard {
             ColorOverlay {
                 anchors.fill: muteIcon
                 source: muteIcon
-                color: muteMouseArea.containsMouse ? Config.fgcolorlight : Config.fgcolor
+                color: muteMouseArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
             }
 
             MouseArea {

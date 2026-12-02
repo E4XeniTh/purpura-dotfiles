@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../Config.js" as Config
+import "../../common"
 
 // Two-handle time-of-day slider for a nightly window (night light's
 // schedule), styled like DeviceSlider. The axis runs noon to noon, so an
@@ -81,7 +82,7 @@ Item {
         y: (root.headSize - root.trackHeight) / 2
         width: root.width
         height: root.trackHeight
-        color: Config.fgcolordark
+        color: Theme.fgcolordark
     }
 
     Rectangle {
@@ -89,25 +90,25 @@ Item {
         y: track.y
         width: Math.max(0, root.px(root.endAxis) - x)
         height: track.height
-        color: Config.fgcolor
+        color: Theme.fgcolor
     }
 
     Rectangle {
         width: root.headSize
         height: root.headSize
         x: root.px(root.startAxis) - width / 2
-        color: root.dragging && root.grabbed === 1 ? Config.fgcolorlight : Config.fgcolor
+        color: root.dragging && root.grabbed === 1 ? Theme.fgcolorlight : Theme.fgcolor
         border.width: Config.scaled(1, root.uiScale)
-        border.color: Config.fgcolordark
+        border.color: Theme.fgcolordark
     }
 
     Rectangle {
         width: root.headSize
         height: root.headSize
         x: root.px(root.endAxis) - width / 2
-        color: root.dragging && root.grabbed === 2 ? Config.fgcolorlight : Config.fgcolor
+        color: root.dragging && root.grabbed === 2 ? Theme.fgcolorlight : Theme.fgcolor
         border.width: Config.scaled(1, root.uiScale)
-        border.color: Config.fgcolordark
+        border.color: Theme.fgcolordark
     }
 
     TextMetrics {
@@ -127,7 +128,7 @@ Item {
             y: root.headSize + root.labelGap
             x: Math.max(0, Math.min(root.width - width, root.px(modelData) - width / 2))
             text: root.format(root.fromAxis(modelData))
-            color: Config.fgcolorhint
+            color: Theme.fgcolorhint
             font: tickLabelMetrics.font
         }
     }
