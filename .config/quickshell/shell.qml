@@ -100,5 +100,5 @@ Scope {
   }
 
   WorkspaceOsd { shellScale: uiScaleSetting.value }
-  FullscreenHintOsd { dashboard: dashboard; shellScale: uiScaleSetting.value }
+  FullscreenHintOsd { dashboard: dashboard; floatingWidgetOn: mainBar.floatingWidgetOn; shellScale: uiScaleSetting.value }
 }

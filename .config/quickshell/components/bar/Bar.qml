@@ -29,6 +29,12 @@ Scope {
     property bool settingsOpen: false
     property bool screenshotActive: false
 
+    // The monitor whose floating workspace widget is up (seen, not just put
+    // on screen see-through), or "" - for FullscreenHintOsd.qml, which moves
+    // down out of its way meanwhile. Set by each dragBar below; it's only ever
+    // up on one monitor at a time, the cursor's.
+    property string floatingWidgetOn: ""
+
     // Re-checks fullscreen state right as the bar is about to reappear -
     // nothing else re-triggers the check just because the lock screen
     // closed (no new "fullscreen" IPC event fires for a window that was
@@ -527,6 +533,14 @@ Scope {
                 readonly property bool shown: !!modelData && !dragBar.covered
                     && ((dragRow.windowDragging && dragRow.dragMonitor === modelData.name)
                         || (dragRow.modMonitor === modelData.name && dragRow.modShown))
+
+                // Up and seen here (root.floatingWidgetOn).
+                readonly property bool seen: dragBar.visible && dragBar.shown
+                onSeenChanged: {
+                    if (!modelData) return
+                    if (dragBar.seen) root.floatingWidgetOn = modelData.name
+                    else if (root.floatingWidgetOn === modelData.name) root.floatingWidgetOn = ""
+                }
 
                 // On screen from the moment the modifier goes down - on every
                 // screen without the bar, the cursor's or not - but see-through

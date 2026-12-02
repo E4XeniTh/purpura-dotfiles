@@ -5,12 +5,20 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../../Config.js" as Config
 
-// Brief "META + D toggles Dashboard" reminder, shown on whichever
-// monitor's active window just entered GENUINE internal fullscreen
-// (META+F11, or the app's own - one opening that way gets a workspace
-// of its own, see workspace.lua) - the bar (and its dashboard-opening
-// clock button) sits behind a fullscreen window, so this is the one
-// nudge that it's still reachable via keybind.
+// Brief "META + D toggles Dashboard" reminder, shown when the active window
+// on the main monitor just entered GENUINE internal fullscreen (META+F11,
+// or the app's own - one opening that way gets a workspace of its own, see
+// workspace.lua) - the bar (and its dashboard-opening clock button) sits
+// behind a fullscreen window there, so this is the one nudge that it's
+// still reachable via keybind. Only there: the dashboard only ever opens on
+// the main monitor, and the bar's only there, so fullscreen anywhere else
+// hides nothing of either.
+//
+// It sits at the top of the screen, where Bar.qml's floating copy of the
+// workspace widget comes up while META's held - and while that's up there,
+// it glides down out of its way, just below it, and back up once it's gone.
+// So an app going fullscreen by itself has the hint at the top, and META +
+// F11 has it below the widget its META brought up.
 //
 // There's no dedicated reactive "fullscreen" property on Quickshell's
 // Hyprland toplevel type (HyprlandToplevel only exposes title/
@@ -41,6 +49,18 @@ Scope {
     // opening Dashboard well before the 2s auto-hide would otherwise
     // fire.
     property var dashboard: null
+
+    // Bar.qml's floatingWidgetOn, from shell.qml: the monitor whose floating
+    // workspace widget is up, or "".
+    property string floatingWidgetOn: ""
+
+    // The main monitor - Dashboard's primaryMonitor while it's connected,
+    // otherwise the first screen, as Bar.qml and LockScreen.qml go by.
+    readonly property string effectivePrimaryName: {
+        const preferred = root.dashboard ? root.dashboard.primaryMonitor : ""
+        if (preferred && Quickshell.screens.some(s => s.name === preferred)) return preferred
+        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
+    }
 
     // Settings > General > Shell's "Show fullscreen hint" (ShellSettings.qml),
     // watched the same way WorkspaceOsd.qml watches its own Bar setting.
@@ -95,8 +115,11 @@ Scope {
                 }
                 if (!parsed || parsed.fullscreenClient !== 2) return
 
-                const mon = Hyprland.activeToplevel && Hyprland.activeToplevel.monitor
-                if (!mon) return
+                // The window's own monitor, as Hyprland says - else the one
+                // Quickshell has for the active window. Only the main one.
+                const mon = Hyprland.monitors.values.find(m => m.id === parsed.monitor)
+                    || (Hyprland.activeToplevel && Hyprland.activeToplevel.monitor)
+                if (!mon || mon.name !== root.effectivePrimaryName) return
                 root.hintMonitorName = mon.name
                 root.showToken++
             }
@@ -152,11 +175,12 @@ Scope {
 
             // Top-anchored only (no left/right) - centers horizontally
             // the same way VolumeOsd/WorkspaceOsd do with no explicit
-            // horizontal anchor of their own. As tall as Bar.qml, and just
-            // below where Bar.qml's floating copy of the workspace widget
-            // comes up (its top gap, its height, the same gap again) -
-            // that one shows over a fullscreen window too, while META's
-            // held, and sat right on top of this in the bar's own spot.
+            // horizontal anchor of their own. Its spot is the floating
+            // workspace widget's (Bar.qml's dragBar): as tall as the bar,
+            // its top gap down from the top of the screen. While that widget's
+            // up on this monitor, the hint glides down to the same gap below
+            // it - drawn here, in a window tall enough for both spots, rather
+            // than by moving the window, which wouldn't glide.
             //
             // exclusiveZone: -1 (not 0) - 0 only means "I don't reserve
             // space myself", it does NOT opt out of being pushed by
@@ -165,8 +189,12 @@ Scope {
             // shoved down below it. -1 ignores every exclusive zone
             // entirely and just overlays at the requested margin,
             // same as Screenshot.qml's own overlay.
+            readonly property real topGap: Config.scaled(10, hintWindow.uiScale)
+            readonly property real rowHeight: Config.scaled(Config.barheight, hintWindow.uiScale)
+            readonly property bool belowWidget: root.floatingWidgetOn === modelData.name
+
             anchors.top: true
-            margins.top: Config.scaled(10 + Config.barheight + 10, hintWindow.uiScale)
+            margins.top: hintWindow.topGap
             exclusiveZone: -1
             color: "transparent"
 
@@ -175,10 +203,23 @@ Scope {
             mask: Region {}
 
             implicitWidth: hintText.implicitWidth + Config.scaled(32, hintWindow.uiScale)
-            implicitHeight: Config.scaled(Config.barheight, hintWindow.uiScale)
+            implicitHeight: 2 * hintWindow.rowHeight + hintWindow.topGap
 
             Rectangle {
-                anchors.fill: parent
+                width: parent.width
+                height: hintWindow.rowHeight
+                y: hintWindow.belowWidget ? hintWindow.rowHeight + hintWindow.topGap : 0
+
+                // Quick, and only while it's on screen: one coming up goes
+                // straight to where it belongs.
+                Behavior on y {
+                    enabled: hintWindow.shouldShow
+                    NumberAnimation {
+                        duration: 140
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
                 color: Config.fillcolor
                 border.width: Config.scaled(2, hintWindow.uiScale)
                 border.color: Config.fgcolor

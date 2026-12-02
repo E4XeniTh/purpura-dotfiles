@@ -1004,7 +1004,7 @@ Item {
                         // Close under the setting it's for, like the Power category's.
                         Layout.topMargin: -Config.scaled(6, root.uiScale)
                         uiScale: root.uiScale
-                        text: "A moment's reminder, when a window goes fullscreen, that META + D still opens the dashboard behind it."
+                        text: "A moment's reminder, when a window goes fullscreen on the main monitor, that META + D still opens the dashboard behind it."
                     }
 
                     // ---------------- OSD ----------------
