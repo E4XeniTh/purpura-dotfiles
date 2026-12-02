@@ -106,8 +106,10 @@ end
 --## CLOSE WINDOW                                                                       #
 --#######################################################################################
 -- Close Window closes whatever's under the mouse: the dropdown console if it's up and
--- the mouse is over it, otherwise the window there, so a stray press can't close
--- something the mouse isn't on. With nothing under the mouse it does nothing. The
+-- the mouse is over it, a window drawn in the bar's workspace widget if the mouse is on
+-- one there (workspace.lua says which - see widgetUnderCursor), otherwise the window
+-- there, so a stray press can't close something the mouse isn't on. With nothing under
+-- the mouse it does nothing - nor on the widget away from its windows. The
 -- console isn't a window, so nothing else can reach it, and a program stuck in it can
 -- leave no other way out. This wraps the action rather than one bind, so any key bound
 -- to it counts, Settings > Shortcuts' included. kitty is stopped from here rather than
@@ -119,6 +121,10 @@ end
 --
 -- The pid check matters: it's -1 if Hyprland can't tell, and kill -9 -1 would stop
 -- every process the user owns.
+
+-- workspace.lua's, once it's loaded (it hands it over through closeOnWidget): with the
+-- cursor on the workspace widget, true and the window drawn there under it, if any.
+local widgetUnderCursor
 
 part("Close Window", function()
     local closeWindow = hl.dsp.window.close
@@ -137,6 +143,15 @@ part("Close Window", function()
             end
             for _, layer in ipairs(hl.get_layers({ namespace = "dropdownconsolesliding" })) do
                 if layer.mapped and contains(layer.x, layer.y, layer.w, layer.h, cursor) then return end
+            end
+            if widgetUnderCursor then
+                local ok, onWidget, drawn = pcall(widgetUnderCursor, cursor)
+                if not ok then
+                    report("Close Window", onWidget)
+                elseif onWidget then
+                    if drawn then hl.dispatch(closeWindow({ window = drawn })) end
+                    return
+                end
             end
             local window = windowUnderCursor(cursor)
             if window then hl.dispatch(closeWindow({ window = window })) end
@@ -168,6 +183,7 @@ part("workspace.lua", function()
         pair = pair,
         contains = contains,
         windowUnderCursor = windowUnderCursor,
+        closeOnWidget = function(fn) widgetUnderCursor = fn end,
     })
 end)
 

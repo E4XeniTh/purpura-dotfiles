@@ -12,7 +12,10 @@
 -- before hyprland.lua's binds (see the top of purpura.lua) - with what the two share
 -- handed over:
 --
---     { mainMod, reporter, isObject, pair, contains, windowUnderCursor }
+--     { mainMod, reporter, isObject, pair, contains, windowUnderCursor, closeOnWidget }
+--
+-- (closeOnWidget takes what Close Window asks about the widget - see Closing a window
+-- from the widget.)
 --
 -- It's run with loadfile, as purpura.lua is, so Hyprland doesn't watch it: an update of
 -- this file reloads nothing. Each part below runs on its own, as purpura.lua's do:
@@ -99,6 +102,15 @@ end
 -- Anywhere else, the press and its release go on to the app below as well (a bind's
 -- pass_event), as Hyprland's own drag lets them on no window. These have no
 -- description, so Settings > Shortcuts keeps showing the drag bind's.
+--
+-- Closing a window from the widget: Close Window (purpura.lua) with the cursor on a
+-- window drawn in the widget closes that window, whichever workspace it's on - the one
+-- a press of the drag's combo there would pick up. Anywhere else on the widget it
+-- closes nothing, rather than the window under it. The floating widget only counts
+-- once it's come up on the cursor's monitor: a META + Q quicker than that goes to the
+-- window under the cursor, as what's on screen says. Mid-drag Close Window goes on as
+-- it would anyway, closing the window being dragged, under the cursor; with the drag's
+-- combo held down on the widget, not yet moved, it closes nothing.
 
 part("dropping a window on a workspace", function()
     local TAG = "purpura-dragged"
@@ -869,6 +881,24 @@ part("dropping a window on a workspace", function()
             end
             return unbind(keys, ...)
         end
+    end
+
+    -- Closing a window from the widget (see above): for Close Window, whether the cursor's
+    -- on a widget that's on screen, and if so the window drawn there under it, if any.
+    if type(shared.closeOnWidget) == "function" then
+        shared.closeOnWidget(function(cursor)
+            if dragged then return false end
+            if pressed then return true end
+            local monitor, _, _, floating = barUnderCursor(cursor)
+            if not monitor then return false end
+            if floating then
+                if not (modShown and modName == monitor.name) then return false end
+            elseif not onWidget(cursor) then
+                return false
+            end
+            local window = windowInWidget(cursor)
+            return true, isObject(window) and window or nil
+        end)
     end
 
     -- Switched to the workspace a held window was sent to: it's needed there now, so
