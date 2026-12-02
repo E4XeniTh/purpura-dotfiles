@@ -5,13 +5,21 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusVariant>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QFont>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLibraryInfo>
+#include <QList>
+#include <QProxyStyle>
+#include <QStandardPaths>
+#include <QStyle>
+#include <QTimer>
 #include <QVersionNumber>
 #include <QWidget>
+#include <cstdlib>
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -51,6 +59,82 @@ std::shared_ptr<const QPalette> recolored(const QPalette &base, PurpuraRgb from,
     palette->setResolveMask(base.resolveMask());
     return palette;
 }
+
+// ---------------- KDE color schemes ----------------
+// (kdeglobals and *.colors: INI files, colors as "r,g,b" or "r,g,b,a".)
+
+// "r,g,b" or "r,g,b,a", each 0-255.
+bool parseKdeColor(const QByteArray &value, int channels[4], int *count)
+{
+    const QList<QByteArray> parts = value.trimmed().split(',');
+    if (parts.size() != 3 && parts.size() != 4) return false;
+    for (int i = 0; i < parts.size(); ++i) {
+        bool ok = false;
+        channels[i] = parts[i].trimmed().toInt(&ok);
+        if (!ok || channels[i] < 0 || channels[i] > 255) return false;
+    }
+    *count = int(parts.size());
+    return true;
+}
+
+// The highlight a scheme's written in: its selection background, which is
+// what the palette's highlight is made from.
+bool kdeSchemeHighlight(const QByteArray &text, PurpuraRgb *out)
+{
+    bool selection = false;
+    const QList<QByteArray> lines = text.split('\n');
+    for (const QByteArray &raw : lines) {
+        const QByteArray line = raw.trimmed();
+        if (line.startsWith('[')) {
+            selection = line == "[Colors:Selection]";
+            continue;
+        }
+        const qsizetype eq = line.indexOf('=');
+        if (!selection || eq < 0 || line.left(eq).trimmed() != "BackgroundNormal") continue;
+        int c[4];
+        int count = 0;
+        if (!parseKdeColor(line.mid(eq + 1), c, &count)) return false;
+        *out = purpura_rgb(c[0], c[1], c[2]);
+        return true;
+    }
+    return false;
+}
+
+// The scheme with every color in it moved from one highlight to another -
+// the same move as the palette's - and everything else as it was.
+QByteArray recoloredKdeScheme(const QByteArray &text, PurpuraRgb from, PurpuraRgb to)
+{
+    if (purpura_rgb_equal(from, to)) return text;
+    QByteArray out;
+    out.reserve(text.size() + 64);
+    bool colors = false;
+    const QList<QByteArray> lines = text.split('\n');
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        QByteArray line = lines[i];
+        const QByteArray trimmed = line.trimmed();
+        const qsizetype eq = line.indexOf('=');
+        int c[4];
+        int count = 0;
+        if (trimmed.startsWith('[')) {
+            colors = trimmed.startsWith("[Colors:") || trimmed.startsWith("[ColorEffects:")
+                || trimmed == "[WM]" || trimmed == "[General]";
+        } else if (colors && eq > 0 && parseKdeColor(line.mid(eq + 1), c, &count)) {
+            const PurpuraRgb moved = purpura_recolor(purpura_rgb(c[0], c[1], c[2]), from, to);
+            line = line.left(eq + 1) + QByteArray::number(moved.r) + ',' + QByteArray::number(moved.g) + ','
+                + QByteArray::number(moved.b);
+            if (count == 4) line += ',' + QByteArray::number(c[3]);
+        }
+        out += line;
+        if (i + 1 < lines.size()) out += '\n';
+    }
+    return out;
+}
+
+// Two colors a rounding apart.
+bool nearlyEqual(PurpuraRgb a, PurpuraRgb b)
+{
+    return std::abs(a.r - b.r) <= 6 && std::abs(a.g - b.g) <= 6 && std::abs(a.b - b.b) <= 6;
+}
 }
 
 PurpuraTheme::PurpuraTheme(QPlatformTheme *base)
@@ -72,9 +156,18 @@ PurpuraTheme::PurpuraTheme(QPlatformTheme *base)
 
     bus.connect(busName, objectPath, interfaceName, QStringLiteral("SettingChanged"), this,
                 SLOT(onSettingChanged(QString, QString, QDBusVariant)));
+
+    // KDE's "the color scheme's changed" - purpura.sh sends it once it's
+    // rewritten them in a new color (and the app's style is up by then).
+    bus.connect(QString(), QStringLiteral("/KGlobalSettings"), QStringLiteral("org.kde.KGlobalSettings"),
+                QStringLiteral("notifyChange"), this, SLOT(onKdeSettingsChanged()));
+    if (m_haveColor) QMetaObject::invokeMethod(this, &PurpuraTheme::scheduleKdeColors, Qt::QueuedConnection);
 }
 
-PurpuraTheme::~PurpuraTheme() = default;
+PurpuraTheme::~PurpuraTheme()
+{
+    if (!m_kde.copy.isEmpty()) QFile::remove(m_kde.copy);
+}
 
 // (ddd), each 0-1 - true when it's a color, and not the one there already.
 bool PurpuraTheme::takeColor(const QVariant &value)
@@ -99,6 +192,115 @@ void PurpuraTheme::onSettingChanged(const QString &ns, const QString &key, const
     if (!takeColor(value.variant())) return;
     rebuildPalettes();
     applyPalettes();
+    scheduleKdeColors();
+}
+
+void PurpuraTheme::onKdeSettingsChanged()
+{
+    scheduleKdeColors();
+}
+
+// At most every 50 ms (Breeze reloading its settings is more than a palette
+// change), and always for the last color.
+void PurpuraTheme::scheduleKdeColors()
+{
+    if (!m_kdeTimer) {
+        m_kdeTimer = new QTimer(this);
+        m_kdeTimer->setSingleShot(true);
+        m_kdeTimer->setInterval(50);
+        connect(m_kdeTimer, &QTimer::timeout, this, &PurpuraTheme::updateKdeColors);
+    }
+    if (!m_kdeTimer->isActive()) m_kdeTimer->start();
+}
+
+// Breeze takes its focus and hover colors from KColorScheme, which reads the
+// scheme the app's KDE_COLOR_SCHEME_PATH names (qt6ct-kde sets that to its
+// own), or kdeglobals - once: nothing tells it to read it again outside
+// Plasma. So the app's pointed at a copy of that scheme moved to the color,
+// a new one for each color (KColorScheme reads a file again only under
+// another name), and Breeze reloads its settings. Each copy's taken from the
+// scheme as it is right then, so once purpura.sh has rewritten it in the
+// color, the copy's that exactly.
+void PurpuraTheme::updateKdeColors()
+{
+    auto *app = qobject_cast<QApplication *>(QCoreApplication::instance());
+    if (!app || !m_haveColor || QGuiApplicationPrivate::platformTheme() != this) return;
+
+    // Breeze, from behind qt6ct's proxy style.
+    QStyle *style = QApplication::style();
+    while (auto *proxy = qobject_cast<QProxyStyle *>(style)) {
+        QStyle *inner = proxy->baseStyle();
+        if (!inner || inner == style) break;
+        style = inner;
+    }
+    if (!style || style->metaObject()->indexOfMethod("configurationChanged()") < 0) return;
+
+    const QString inUse = app->property("KDE_COLOR_SCHEME_PATH").toString();
+    QString path = m_kde.path;
+    if (!inUse.isEmpty() && inUse != m_kde.copy)
+        path = inUse;
+    else if (path.isEmpty())
+        path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/kdeglobals");
+
+    const QFileInfo info(path);
+    if (path != m_kde.path || info.lastModified() != m_kde.modified || info.size() != m_kde.size) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) return;
+        const QByteArray text = file.readAll();
+        PurpuraRgb color;
+        if (!kdeSchemeHighlight(text, &color)) return;
+        // A scheme not seen before has to be the one the palette's from (or
+        // be in the color already): one an app picked for itself, in another
+        // color altogether, is left to it.
+        if (path != m_kde.path) {
+            const QPalette *system = m_base ? m_base->palette(SystemPalette) : nullptr;
+            const QColor highlight = system ? system->color(QPalette::Active, QPalette::Highlight) : QColor();
+            const PurpuraRgb source = purpura_rgb(highlight.red(), highlight.green(), highlight.blue());
+            if (!nearlyEqual(color, source) && !nearlyEqual(color, m_color)) return;
+        }
+        m_kde.path = path;
+        m_kde.modified = info.lastModified();
+        m_kde.size = info.size();
+        m_kde.text = text;
+        m_kde.color = color;
+    }
+
+    if (m_kde.copy.isEmpty()) {
+        // Nothing to do while it's in the color.
+        if (purpura_rgb_equal(m_kde.color, m_color)) return;
+    } else if (inUse == m_kde.copy && purpura_rgb_equal(m_kde.copyFrom, m_kde.color) && purpura_rgb_equal(m_kde.copyTo, m_color)) {
+        return;
+    }
+
+    QString dir = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (dir.isEmpty()) dir = QDir::tempPath();
+    dir += QStringLiteral("/purpura");
+    if (!QDir().mkpath(dir)) return;
+    const QString copy = QStringLiteral("%1/kcolorscheme-%2-%3.colors")
+                             .arg(dir)
+                             .arg(QCoreApplication::applicationPid())
+                             .arg(++m_kde.serial);
+    const QByteArray text = recoloredKdeScheme(m_kde.text, m_kde.color, m_color);
+    QFile out(copy);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    if (out.write(text) != text.size()) {
+        out.remove();
+        return;
+    }
+    out.close();
+
+    const QString previous = m_kde.copy;
+    m_kde.copy = copy;
+    m_kde.copyFrom = m_kde.color;
+    m_kde.copyTo = m_color;
+    app->setProperty("KDE_COLOR_SCHEME_PATH", copy);
+    QMetaObject::invokeMethod(style, "configurationChanged", Qt::DirectConnection);
+    if (!previous.isEmpty()) QFile::remove(previous);
+
+    const QWidgetList windows = QApplication::topLevelWidgets();
+    for (QWidget *window : windows) {
+        if (window->isVisible()) window->update();
+    }
 }
 
 // The other theme's palettes, every color in them moved from its highlight

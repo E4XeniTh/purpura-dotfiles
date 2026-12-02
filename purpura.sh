@@ -157,12 +157,12 @@ nothing: open apps fade to it along with the shell.
                      never linked, since they get rewritten as they're
                      used. Takes no other options
       --recolor-live HEX
-                     what the shell runs a moment after a color's picked
-                     in Settings > General > Accent: recolors the configs
-                     apps only read when they start (kitty, rofi, the GTK,
-                     Qt and KDE colors, the wallpaper, Hyprland's borders)
-                     from the version installed, leaving the shell and
-                     your personal files alone. Takes no other options
+                     what the shell runs right after a color's picked in
+                     Settings > General > Accent: recolors the configs apps
+                     only read when they start (kitty, rofi, the GTK, Qt
+                     and KDE colors, Hyprland's borders) from the version
+                     installed, leaving the shell, the wallpaper and your
+                     personal files alone. Takes no other options
   -h, --help         show this help
 EOF
 }
@@ -435,6 +435,10 @@ stage_dotfiles() {
             target=${f%.example}
             [[ -e $HOME/$target ]] && continue
             SEEDED+=("$target")
+        elif [[ $f == .config/hypr/wallpapers/* && -e $HOME/$f ]]; then
+            # The wallpaper's put in the highlight color on the first install
+            # only, and left as it is after that, whatever color's picked.
+            continue
         else
             target=$f
         fi
@@ -467,21 +471,36 @@ fix_home_paths() {
 }
 
 recolor_stage() {
+    recolor_stage_text
+    recolor_stage_images
+}
+
+recolor_stage_text() {
     local -a staged=()
-    local summary args img
+    local summary
     [[ $COLOR == "$BASE_COLOR" ]] && return
-    mapfile -d '' -t staged < <(find "$STAGE" -type f -print0)
+    mapfile -d '' -t staged < <(find "$STAGE" -type f ! -name '*.png' ! -name '*.gif' -print0)
+    ((${#staged[@]})) || return 0
     summary=$("${RECOLOR[@]}" --from "$BASE_COLOR" --to "$COLOR" "${staged[@]}")
     info "Recolored $summary"
+}
 
+# The wallpaper (staged on a first install only) and the fastfetch logo.
+recolor_stage_images() {
+    local -a images=()
+    local args img
+    [[ $COLOR == "$BASE_COLOR" ]] && return
+    mapfile -d '' -t images < <(find "$STAGE" -type f \( -path '*/.config/hypr/wallpapers/*.png' -o -path '*/.config/fastfetch/*.gif' \) -print0)
+    ((${#images[@]})) || return 0
     if ! command -v magick >/dev/null; then
-        warn "ImageMagick isn't installed, so the wallpaper and fastfetch logo stay purple."
+        warn "ImageMagick isn't installed, so these stay purple: ${images[*]#"$STAGE"/}"
         return
     fi
     args=$("${RECOLOR[@]}" --from "$BASE_COLOR" --to "$COLOR" --modulate)
-    for img in "$STAGE"/.config/hypr/wallpapers/*.png "$STAGE"/.config/fastfetch/*.gif; do
-        if [[ -f $img ]]; then
-            magick "$img" -modulate "$args" "$img"
+    for img in "${images[@]}"; do
+        if ! magick "$img" -modulate "$args" "$img"; then
+            rm -f -- "$img"
+            warn "Couldn't recolor ${img#"$STAGE"/} - it keeps its color."
         fi
     done
 }
@@ -1151,76 +1170,69 @@ lock_recolor() {
 # the shell doesn't also bring in whatever the checkout's been pulled to
 # since - the working tree while that's still at the commit installed (as
 # --install took it, edits not committed yet included), else that commit.
-# Only what the color's in (the files recolor.py recolors, and the images
-# recolor_stage does), and of that, not:
+# Only what the color's in - the files recolor.py recolors, or with
+# "images", the fastfetch logo - and of that, not:
 #  - the shell's own files: it's in the color already, and changing them
 #    would reload it;
 #  - personal files (from an .example): yours, and only seeded once;
 #  - qt6ct's folder: every open Qt app reloads its theme when that changes,
 #    and the colors aren't read from it (the palette is
 #    ~/.local/share/color-schemes/PurpleBlack.colors) - --install brings it
-#    along next time.
+#    along next time;
+#  - the wallpaper, which keeps the color it got on the first install.
 stage_for_live_recolor() {
-    local commit="" head="" rel
-    local -a files=() themed=() paths=(.config)
-    local -A keep=()
+    local commit="" head="" rel from_commit=0
+    local -a files=() candidates=() keep=()
+    if [[ -n ${STAGE:-} && -d $STAGE ]]; then
+        rm -rf -- "$STAGE"
+    fi
     STAGE=$(mktemp -d)
     trap 'rm -rf "$STAGE"' EXIT
     [[ -r $STATE_DIR/commit ]] && commit=$(<"$STATE_DIR/commit")
     head=$(git -C "$REPO" rev-parse HEAD 2>/dev/null) || head=""
     if [[ -n $commit && -n $head && $commit != "$head" ]] && git -C "$REPO" cat-file -e "$commit^{commit}" 2>/dev/null; then
-        git -C "$REPO" cat-file -e "$commit:.local" 2>/dev/null && paths+=(.local)
-        git -C "$REPO" archive "$commit" -- "${paths[@]}" | tar -x -C "$STAGE"
+        from_commit=1
+        mapfile -d '' -t files < <(git -C "$REPO" ls-tree -r -z --name-only "$commit" -- .config .local)
     else
         mapfile -d '' -t files < <(tracked_files)
-        for rel in "${files[@]}"; do
-            [[ -f $REPO/$rel ]] || continue
-            mkdir -p -- "$STAGE/$(dirname -- "$rel")"
-            cp -p -- "$REPO/$rel" "$STAGE/$rel"
-        done
     fi
-
-    rm -rf -- "$STAGE/.config/quickshell" "$STAGE/.config/qt6ct"
-    mapfile -d '' -t files < <(cd "$STAGE" && find . -type f ! -name '*.example' -printf '%P\0')
-    if ((${#files[@]})); then
-        mapfile -d '' -t themed < <(cd "$STAGE" && "${RECOLOR[@]}" --themed "${files[@]}")
-    fi
-    for rel in "${themed[@]}"; do
-        keep[$rel]=1
-    done
     for rel in "${files[@]}"; do
         case $rel in
-            .config/hypr/wallpapers/*.png | .config/fastfetch/*.gif) keep[$rel]=1 ;;
+            .config/quickshell/* | .config/qt6ct/* | *.example | .config/hypr/wallpapers/*) continue ;;
         esac
+        ((from_commit)) || [[ -f $REPO/$rel ]] || continue
+        candidates+=("$rel")
     done
-    while IFS= read -r -d '' rel; do
-        [[ -n ${keep[$rel]:-} ]] || rm -f -- "$STAGE/$rel"
-    done < <(cd "$STAGE" && find . -type f -printf '%P\0')
-    find "$STAGE" -mindepth 1 -type d -empty -delete
+    ((${#candidates[@]})) || return 0
+
+    if [[ ${1:-} == images ]]; then
+        for rel in "${candidates[@]}"; do
+            [[ $rel == .config/fastfetch/*.gif ]] && keep+=("$rel")
+        done
+    else
+        mapfile -d '' -t keep < <(cd "$REPO" && "${RECOLOR[@]}" --themed "${candidates[@]}")
+    fi
+    ((${#keep[@]})) || return 0
+
+    if ((from_commit)); then
+        git -C "$REPO" archive "$commit" -- "${keep[@]}" | tar -x -C "$STAGE"
+    else
+        printf '%s\0' "${keep[@]}" | tar -C "$REPO" --null -T - -cf - | tar -x -C "$STAGE"
+    fi
     fix_home_paths
 }
 
-# hyprpaper keeps the wallpaper it loaded; started again, it loads it anew.
-restart_hyprpaper() {
-    local -a pids=()
-    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null || return 0
-    mapfile -t pids < <(pgrep -u "$EUID" -x hyprpaper || true)
-    ((${#pids[@]})) || return 0
-    stop_pids "${pids[@]}"
-    if [[ $(hyprctl dispatch 'hl.dsp.exec_cmd("hyprpaper")' 2>&1) != *ok* ]]; then
-        warn "Couldn't start hyprpaper again for the recolored wallpaper - start it with: hyprpaper"
-    fi
-}
-
-# --recolor-live COLOR: what the shell runs a moment after a color's picked
-# in Settings > General > Accent (components/common/Theme.qml), once the
-# shell and the open GTK and Qt apps are in it. Brings along what apps only
-# read when they start - recolored from the version installed, the same way
-# --install does it - and hands the borders, kitty, the wallpaper and
-# Breeze theirs. In the background: it asks nothing, warnings go to the
-# shell's log, the rest to $STATE_DIR/recolor-live.log.
+# --recolor-live COLOR: what the shell runs right after a color's picked in
+# Settings > General > Accent (components/common/Theme.qml), once the shell,
+# Hyprland's borders and the open GTK and Qt apps have faded to it. Brings
+# along what apps only read when they start - recolored from the version
+# installed, the same way --install does it - and hands kitty and Breeze
+# theirs. Hyprland's borders are worked out again from hyprland.lua as it is
+# now (the shell runs this when that changes, too), kept for Hyprland's
+# reloads and handed over. In the background: it asks nothing, warnings go
+# to the shell's log, the rest to $STATE_DIR/recolor-live.log.
 recolor_live() {
-    local rel picked wallpaper=0 hypr=$HOME/.config/hypr/hyprland.lua
+    local picked hypr=$HOME/.config/hypr/hyprland.lua
     COLOR=$(normalize_hex "$COLOR") || die "--recolor-live wants a hex color like 00c8ff"
     command -v python3 >/dev/null || die "Recoloring the configs needs python3."
     lock_recolor 600
@@ -1233,30 +1245,32 @@ recolor_live() {
         info "#$picked was picked since, so that one's run recolors."
         return 0
     fi
+
+    if [[ -f $hypr ]]; then
+        keep_hypr_borders "$hypr"
+        hand_hypr_borders
+    fi
     if [[ $(previous_color) == "$COLOR" ]]; then
         info "Everything's in #$COLOR already."
         return 0
     fi
 
     stage_for_live_recolor
-    recolor_stage
+    recolor_stage_text
     apply_live_gtk "$STAGE"
     SYNC_BACKUP=$HOME/.config/purpura-backups/last-color-change
     sync_stage
     printf '#%s\n' "$COLOR" >"$STATE_FILE"
-
-    if [[ -f $hypr ]]; then
-        keep_hypr_borders "$hypr"
-        hand_hypr_borders
-    fi
     pkill -USR1 -u "$EUID" -x kitty || true
-    for rel in "${SYNCED[@]}"; do
-        [[ $rel == .config/hypr/wallpapers/* ]] && wallpaper=1
-    done
-    if ((wallpaper)); then
-        restart_hyprpaper
-    fi
     poke_kde_colors
+
+    # The fastfetch logo last: ImageMagick takes a moment over it. (Without
+    # ImageMagick, it keeps the color it has.)
+    if [[ $COLOR == "$BASE_COLOR" ]] || command -v magick >/dev/null; then
+        stage_for_live_recolor images
+        recolor_stage_images
+        sync_stage
+    fi
     info "Done."
 }
 

@@ -12,8 +12,13 @@ moved from one highlight to another as recolor.py moves them, as Lua table
 fields: `active_border = { colors = { "rgba(...)", ... }, angle = 45 },
 inactive_border = "rgba(...)"`. Prints nothing when it finds neither.
 
+With --as-is, it prints them as they are instead: what the shell fades
+Hyprland's borders from, moving each color to its own as it goes
+(components/common/Theme.qml).
+
 usage:
   hypr-borders.py --from 9600fa --to 00c8ff ~/.config/hypr/hyprland.lua
+  hypr-borders.py --as-is ~/.config/hypr/hyprland.lua
 """
 
 import argparse
@@ -64,16 +69,21 @@ def value_at(text, start):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--from", dest="source", required=True)
-    parser.add_argument("--to", dest="target", required=True)
+    parser.add_argument("--from", dest="source")
+    parser.add_argument("--to", dest="target")
+    parser.add_argument("--as-is", action="store_true", help="print them unchanged")
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
 
-    try:
-        rc = recolor.Recolor(recolor.parse_hex(args.source), recolor.parse_hex(args.target))
-    except ValueError as error:
-        print(f"hypr-borders: {error}", file=sys.stderr)
-        return 2
+    rc = None
+    if not args.as_is:
+        if not args.source or not args.target:
+            parser.error("--from and --to are required (or --as-is)")
+        try:
+            rc = recolor.Recolor(recolor.parse_hex(args.source), recolor.parse_hex(args.target))
+        except ValueError as error:
+            print(f"hypr-borders: {error}", file=sys.stderr)
+            return 2
 
     text = "\n".join(strip_comment(line) for line in
                      args.file.read_text(encoding="utf-8", errors="surrogateescape").splitlines())
@@ -82,7 +92,8 @@ def main():
         match = re.search(r"\b" + key + r"\s*=", text)
         value = value_at(text, match.end()) if match else None
         if value:
-            value, _ = recolor.recolor_text(value, [recolor.hypr_rgb], rc)
+            if rc:
+                value, _ = recolor.recolor_text(value, [recolor.hypr_rgb], rc)
             fields.append(f"{key} = {' '.join(value.split())}")
     if fields:
         print(", ".join(fields))

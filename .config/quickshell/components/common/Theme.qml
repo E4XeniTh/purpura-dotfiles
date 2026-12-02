@@ -18,10 +18,11 @@ import "../../Config.js" as Config
 // The rest of the desktop follows the same color through
 // helpers/purpura-themed, which watches themesettings.json too and fades the
 // desktop's accent color (the "accent-color" setting GTK and the purpura Qt
-// plugin follow) the same way, over the same time. Once a fade's done and the
-// color's been left alone for a moment, recolorFiles() rewrites the configs
-// that are only read at startup (kitty, rofi, Hyprland's borders, the
-// wallpaper...) through purpura.sh --recolor-live, so they match too.
+// plugin follow) the same way, over the same time. Hyprland's borders fade
+// from here, along with the shell (handBorders()). Once a fade's done,
+// recolorFiles() rewrites the configs that are only read at startup (kitty,
+// rofi, the GTK, Qt and KDE color files...) through purpura.sh
+// --recolor-live, so they match too.
 Singleton {
     id: root
 
@@ -53,6 +54,8 @@ Singleton {
         duration: root.fadeMs
         // purpura-themed eases the same way (see ease() there).
         easing.type: Easing.InOutCubic
+        // Hyprland's borders get the last frame too.
+        onStopped: if (root.bordersFollow && !bordersTimer.running) bordersTimer.start()
     }
 
     // ---------------- the shades ----------------
@@ -119,6 +122,7 @@ Singleton {
     function fadeTowards(hex) {
         root.fadeFrom = root.primary
         root.picked = hex
+        root.bordersFollow = true
         fade.restart()
     }
 
@@ -162,12 +166,106 @@ Singleton {
         }
     }
 
+    // ---------------- Hyprland's borders ----------------
+    // hyprland.lua's border colors (install/hypr-borders.py --as-is), moved
+    // from the color they're in to primary and handed to Hyprland about 25
+    // times a second while a fade runs (hyprctl eval: hyprland.lua isn't
+    // rewritten, which would reload Hyprland and put the monitors back to its
+    // layout). purpura.sh --recolor-live keeps the last ones for Hyprland's
+    // reloads (~/.config/hypr/purpura-live.lua hands them over then).
+    readonly property bool inHyprland: !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+    property string hyprBorders: ""
+    property color hyprBordersColor: "black"
+    property bool bordersFollow: false
+    property string bordersPending: ""
+
+    onPrimaryChanged: if (root.bordersFollow && !bordersTimer.running) bordersTimer.start()
+
+    Timer {
+        id: bordersTimer
+        interval: 40
+        onTriggered: {
+            // The last one's the color picked: the fade's over.
+            if (root.fadeProgress >= 1) root.bordersFollow = false
+            root.handBorders(root.primary)
+        }
+    }
+
+    // hyprland.lua's border fields with every rgb()/rgba() color in them
+    // moved to c, alpha kept.
+    function bordersAt(c) {
+        return root.hyprBorders.replace(/(rgba?\()([0-9a-fA-F]{6})([0-9a-fA-F]{2})?(\))/gi, (match, open, hex, alpha, close) => {
+            const own = Qt.rgba(parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255,
+                                parseInt(hex.slice(4, 6), 16) / 255, 1)
+            return open + root.hexOf(root.recolor(own, root.hyprBordersColor, c)).slice(1) + (alpha || "") + close
+        })
+    }
+
+    // One hyprctl at a time: one asked for meanwhile waits, and only the
+    // latest one does.
+    function handBorders(c) {
+        if (!root.inHyprland || root.hyprBorders === "") return
+        const lua = "hl.config({ general = { col = { " + root.bordersAt(c) + " } } })"
+        if (bordersProcess.running) {
+            root.bordersPending = lua
+            return
+        }
+        root.runBorders(lua)
+    }
+
+    function runBorders(lua) {
+        bordersProcess.command = ["hyprctl", "eval", lua]
+        bordersProcess.running = true
+    }
+
+    Process {
+        id: bordersProcess
+        onExited: {
+            const lua = root.bordersPending
+            root.bordersPending = ""
+            if (lua !== "") Qt.callLater(root.runBorders, lua)
+        }
+    }
+
+    // Read at startup, and again whenever hyprland.lua changes.
+    Process {
+        id: bordersReader
+        running: root.inHyprland
+        command: ["sh", "-c",
+            'state="${XDG_STATE_HOME:-$HOME/.local/state}/purpura"; '
+            + 'dir=$(cat "$state/checkout" 2>/dev/null); '
+            + '[ -n "$dir" ] && [ -f "$dir/install/hypr-borders.py" ] || exit 3; '
+            + 'exec python3 -I "$dir/install/hypr-borders.py" --as-is "$HOME/.config/hypr/hyprland.lua"']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const fields = text.trim()
+                const first = /rgba?\(([0-9a-fA-F]{6})/i.exec(fields)
+                root.hyprBorders = first ? fields : ""
+                if (first) root.hyprBordersColor = "#" + first[1].toLowerCase()
+            }
+        }
+    }
+
+    FileView {
+        path: root.inHyprland ? Quickshell.env("HOME") + "/.config/hypr/hyprland.lua" : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: {
+            reload()
+            if (!bordersReader.running) bordersReader.running = true
+            // Hyprland's reloaded it, and handed itself the borders kept for
+            // the color picked - worked out from the ones it had before.
+            // purpura.sh works them out again (and hands them over).
+            recolorTimer.restart()
+        }
+    }
+
     // ---------------- the configs read at startup ----------------
-    // A while after the last pick, so clicking through the swatches doesn't
-    // rewrite every config on each one.
+    // Right after a fade - and only the last of a quick run of picks, so
+    // clicking through the swatches doesn't rewrite every config on each one.
     Timer {
         id: recolorTimer
-        interval: root.fadeMs + 2500
+        interval: root.fadeMs + 300
         onTriggered: root.recolorFiles()
     }
 
