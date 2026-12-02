@@ -22,6 +22,13 @@ Scope {
     property bool locked: false
     property bool powerMenuOpen: false
 
+    // Settings and the screenshot picker are open (SettingsScreen.qml's
+    // open, Screenshot.qml's active), from shell.qml too. Neither hides the
+    // bar, but the floating workspace widget keeps off the primary under
+    // them, as under the lock screen and the power menu (dragBar's covered).
+    property bool settingsOpen: false
+    property bool screenshotActive: false
+
     // Re-checks fullscreen state right as the bar is about to reappear -
     // nothing else re-triggers the check just because the lock screen
     // closed (no new "fullscreen" IPC event fires for a window that was
@@ -495,16 +502,29 @@ Scope {
                     h: dragBar.implicitHeight
                 }) : null
 
-                // The dashboard's open on this screen (the primary, as META + D
-                // opens it - where something fullscreen hides the bar, so this
-                // would show on META's press): nothing of it then, drawn or
-                // handed over to workspace.lua (dragRow.withheld).
-                readonly property bool underDashboard: !!root.dashboard && root.dashboard.open
-                    && !!root.dashboard.screen && !!modelData && root.dashboard.screen.name === modelData.name
+                // One of the shell's screens is open over this one: nothing of
+                // it then, drawn or handed over to workspace.lua
+                // (dragRow.withheld). That's
+                //  - the dashboard, on its screen (the primary, as META + D
+                //    opens it);
+                //  - Settings, the power menu or the screenshot picker, on the
+                //    primary, where their own box is - on the other screens
+                //    they only dim, and a window there can still be dragged
+                //    to a workspace;
+                //  - the lock screen, on every screen: nothing can be dragged
+                //    under it, and what's under it shows through.
+                // The lock screen and the power menu hide the bar, as does
+                // something fullscreen, so this would show over them on the
+                // primary on META's press.
+                readonly property bool covered: !!modelData && (root.locked
+                    || (!!root.dashboard && root.dashboard.open && !!root.dashboard.screen
+                        && root.dashboard.screen.name === modelData.name)
+                    || (modelData.name === root.effectivePrimaryName
+                        && (root.powerMenuOpen || root.settingsOpen || root.screenshotActive)))
 
                 // Shown: during a drag with the cursor on this screen, or a
                 // moment after the drag's modifier went down here.
-                readonly property bool shown: !!modelData && !dragBar.underDashboard
+                readonly property bool shown: !!modelData && !dragBar.covered
                     && ((dragRow.windowDragging && dragRow.dragMonitor === modelData.name)
                         || (dragRow.modMonitor === modelData.name && dragRow.modShown))
 
@@ -516,7 +536,7 @@ Scope {
                 // seen yet or not. Made only once it was to be shown, it came up
                 // a moment after it was meant to, and a grab right away found
                 // nothing.
-                visible: !bar.visible && !!modelData && !dragBar.underDashboard
+                visible: !bar.visible && !!modelData && !dragBar.covered
                     && (dragBar.shown || dragRow.modMonitor !== "")
 
                 WlrLayershell.namespace: "bar-floating"
@@ -577,7 +597,7 @@ Scope {
                         // cursor), and the bar's own row sends in their place
                         // whenever the bar's on this screen.
                         sendsDropTargets: !bar.visible
-                        withheld: dragBar.underDashboard
+                        withheld: dragBar.covered
                         // With where its window sits - for a META + click that
                         // comes before the window's up.
                         floatingRect: dragBar.expectedRect

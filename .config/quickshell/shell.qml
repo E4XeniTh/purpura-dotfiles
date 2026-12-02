@@ -69,6 +69,8 @@ Scope {
     edgeGaps: edgeGaps
     locked: lockScreen.locked
     powerMenuOpen: powerMenu.open
+    settingsOpen: settingsScreen.open
+    screenshotActive: screenshot.active
     dashboard: dashboard
     notification: notification
     updater: updater

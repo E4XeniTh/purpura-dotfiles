@@ -225,8 +225,8 @@ Row {
 
     // Nothing handed over for this row's monitor - no boxes, nor where its
     // window sits - while it's set (Bar.qml's floating copy, under the
-    // dashboard): workspace.lua then grabs from nothing there and drops on
-    // nothing there.
+    // dashboard, the lock screen or another of the shell's screens):
+    // workspace.lua then grabs from nothing there and drops on nothing there.
     property bool withheld: false
     onWithheldChanged: {
         root.sentDropTargets = ""
