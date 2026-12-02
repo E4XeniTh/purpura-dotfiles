@@ -9,8 +9,8 @@ import "controls"
 // The General tab's settings (as opposed to Sound/Network/Bluetooth/
 // Display, which all configure a piece of hardware) - one tab of
 // SettingsScreen.qml's fullscreen tabbed panel (see there for the tab
-// bar/coordinator). Categories down the left ("Shell", "Input",
-// "Updater", "Night Light", ...) mirror the Connections tab's own left
+// bar/coordinator). Categories down the left ("Shell", "Accent",
+// "Input", "Updater", "Night Light", ...) mirror the Connections tab's own left
 // icon-tab strip, picking which group of settings shows on the right.
 //
 // Everything here is a plain, immediately-saved toggle - no Apply
