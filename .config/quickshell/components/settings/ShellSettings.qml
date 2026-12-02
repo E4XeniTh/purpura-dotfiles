@@ -1734,7 +1734,8 @@ Item {
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
                                 text: "Checks the checkout purpura was installed from for new commits: a notification for each new version, "
-                                    + "its state under the updater's list, and right-clicking the updater installs it just before the firmware updates."
+                                    + "its state under the updater's list, and right-clicking the updater installs it just before the firmware updates. "
+                                    + "Off, the updater leaves purpura out altogether."
                                 color: Config.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)

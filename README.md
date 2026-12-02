@@ -131,7 +131,8 @@ newer on that checkout's upstream branch is an update.
 - The updater's dropdown shows purpura's state under the package list: how
   many new changes and the newest one's description, the installed and
   newest versions, and anything that would get in the way (local commits or
-  changes in the checkout, no network).
+  changes in the checkout, no network). With the setting off, the dropdown
+  has no purpura section at all.
 - Right-clicking the updater button runs purpura's update just before the
   firmware updates: a fast-forward `git pull` of the checkout, then
   `./purpura.sh --update`, which installs the new configs and helpers, keeps

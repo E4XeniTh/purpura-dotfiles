@@ -23,10 +23,10 @@ import "../settings/controls"
 //     name, where it comes from and old -> new version. A checker that
 //     isn't installed or couldn't reach its server says so there instead
 //     of passing for "up to date"
-//   - purpura itself: with "Follow Purpura versioning" on, whether there's
-//     a new version, how many changes and the newest one's description,
-//     the installed and newest dates. Its Update button is there whether
-//     it's followed or not
+//   - purpura itself, only with "Follow Purpura versioning" on: whether
+//     there's a new version, how many changes and the newest one's
+//     description, the installed and newest dates, and an Update button
+//     while there's one to install. Turned off, the section's gone
 //   - firmware, which isn't checked here, with a button that checks and
 //     installs it (left out where fwupd isn't installed)
 //   - one big button running every update in turn (as right-clicking the
@@ -329,10 +329,9 @@ Scope {
         return out
     }
 
-    // What the dropdown's purpura section says.
+    // What the dropdown's purpura section says (only there while followed).
     readonly property string purpuraStatus: {
         const p = root.purpura
-        if (!root.followPurpura) return "Not checked"
         if (!p) return root.purpuraChecking ? "Checking..." : ""
         if (p.state !== "ok") return "Can't check"
         return p.behind > 0 ? "Update available" : "Up to date"
@@ -586,9 +585,9 @@ Scope {
         root.runInTerminal(steps)
     }
 
-    // Each step on its own - the dropdown's buttons. Purpura's runs
-    // whether "Follow Purpura versioning" is on or not: it's asked for.
-    // Without yay, the system packages are updated with pacman.
+    // Each step on its own - the dropdown's buttons (purpura's only there
+    // with "Follow Purpura versioning" on). Without yay, the system
+    // packages are updated with pacman.
     readonly property var updateSteps: ({
         packages: root.hasYay ? "yay" : "sudo pacman -Syu",
         flatpak: "flatpak update",
@@ -968,15 +967,18 @@ Scope {
 
                     // ---------------- purpura ----------------
                     // Below the list rather than in it, so it stays in view
-                    // however far the list scrolls.
+                    // however far the list scrolls. Only with "Follow Purpura
+                    // versioning" on: turned off, there's no section at all.
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Config.scaled(1, dropdownWindow.uiScale)
+                        visible: root.followPurpura
                         color: Config.fgcolordark
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
+                        visible: root.followPurpura
                         spacing: Config.scaled(4, dropdownWindow.uiScale)
 
                         RowLayout {
@@ -1001,10 +1003,8 @@ Scope {
                                 elide: Text.ElideRight
                             }
 
-                            // Unfollowed, it's not known whether there's
-                            // anything new - updating finds out.
                             ActionButton {
-                                visible: root.purpuraUpdateAvailable || !root.followPurpura
+                                visible: root.purpuraUpdateAvailable
                                 uiScale: dropdownWindow.uiScale
                                 implicitHeight: Config.scaled(28, dropdownWindow.uiScale)
                                 text: "Update"
