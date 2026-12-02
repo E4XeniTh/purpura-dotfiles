@@ -19,17 +19,30 @@ function same(a, b) {
     return a === b || (a.id >= 1 && a.id === b.id)
 }
 
+// A workspace as both Hyprland's window list and Quickshell's monitors can
+// name it: its number when it has one, else its name. Hyprland 0.57 gives a
+// special or named workspace no number in its JSON (older ones gave a special
+// workspace a negative one).
+function workspaceKey(workspace) {
+    if (!workspace) return null
+    const id = Number(workspace.id)
+    if (workspace.id !== undefined && workspace.id !== null && Number.isInteger(id) && id > 0) return id
+    return workspace.name ? "name:" + workspace.name : null
+}
+
 // The monitors showing a window in real fullscreen - not maximized - on a
 // workspace on view there: `clients` is `hyprctl clients -j`, `monitors`
-// [{ id, name, shown }] with `shown` the ids of the workspaces on view on it
-// (its active one, and a special one open over it).
+// [{ id, name, shown }] with `shown` the workspaces on view on it
+// (shownWorkspaces()).
 function fullscreenMonitors(clients, monitors) {
     const names = []
     for (const client of clients || []) {
         if (!client || client.mapped === false || client.hidden === true) continue
-        // Hyprland's fullscreen modes are bits: 1 maximized, 2 fullscreen.
+        // Hyprland's fullscreen modes: 0 none, 1 maximized, 2 fullscreen (and,
+        // from Hyprlands before 0.57, 3 for both).
         if (((Number(client.fullscreen) || 0) & 2) === 0) continue
-        const workspace = client.workspace ? client.workspace.id : undefined
+        const workspace = workspaceKey(client.workspace)
+        if (workspace === null) continue
         const monitor = (monitors || []).find(m => m.id === client.monitor)
         if (!monitor || (monitor.shown || []).indexOf(workspace) < 0) continue
         if (names.indexOf(monitor.name) < 0) names.push(monitor.name)
@@ -37,13 +50,14 @@ function fullscreenMonitors(clients, monitors) {
     return names
 }
 
-// The ids of the workspaces on view on a monitor, from Quickshell's
+// The workspaces on view on a monitor (workspaceKey()s), from Quickshell's
 // HyprlandMonitor: its active one, and the special one open over it (as of
 // the last time Quickshell asked Hyprland about the monitors).
 function shownWorkspaces(monitor) {
-    const ids = []
-    if (monitor && monitor.activeWorkspace) ids.push(monitor.activeWorkspace.id)
-    const special = monitor && monitor.lastIpcObject ? monitor.lastIpcObject.specialWorkspace : null
-    if (special && special.id) ids.push(special.id)
-    return ids
+    const keys = []
+    const active = monitor ? workspaceKey(monitor.activeWorkspace) : null
+    if (active !== null) keys.push(active)
+    const special = monitor && monitor.lastIpcObject ? workspaceKey(monitor.lastIpcObject.specialWorkspace) : null
+    if (special !== null && keys.indexOf(special) < 0) keys.push(special)
+    return keys
 }

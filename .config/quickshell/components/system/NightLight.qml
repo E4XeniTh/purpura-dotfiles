@@ -155,9 +155,9 @@ Scope {
     // full-length fade back from almost nowhere.
     function startFade(faded) {
         if (!root.started) return
-        // Worked out here, from `enabled` itself (through `tinted`), so it
+        // Worked out here, from the settings themselves (tintWanted()), so it
         // can't be a step behind the change that called this.
-        const target = root.tinted ? root.miredFor(root.strength) : root.neutralMired
+        const target = root.tintWanted() ? root.miredFor(root.strength) : root.neutralMired
         const distance = Math.abs(target - root.currentMired)
         const full = Math.abs(root.miredFor(root.strength) - root.neutralMired)
         fadeTimer.stop()
@@ -199,7 +199,7 @@ Scope {
             }
             root.fading = false
             // Faded out to 6500 K: now no tint at all.
-            if (!root.tinted) root.show(root.quickGlideMs)
+            if (!root.tintWanted()) root.show(root.quickGlideMs)
         }
     }
 
@@ -208,7 +208,7 @@ Scope {
     // Strength edits apply straight away (it's a live preview while
     // dragging); mid-fade, the fade carries on toward the new strength.
     onStrengthChanged: {
-        if (!root.started || !root.tinted) return
+        if (!root.started || !root.tintWanted()) return
         if (root.fading) {
             root.startFade(true)
         } else {
@@ -229,14 +229,24 @@ Scope {
     // every 15 seconds besides, in case something went by unsaid.
     property bool fullscreenShown: false
     readonly property bool watchingFullscreen: root.started && root.disableDuringFullscreen
+    // For the settings to show.
     readonly property bool steppedAside: root.watchingFullscreen && root.fullscreenShown
 
-    // What the screen shows: switched on, and not stepped aside.
-    readonly property bool tinted: root.enabled && !root.steppedAside
+    // Whether the screen's to be tinted now: switched on, and not stepped aside.
+    // Worked out each time from the settings and fullscreenShown themselves,
+    // never from a binding on them (like steppedAside): a change's handlers -
+    // onEnabledChanged, onFullscreenShownChanged - can run before such a binding
+    // has caught up with it, and would go by what it was before. Going by a
+    // binding, switching night light on left it off until something went
+    // fullscreen, and fullscreen turned it on.
+    function tintWanted() {
+        return root.enabled && !(root.started && root.disableDuringFullscreen && root.fullscreenShown)
+    }
 
-    onSteppedAsideChanged: root.startFade(false)
+    onFullscreenShownChanged: root.startFade(false)
     // Asked afresh once it's turned on again, rather than going by what was
-    // fullscreen when it was turned off.
+    // fullscreen when it was turned off - and turned off, nothing's held
+    // against the tint any more (onFullscreenShownChanged puts it back).
     onWatchingFullscreenChanged: {
         if (root.watchingFullscreen) fullscreenCheck.restart()
         else root.fullscreenShown = false
@@ -374,13 +384,13 @@ Scope {
         if (root.started || !root.storeReady || !root.availabilityKnown) return
         root.syncSchedule()
         root.started = true
-        root.currentMired = root.tinted ? root.miredFor(root.strength) : root.neutralMired
+        root.currentMired = root.tintWanted() ? root.miredFor(root.strength) : root.neutralMired
         if (root.available) root.spawnDaemon()
     }
 
     // 0 = identity (no tint at all).
     function desiredKelvin() {
-        if (!root.tinted && !root.fading) return 0
+        if (!root.tintWanted() && !root.fading) return 0
         return Math.round(1e6 / root.currentMired)
     }
 
