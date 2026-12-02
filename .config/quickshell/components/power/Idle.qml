@@ -125,7 +125,21 @@ Scope {
     // every inhibitor, and apps only ask once. Starting it again is harmless
     // (a second one exits straight away), so it's started now and then in
     // case it isn't running.
-    readonly property string inhibitorsPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/purpura/idle-inhibitors.json"
+    readonly property string inhibitorsDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/purpura"
+
+    // Set once the file's folder is there. Quickshell only watches a file
+    // whose folder exists when it starts watching, and at login nothing has
+    // made this one yet: the helper makes it, but only once it's running -
+    // after the watch had already failed, so no request to stay awake ever
+    // reached the shell until it restarted, and videos got dimmed and locked.
+    property string inhibitorsPath: ""
+
+    Process {
+        command: ["mkdir", "-p", root.inhibitorsDir]
+        running: true
+
+        onExited: root.inhibitorsPath = root.inhibitorsDir + "/idle-inhibitors.json"
+    }
 
     FileView {
         id: inhibitorsFile
@@ -142,7 +156,7 @@ Scope {
     Timer {
         interval: 60000
         repeat: true
-        running: true
+        running: root.inhibitorsPath !== ""
         triggeredOnStart: true
 
         onTriggered: Quickshell.execDetached([Quickshell.shellDir + "/helpers/idle_inhibit", root.inhibitorsPath])
