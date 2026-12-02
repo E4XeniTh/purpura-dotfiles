@@ -25,7 +25,9 @@
 @define-color theme_selected_bg_color alpha(@purpura_accent, 0.15);
 @define-color theme_selected_fg_color #000000;
 
+/* colors.css, then the same colors again following the accent color live
+ * (purpura-live.css - see there), the second line only where that works:
+ * purpura.sh takes it out elsewhere, and puts it back right after the
+ * first once it does. */
 @import 'colors.css';
-/* The same colors again, following the accent color live (see there) - the
- * line's taken out by purpura.sh where that can't work. */
 @import 'purpura-live.css';

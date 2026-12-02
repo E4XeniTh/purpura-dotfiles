@@ -26,6 +26,7 @@ out to be copied straight into place.
 | **Auto-lock, dim and suspend** | Settings > General > Power: locks after a set time without input, then optionally dims the monitors (all together, or each after its own inactivity, naming the ones still active if you like) and suspends, counting down on the main monitor first. The dim covers everything, the settings screen and the lock screen included - but never a monitor showing something fullscreen (a video, a game) while the screen's unlocked, whether or not the app asks to keep the screen on |
 | **Manual dim** | META + BackSpace dims every monitor but the one the mouse is on, each time it's pressed. A dimmed one wakes when the mouse moves onto it. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Night light** | Settings > General > Night Light: a warm tint over every screen, through hyprsunset, with a strength and a daily schedule that fades it in and out. Disable During Fullscreen (on unless turned off): while an app is fullscreen on any screen, the tint fades out as if switched off, and comes back once nothing is - the setting and the schedule stay as they are |
+| **Highlight color** | Settings > General > Accent: pick a preset swatch or type a hex color, and the shell fades to it in half a second - and open GTK and Qt apps with it (see [The highlight color](#the-highlight-color)). A few seconds after the last pick, the configs apps only read when they start (kitty, rofi, Hyprland's borders, the wallpaper...) are recolored too, without closing anything |
 | **Mouse & input languages** | Settings > General > Input: mouse sensitivity and acceleration, and the keyboard languages you type in. With more than one, META + - switches to the next and shows which is on. Kept after Hyprland config reloads. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Shortcuts** | Settings tab with a clickable keyboard and mouse: bound keys and buttons are lit, and clicking one adds or removes its binds. The mouse has left, right and middle click, the wheel's up and down, and Forward and Back on its side; the + below the wheel opens the rest (a tilting wheel, extra buttons 6 - 16 and the F13 - F24 keys many-button mice send), where pressing a button finds it too. Mouse buttons can also drag or resize windows; left click needs a modifier. Saved to `hypr/shortcuts.lua`, which `hyprland.lua` loads with `dofile`. An existing `hyprland.lua` needs the `pcall(dofile, ...)` line from the `.example` added by hand, in place of an older `pcall(require, "shortcuts")`: Hyprland reloads its whole config whenever a file it `require`d changes, resetting the monitor layout on every save |
 | **Display** | Settings tab with every monitor, laid out where it sits: resolution, refresh rate, scale, rotation, position and workspaces for the one picked, right click to switch one on or off, double click to make it primary. Middle click renames a display for the shell only - the bar's brightness menu, Identify and the dim screen's active monitors use the name too, and Hyprland still goes by the port |
@@ -87,10 +88,11 @@ cd purpura-dotfiles
 The installer:
 
 - asks for a **highlight color** (purple by default; pick a preset or any
-  hex) and applies it across the configs: the shell, Hyprland's borders,
-  GTK, Qt/Kvantum, KDE apps, kitty, rofi, ZapZap, and the wallpaper and
-  fastfetch logo. The repo itself stays purple - only the installed copies
-  are recolored (`install/recolor.py`)
+  hex - or the one picked in Settings > General > Accent, which it offers
+  as the current one) and applies it across the configs: the shell,
+  Hyprland's borders, GTK, Qt (Breeze, through qt6ct), KDE apps, kitty,
+  rofi, ZapZap, and the wallpaper and fastfetch logo. The repo itself stays
+  purple - only the installed copies are recolored (`install/recolor.py`)
 - installs the packages listed below from the Arch repos and the AUR
   (offering to set up `yay` if you have no AUR helper): rofi, Dolphin, fish
   and fastfetch come along, and only Solaar is asked about first
@@ -105,17 +107,22 @@ The installer:
   which the bar's workspace widget draws a workspace holding a fullscreen
   window in - so after changing that color by hand, run
   `./purpura.sh --install --no-packages` again to match
-- builds the helper binaries and installs the lock screen's PAM file
+- builds the helper binaries and installs the lock screen's PAM file, and
+  the live color's helpers (`helpers/theme`): it points D-Bus and
+  xdg-desktop-portal at `purpura-themed` (see
+  [The highlight color](#the-highlight-color)), and GTK 3 at its module
 - if you changed the color from inside Hyprland, **closes everything that's
   open** when it finishes, so nothing stays in the old color. It warns and
   asks first, because anything unsaved is lost (`--yes` takes that as a yes).
   The terminal you ran it from stays open, and `qs`, `hyprpaper`, the polkit
-  agent and Solaar restart by themselves; other apps you reopen yourself
+  agent and Solaar restart by themselves; other apps you reopen yourself.
+  Picking the color in Settings > General > Accent instead closes nothing
 
 Re-run it whenever you like - e.g. `./purpura.sh --install --no-packages` to
 switch to another color. `./purpura.sh` on its own installs nothing and only
 shows the help, which lists the options (`--color HEX`, `--yes`,
-`--no-packages`, `--update`, `--link`).
+`--no-packages`, `--update`, `--link`, and `--recolor-live HEX`, which the
+shell runs itself).
 
 ### Staying up to date
 
@@ -197,9 +204,10 @@ cp -r .config/hypr .config/quickshell ~/.config/
 ```
 
 Copy the rest (`fish`, `kitty`, `rofi`, `fastfetch`, `gtk-3.0`,
-`gtk-4.0`, `Kvantum`, `qt6ct`, `kdeglobals`, `ZapZap`, `mpv`, and
+`gtk-4.0`, `qt6ct`, `kdeglobals`, `ZapZap`, `mpv`, and
 `.local/share/color-schemes` into `~/.local/share/`) too if you want those
-as well. A few of them name the author's home directory (`kitty.conf`,
+as well. (`Kvantum` is the purple Kvantum theme Qt apps used before Breeze -
+nothing uses it now.) A few of them name the author's home directory (`kitty.conf`,
 `qt6ct.conf`, `ZapZap.conf`) - point those at yours.
 
 `hyprland.lua`, `hypr/hyprpaper.conf`, and `ZapZap/ZapZap.conf` are
@@ -217,9 +225,55 @@ cp -n .config/hypr/hyprpaper.conf.example ~/.config/hypr/hyprpaper.conf
 cp -n .config/ZapZap/ZapZap.conf.example ~/.config/ZapZap/ZapZap.conf
 ```
 
+## The highlight color
+
+Settings > General > Accent sets the highlight color live: a swatch for each
+of the installer's presets, and a box for any hex color. The shell fades to
+it in half a second, and the rest of the desktop with it:
+
+- **GTK 4** apps (GTK 4.24 and later) follow the desktop's accent color,
+  which `purpura-themed` (`helpers/theme`) serves through xdg-desktop-portal
+  and fades in step with the shell. `gtk-4.0/gtk.css` imports
+  `purpura-live.css`, which draws every color `colors.css` has in the
+  accent color; the installer leaves that line out where GTK 4 can't fill
+  it in (older GTK, or the portal not answering with `purpura-themed`'s
+  color). libadwaita (GNOME) apps may round it to the nearest of their own
+  accent colors where they draw it themselves.
+- **GTK 3** apps follow through a GTK module (`gtk-3.0/settings.ini`'s
+  `gtk-modules`), which moves the colors of `gtk-3.0`'s stylesheets to the
+  accent color as it changes.
+- **Qt** apps follow through the purpura Qt platform theme: qt6ct, with its
+  palette moved to the accent color as it changes. `hypr/purpura-live.lua`
+  has Hyprland start Qt apps with it (`QT_QPA_PLATFORMTHEME=purpura`) once
+  it's built - for the Qt it was built for only, since it's built on Qt's
+  private API: after a Qt update it's plain qt6ct, with a notification,
+  until `make theme-qt` (or `./purpura.sh --update`) rebuilds it. Breeze's
+  focus and hover lines come from `kdeglobals`, so they follow a few
+  seconds later, with the configs below.
+- **Everything apps only read when they start** - kitty (reloaded), rofi,
+  the GTK, Qt and KDE color files, hyprtoolkit, ZapZap's theme, the
+  wallpaper (hyprpaper's restarted) and fastfetch's logo, and Hyprland's
+  borders - is recolored a few seconds after the last pick, by
+  `./purpura.sh --recolor-live`: from the version installed, as
+  `--install` would, but leaving the shell's own files, `qt6ct`'s folder
+  and your personal files alone. `hyprland.lua` isn't rewritten (Hyprland
+  would reload and put the monitors back to its own layout): its borders in
+  the new color are kept in `~/.local/state/purpura/hypr-borders.lua`,
+  which `purpura-live.lua` hands Hyprland after every reload, until the
+  next `--install` recolors `hyprland.lua` itself. Its log is
+  `~/.local/state/purpura/recolor-live.log`; the files it replaces are
+  backed up to `~/.config/purpura-backups/last-color-change/`.
+
+Apps that were already open when the helpers were first installed, or when
+Hyprland last started without them, keep the color they started in until
+they're restarted - log out and back in once after the first install. Apps
+that don't use GTK or Qt colors (browsers' pages, Electron apps) don't
+follow at all, and sandboxed ones (Flatpak) only through the portal's
+accent color, where they use it.
+
 ## Build the helper binaries
 
-Three small C helpers need compiling locally - they're gitignored since
+A few small helpers need compiling locally - they're gitignored since
 they're machine-specific. `purpura.sh` does this for you; by hand:
 
 - **`auth`**: the lock screen checks your real login password through
@@ -233,13 +287,20 @@ they're machine-specific. `purpura.sh` does this for you; by hand:
   auto-lock, auto-dim and auto-suspend too. Hyprland only sees Wayland inhibitors by
   itself. The shell starts it and it keeps running across shell reloads.
 
+- **`theme/`**: what carries a color picked in Settings > General > Accent
+  to open apps - `purpura-themed` (GLib), the GTK 3 module (GTK 3) and the
+  Qt theme (`cmake`, and Qt's private headers, which Arch's `qt6-base`
+  has). `make theme` builds all three; see
+  [The highlight color](#the-highlight-color) for what plugs them in.
+
 ```bash
 cd ~/.config/quickshell/helpers
 make
 sudo cp ../pam.d/quickshell-auth /etc/pam.d/quickshell-auth
 ```
 
-Re-run `make` after pulling changes to any of the helpers' `.c` files.
+Re-run `make` after pulling changes to any of the helpers' sources - and
+`make theme-qt` after a Qt update (`./purpura.sh --update` does both).
 
 ## Dependencies and affected apps
 
@@ -251,8 +312,9 @@ package lists are the exact set):
 - `quickshell` — built with Pipewire + SystemTray support
 - `qt6-5compat`
 - `qt6ct-kde` (AUR)
-- `kvantum`
+- `breeze` - the Qt style qt6ct sets (`qt6ct.conf`'s `style=Breeze`)
 - `base-devel` (`gcc`, `make`)
+- `cmake` - builds the Qt theme that has Qt apps follow a picked color
 - `ttf-hack` — `Config.js`'s `fontfamily`
 - `libcava` (AUR)
 - `libpulse`
@@ -305,11 +367,11 @@ package lists are the exact set):
   of the quickshell config, imported as `Config` from any component). The
   font is the qt6ct preset's general font (Hack, 10pt), set for every bit of
   text, so the shell looks the same with or without qt6ct - change both
-  together. Edit
-  it and restart `qs` to re-theme the shell alone - or re-run
-  `./purpura.sh --install --no-packages` to change the highlight everywhere
-  at once (it remembers the current one in
-  `~/.local/state/purpura/highlight`).
+  together. `Config.js` holds the highlight the configs were installed in;
+  pick another in Settings > General > Accent to change it everywhere at
+  once (kept in `~/.config/quickshell/themesettings.json`), or re-run
+  `./purpura.sh --install --no-packages` (it remembers the color the
+  configs are in, in `~/.local/state/purpura/highlight`).
 - The whole shell scales with each screen's resolution: every size is
   written for 1920x1080 and grows or shrinks with the screen, so it
   takes up the same share of a 1440p or 4K screen (ultrawides scale by

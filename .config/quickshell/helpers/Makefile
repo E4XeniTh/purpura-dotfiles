@@ -44,4 +44,4 @@ theme-qt:
 .PHONY: all clean theme theme-daemon theme-gtk3 theme-qt
 clean:
 	rm -f auth cava_bridge idle_inhibit theme/purpura-themed theme/libpurpura-gtk3-module.so
-	rm -f theme/qt/plugins/platformthemes/libpurpura.so
+	rm -f theme/qt/plugins/platformthemes/libpurpura.so theme/qt/plugins/qt-version

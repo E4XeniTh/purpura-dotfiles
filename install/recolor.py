@@ -209,11 +209,21 @@ def recolor_text(text, handlers, rc):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--from", dest="source", required=True, help="current highlight, e.g. 9600fa")
-    parser.add_argument("--to", dest="target", required=True, help="new highlight")
+    parser.add_argument("--from", dest="source", help="current highlight, e.g. 9600fa")
+    parser.add_argument("--to", dest="target", help="new highlight")
     parser.add_argument("--modulate", action="store_true", help="print ImageMagick -modulate args instead")
+    parser.add_argument("--themed", action="store_true",
+                        help="print which of the files it recolors (each followed by a NUL) instead")
     parser.add_argument("files", nargs="*", type=Path)
     args = parser.parse_args()
+
+    if args.themed:
+        for path in args.files:
+            if rules_for(path):
+                sys.stdout.write(f"{path}\0")
+        return 0
+    if not args.source or not args.target:
+        parser.error("--from and --to are required")
 
     try:
         rc = Recolor(parse_hex(args.source), parse_hex(args.target))

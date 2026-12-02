@@ -416,64 +416,14 @@ end)
 --#######################################################################################
 --## THE LIVE HIGHLIGHT COLOR                                                           #
 --#######################################################################################
--- A color picked in Settings > General > Accent reaches Hyprland's borders without
--- hyprland.lua being rewritten (which would reload everything and put the monitors back
--- to its own layout): purpura.sh --recolor-live hands them over at once, and keeps them
--- in purpura-colors.lua for here, after every reload, until purpura.sh --install next
--- recolors hyprland.lua itself (and drops the file).
-part("border colors", function()
-    local colors = loadfile(os.getenv("HOME") .. "/.config/hypr/purpura-colors.lua")
-    if not colors then return end
-    local col = colors()
-    if type(col) == "table" then hl.config({ general = { col = col } }) end
-end)
-
--- Qt apps follow it through the purpura platform theme (quickshell/helpers/theme/qt),
--- which is qt6ct with its palette recolored live - so it takes qt6ct's place, from
--- wherever it was built. Only once it has been built (purpura.sh does it), and only for
--- the Qt it was built for: Qt's private API changes with every version, so after a Qt
--- update it's plain qt6ct until it's rebuilt. For apps started from here on; one already
--- open keeps the theme it started with.
-local function majorMinor(version)
-    local major, minor = tostring(version or ""):match("(%d+)%.(%d+)")
-    return major and (major .. "." .. minor) or nil
-end
-
-local function firstLine(path)
-    local file = io.open(path, "r")
-    if not file then return nil end
-    local text = file:read("*a")
-    file:close()
-    return text
-end
-
+-- Hyprland's borders and the Qt apps' theme following a color picked in Settings >
+-- General > Accent - in purpura-live.lua beside this file, which purpura.sh also runs on
+-- its own (hyprctl eval) once it's changed either, so it's kept apart from what can only
+-- run once, like the binds above. Loaded the way this file is, for the same reason.
 part("live highlight color", function()
-    local plugins = os.getenv("HOME") .. "/.config/quickshell/helpers/theme/qt/plugins"
-    local built = io.open(plugins .. "/platformthemes/libpurpura.so", "r")
-    if not built then return end
-    built:close()
-
-    -- The Qt it was built for (written beside it by the build), against the one
-    -- installed (Arch's qt6-base: its qconfig.pri). Either unknown: trust the build.
-    local builtFor = majorMinor(firstLine(plugins .. "/qt-version"))
-    local installed = majorMinor((firstLine("/usr/lib/qt6/mkspecs/qconfig.pri") or ""):match("QT_VERSION%s*=%s*([%d%.]+)"))
-    if builtFor and installed and builtFor ~= installed then
-        pcall(hl.notification.create, {
-            text = "Qt was updated, so Qt apps don't follow the highlight color until the purpura Qt theme is rebuilt: make -C ~/.config/quickshell/helpers theme-qt",
-            duration = 15000,
-            icon = "warning",
-        })
-        return
-    end
-
-    local path = os.getenv("QT_PLUGIN_PATH") or ""
-    if not (":" .. path .. ":"):find(":" .. plugins .. ":", 1, true) then
-        hl.env("QT_PLUGIN_PATH", path == "" and plugins or plugins .. ":" .. path)
-    end
-    -- What it builds on: qt6ct, unless hyprland.lua asks for another one.
-    local asked = os.getenv("QT_QPA_PLATFORMTHEME")
-    if asked and asked ~= "" and asked ~= "purpura" then
-        hl.env("PURPURA_QPA_BASE", asked)
-    end
-    hl.env("QT_QPA_PLATFORMTHEME", "purpura")
+    local path = os.getenv("HOME") .. "/.config/hypr/purpura-live.lua"
+    local file = io.open(path, "r")
+    if not file then return end
+    file:close()
+    assert(loadfile(path))()
 end)

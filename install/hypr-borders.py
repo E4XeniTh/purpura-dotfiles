@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Hyprland's border colors from a hyprland.lua, recolored.
 
-What purpura.sh --recolor-live hands Hyprland at once (hyprctl eval) and keeps
-in ~/.config/hypr/purpura-colors.lua for purpura.lua to apply after every
-reload - so the borders follow a color picked in Settings > General > Accent
+What purpura.sh --recolor-live keeps in ~/.local/state/purpura/hypr-borders.lua
+for ~/.config/hypr/purpura-live.lua to hand Hyprland (at once, and after every
+reload) - so the borders follow a color picked in Settings > General > Accent
 without rewriting hyprland.lua, which would make Hyprland reload and put the
 monitors back to hyprland.lua's own layout.
 
