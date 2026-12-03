@@ -1,0 +1,41 @@
+{
+  "source": "{{ colors.source_color.default.hex }}",
+  "style": "purpura",
+  "colors": {
+    "primary": "{{ colors.source_color.default.hex }}",
+    "on_primary": "#000000",
+    "primary_container": "{{ colors.source_color.default.hex | set_lightness: 19.0 }}",
+    "on_primary_container": "{{ colors.source_color.default.hex | set_lightness: 85.0 }}",
+    "secondary": "{{ colors.source_color.default.hex | set_lightness: 70.0 }}",
+    "on_secondary": "#000000",
+    "secondary_container": "{{ colors.source_color.default.hex | set_lightness: 26.0 }}",
+    "on_secondary_container": "{{ colors.source_color.default.hex | set_lightness: 85.0 }}",
+    "tertiary": "{{ colors.source_color.default.hex | set_lightness: 80.0 }}",
+    "on_tertiary": "#000000",
+    "tertiary_container": "{{ colors.source_color.default.hex | set_lightness: 35.0 }}",
+    "on_tertiary_container": "{{ colors.source_color.default.hex | set_lightness: 90.0 }}",
+    "error": "#ff5555",
+    "on_error": "#000000",
+    "error_container": "#5c0000",
+    "on_error_container": "#ffd9d9",
+    "surface": "#000000",
+    "surface_container_lowest": "#000000",
+    "surface_container_low": "{{ colors.source_color.default.hex | set_lightness: 3.0 }}",
+    "surface_container": "{{ colors.source_color.default.hex | set_lightness: 6.0 }}",
+    "surface_container_high": "{{ colors.source_color.default.hex | set_lightness: 10.0 }}",
+    "surface_container_highest": "{{ colors.source_color.default.hex | set_lightness: 15.0 }}",
+    "on_surface": "{{ colors.source_color.default.hex | set_lightness: 85.0 }}",
+    "on_surface_variant": "{{ colors.source_color.default.hex | set_lightness: 70.0 }}",
+    "outline": "{{ colors.source_color.default.hex | set_lightness: 40.0 }}",
+    "outline_variant": "{{ colors.source_color.default.hex | set_lightness: 19.0 }}",
+    "inverse_primary": "{{ colors.source_color.default.hex | set_lightness: 30.0 }}"
+  },
+  "terminal": {
+    "red": "#cc0403",
+    "green": "#19cb00",
+    "yellow": "#cecb00",
+    "blue": "#0d73cc",
+    "magenta": "#cb1ed1",
+    "cyan": "#0dcdcd"
+  }
+}

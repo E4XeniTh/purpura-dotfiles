@@ -1,5 +1,6 @@
 # purpura's matugen config: the Material palette matugen works out from the
 # accent color (Settings > General > Style), and the apps it's written out for.
+# For every palette style but Purpura's own, the default, which is purpura.toml.
 #
 # purpura.sh runs it every time the accent changes, once the shell's done
 # fading to it (--recolor-live), and after --install:

@@ -1,0 +1,59 @@
+# purpura - written by matugen for purpura's Purpura palette style (Settings
+# > General > Style), rewritten on every change. The template is
+# ~/.config/purpura/matugen/templates/purpura/btop.theme.
+#
+# The accent and its shades on the terminal's black; temperatures go green,
+# yellow, red.
+
+# The terminal's own background
+theme[main_bg]=""
+theme[main_fg]="{{ colors.source_color.default.hex | set_lightness: 85.0 }}"
+theme[title]="{{ colors.source_color.default.hex }}"
+theme[hi_fg]="{{ colors.source_color.default.hex }}"
+theme[selected_bg]="{{ colors.source_color.default.hex | set_lightness: 19.0 }}"
+theme[selected_fg]="{{ colors.source_color.default.hex | set_lightness: 85.0 }}"
+theme[inactive_fg]="{{ colors.source_color.default.hex | set_lightness: 40.0 }}"
+theme[graph_text]="{{ colors.source_color.default.hex | set_lightness: 70.0 }}"
+theme[meter_bg]="{{ colors.source_color.default.hex | set_lightness: 15.0 }}"
+theme[proc_misc]="{{ colors.source_color.default.hex | set_lightness: 70.0 }}"
+theme[cpu_box]="{{ colors.source_color.default.hex }}"
+theme[mem_box]="{{ colors.source_color.default.hex }}"
+theme[net_box]="{{ colors.source_color.default.hex }}"
+theme[proc_box]="{{ colors.source_color.default.hex }}"
+theme[div_line]="{{ colors.source_color.default.hex | set_lightness: 19.0 }}"
+
+theme[temp_start]="#50fa7b"
+theme[temp_mid]="#f1fa8c"
+theme[temp_end]="#ff5555"
+
+theme[cpu_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[cpu_mid]="{{ colors.source_color.default.hex }}"
+theme[cpu_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
+
+theme[free_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[free_mid]="{{ colors.source_color.default.hex }}"
+theme[free_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
+
+theme[cached_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[cached_mid]="{{ colors.source_color.default.hex }}"
+theme[cached_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
+
+theme[available_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[available_mid]="{{ colors.source_color.default.hex }}"
+theme[available_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
+
+theme[used_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[used_mid]="{{ colors.source_color.default.hex }}"
+theme[used_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
+
+theme[download_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[download_mid]="{{ colors.source_color.default.hex }}"
+theme[download_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
+
+theme[upload_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[upload_mid]="{{ colors.source_color.default.hex }}"
+theme[upload_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
+
+theme[process_start]="{{ colors.source_color.default.hex | set_lightness: 26.0 }}"
+theme[process_mid]="{{ colors.source_color.default.hex }}"
+theme[process_end]="{{ colors.source_color.default.hex | set_lightness: 75.0 }}"
