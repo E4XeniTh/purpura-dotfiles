@@ -15,10 +15,10 @@ import "controls"
 //
 // Purpura is the default: the wallpaper purpura comes with, drawn in the
 // accent color above. Static and Dynamic are your own: one image, or the
-// images of a folder taking turns - picked through WallpaperBrowser.qml,
-// which opens in place. Each monitor keeps its own, and keeps everything it
-// was set to: going back to Dynamic finds the folder, and the images picked
-// from it, as they were left.
+// images of a folder taking turns - each a path typed in (PathField.qml).
+// Each monitor keeps its own, and keeps everything it was set to: going
+// back to Dynamic finds the folder, and the images picked from it, as they
+// were left.
 ColumnLayout {
     id: root
 
@@ -83,26 +83,16 @@ ColumnLayout {
         ? root.monitorScreen.height / root.monitorScreen.width : 9 / 16
 
     readonly property var entry: Logic.entryFor(root.wallpapers, root.monitor)
-    onMonitorChanged: root.browsing = ""
-
-    // ---------------- picking files ----------------
-    // "image" or "folder" while WallpaperBrowser's open for one.
-    property string browsing: ""
-
-    function browseStart() {
-        const e = root.entry
-        if (root.browsing === "folder" && e.folder !== "") return e.folder
-        if (root.browsing === "image" && e.image !== "") return Logic.parentOf(e.image)
-        if (e.folder !== "") return e.folder
-        return Logic.joinPath(root.home, "Pictures")
+    onMonitorChanged: {
+        imageField.reset()
+        folderField.reset()
     }
 
     function pickMode(mode) {
-        root.browsing = ""
         root.change({ mode: mode })
-        // Nothing to show yet: straight to picking it.
-        if (mode === "static" && root.entry.image === "") root.browsing = "image"
-        if (mode === "dynamic" && root.entry.folder === "") root.browsing = "folder"
+        // Nothing to show yet: straight to typing it in.
+        if (mode === "static" && root.entry.image === "") Qt.callLater(() => imageField.focusInput())
+        if (mode === "dynamic" && root.entry.folder === "") Qt.callLater(() => folderField.focusInput())
     }
 
     // ---------------- Dynamic's folder ----------------
@@ -337,8 +327,12 @@ ColumnLayout {
         visible: root.entry.mode === "static"
         spacing: Config.scaled(8, root.uiScale)
 
+        // Level with the box, when what's wrong with the path shows under it.
         Text {
             Layout.preferredWidth: root.labelWidth
+            Layout.preferredHeight: Config.scaled(32, root.uiScale)
+            Layout.alignment: Qt.AlignTop
+            verticalAlignment: Text.AlignVCenter
             text: "Image:"
             color: Theme.fgcolor
             font.family: Config.fontfamily
@@ -346,23 +340,19 @@ ColumnLayout {
             font.bold: true
         }
 
-        Text {
-            Layout.maximumWidth: Config.scaled(300, root.uiScale)
-            text: root.entry.image !== "" ? Logic.tildePath(root.entry.image, root.home) : "None yet"
-            elide: Text.ElideMiddle
-            color: root.entry.image !== "" ? Theme.fgcolor : Theme.fgcolorhint
-            font.family: Config.fontfamily
-            font.pixelSize: Config.scaled(13, root.uiScale)
-        }
+        PathField {
+            id: imageField
 
-        ActionButton {
+            Layout.fillWidth: true
             uiScale: root.uiScale
-            text: "Choose Image..."
-            lit: root.browsing === "image"
-            onClicked: root.browsing = root.browsing === "image" ? "" : "image"
+            value: root.entry.image
+            placeholder: "~/Pictures/wallpaper.png"
+            kind: "file"
+            wrongKindText: "That's a folder. For its images taking turns, pick Dynamic."
+            suffixes: Logic.NAME_FILTERS.map(f => f.slice(1))
+            wrongSuffixText: "That isn't a .png, .jpg, .webp or .bmp image."
+            onPicked: (path) => root.change({ image: path })
         }
-
-        Item { Layout.fillWidth: true }
     }
 
     // ---------------- Dynamic ----------------
@@ -371,8 +361,12 @@ ColumnLayout {
         visible: root.entry.mode === "dynamic"
         spacing: Config.scaled(8, root.uiScale)
 
+        // Level with the box, when what's wrong with the path shows under it.
         Text {
             Layout.preferredWidth: root.labelWidth
+            Layout.preferredHeight: Config.scaled(32, root.uiScale)
+            Layout.alignment: Qt.AlignTop
+            verticalAlignment: Text.AlignVCenter
             text: "Folder:"
             color: Theme.fgcolor
             font.family: Config.fontfamily
@@ -380,43 +374,16 @@ ColumnLayout {
             font.bold: true
         }
 
-        Text {
-            Layout.maximumWidth: Config.scaled(300, root.uiScale)
-            text: root.entry.folder !== "" ? Logic.tildePath(root.entry.folder, root.home) : "None yet"
-            elide: Text.ElideMiddle
-            color: root.entry.folder !== "" ? Theme.fgcolor : Theme.fgcolorhint
-            font.family: Config.fontfamily
-            font.pixelSize: Config.scaled(13, root.uiScale)
-        }
+        PathField {
+            id: folderField
 
-        ActionButton {
+            Layout.fillWidth: true
             uiScale: root.uiScale
-            text: "Choose Folder..."
-            lit: root.browsing === "folder"
-            onClicked: root.browsing = root.browsing === "folder" ? "" : "folder"
-        }
-
-        Item { Layout.fillWidth: true }
-    }
-
-    // The browser, in place, for whichever button opened it.
-    Loader {
-        Layout.fillWidth: true
-        Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
-        Layout.preferredHeight: item ? item.implicitHeight : 0
-        active: root.browsing !== ""
-        visible: active
-
-        sourceComponent: WallpaperBrowser {
-            uiScale: root.uiScale
-            picking: root.browsing
-            startFolder: root.browseStart()
-            onCanceled: root.browsing = ""
-            onPicked: (path) => {
-                if (root.browsing === "image") root.change({ mode: "static", image: path })
-                else root.change({ mode: "dynamic", folder: path, excluded: [] })
-                root.browsing = ""
-            }
+            value: root.entry.folder
+            placeholder: "~/Pictures/Wallpapers"
+            kind: "folder"
+            wrongKindText: "That's one image. For it alone, pick Static."
+            onPicked: (path) => root.change({ folder: path, excluded: [] })
         }
     }
 
@@ -426,7 +393,7 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
-        visible: root.entry.mode === "dynamic" && root.entry.folder !== "" && root.browsing === ""
+        visible: root.entry.mode === "dynamic" && root.entry.folder !== ""
         spacing: Config.scaled(6, root.uiScale)
 
         readonly property real tileWidth: Config.scaled(112, root.uiScale)
@@ -507,26 +474,19 @@ ColumnLayout {
                             : tileMouse.containsMouse ? Theme.fgcolor : Theme.fgcolordark
                     }
 
-                    // A tick on the ones picked.
-                    Rectangle {
+                    // Every one has its box, ticked while it's picked.
+                    CheckSquare {
                         anchors {
                             top: parent.top
                             right: parent.right
                             margins: Config.scaled(6, root.uiScale)
                         }
-                        visible: tile.picked
                         width: Config.scaled(16, root.uiScale)
                         height: width
-                        color: Config.fillcolor
-                        border.width: Config.scaled(2, root.uiScale)
-                        border.color: Theme.fgcolorlight
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: Math.round(parent.width / 2)
-                            height: width
-                            color: Theme.fgcolorlight
-                        }
+                        uiScale: root.uiScale
+                        checked: tile.picked
+                        hovered: tileMouse.containsMouse
+                        tint: tile.picked ? Theme.fgcolorlight : Theme.fgcolor
                     }
 
                     MouseArea {
