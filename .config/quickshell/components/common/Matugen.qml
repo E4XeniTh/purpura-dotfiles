@@ -109,23 +109,27 @@ Singleton {
     }
 
     // ---------------- what's there ----------------
-    // Whether matugen and Pywalfox are installed, and whether you've a
-    // matugen config of your own - asked once, at startup.
+    // Whether matugen is installed, whether there's a browser Pywalfox can
+    // theme - Firefox, Waterfox or LibreWolf, installed or as a Flatpak
+    // (purpura.sh's PYWALFOX_BROWSERS) - and whether you've a matugen config
+    // of your own - asked once, at startup.
     property bool available: false
-    property bool hasPywalfox: false
+    property bool hasBrowser: false
     property bool hasUserConfig: false
 
     Process {
         running: true
         command: ["sh", "-c",
             'command -v matugen >/dev/null && echo matugen; '
-            + 'command -v pywalfox >/dev/null && echo pywalfox; '
+            + 'for b in firefox waterfox librewolf; do command -v "$b" >/dev/null && echo browser; done; '
+            + 'for a in org.mozilla.firefox net.waterfox.waterfox io.gitlab.librewolf-community; do '
+            + '[ -d "/var/lib/flatpak/app/$a" ] || [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/app/$a" ] && echo browser; done; '
             + '[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml" ] && echo user; true']
         stdout: StdioCollector {
             onStreamFinished: {
                 const found = text.split("\n")
                 root.hasUserConfig = found.includes("user")
-                root.hasPywalfox = found.includes("pywalfox")
+                root.hasBrowser = found.includes("browser")
                 root.available = found.includes("matugen")
             }
         }
