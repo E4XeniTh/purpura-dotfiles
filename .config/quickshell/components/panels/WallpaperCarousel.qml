@@ -131,8 +131,13 @@ Scope {
 
     function startOpening() {
         if (!root.active) return
+        testPause.stop()
+        // TEST (blink hunt): stops a second once it's covered the desktop,
+        // before it shrinks.
+        const to = root.progress < root.coverEnd ? root.coverEnd : 1
         openAnim.from = root.progress
-        openAnim.duration = Math.max(1, (1 - root.progress) * root.openMs)
+        openAnim.to = to
+        openAnim.duration = Math.max(1, (to - root.progress) * root.openMs)
         openAnim.start()
     }
 
@@ -144,6 +149,7 @@ Scope {
         root.applyNow()
         root.commitAccent()
         openAnim.stop()
+        testPause.stop()
         if (root.progress > root.coverEnd) {
             closeA.from = root.progress
             closeA.duration = Math.max(1, (root.progress - root.coverEnd) * root.closeMs)
@@ -161,6 +167,15 @@ Scope {
         target: root
         property: "progress"
         to: 1
+        onFinished: if (root.active && openAnim.to < 1) testPause.start()
+    }
+
+    // TEST (blink hunt): the second it waits, covered, before shrinking.
+    Timer {
+        id: testPause
+
+        interval: 1000
+        onTriggered: root.startOpening()
     }
 
     // Back to where the wallpaper fills the screen; then, once the wallpaper
