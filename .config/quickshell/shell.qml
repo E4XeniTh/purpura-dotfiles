@@ -1,9 +1,10 @@
 //@ pragma UseQApplication
 // shell.qml
 import Quickshell
-// For Component.onCompleted below.
+// For Component.onCompleted and the Binding below.
 import QtQuick
 import "components/bar"
+import "components/common"
 import "components/dashboard"
 import "components/lock"
 import "components/osd"
@@ -107,5 +108,15 @@ Scope {
   }
 
   WorkspaceOsd { shellScale: uiScaleSetting.value }
+
+  // matugen (Settings > General > Style) takes the accent from the main
+  // monitor's wallpaper - and with this, it's there from startup, so Follow the
+  // wallpaper works with Settings closed.
+  Binding {
+    target: Matugen
+    property: "primaryName"
+    value: mainBar.effectivePrimaryName
+  }
+
   FullscreenHintOsd { dashboard: dashboard; floatingWidgetOn: mainBar.floatingWidgetOn; shellScale: uiScaleSetting.value }
 }
