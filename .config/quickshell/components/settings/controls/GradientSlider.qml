@@ -55,11 +55,13 @@ Item {
 
                     required property int index
 
-                    readonly property real left: Math.floor(strip.width * segment.index / root.segments)
-                    readonly property real right: Math.floor(strip.width * (segment.index + 1) / root.segments)
+                    // Not "left"/"right": Item has those (anchor lines), and
+                    // Qt 6.12 won't let them be declared again.
+                    readonly property real startX: Math.floor(strip.width * segment.index / root.segments)
+                    readonly property real endX: Math.floor(strip.width * (segment.index + 1) / root.segments)
 
-                    x: segment.left
-                    width: Math.min(strip.width - segment.left, segment.right - segment.left + 1)
+                    x: segment.startX
+                    width: Math.min(strip.width - segment.startX, segment.endX - segment.startX + 1)
                     height: strip.height
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
