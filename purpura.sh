@@ -97,8 +97,20 @@ OPTIONAL_GROUPS=(
     "y|Apps the keybinds open: rofi, Dolphin|rofi dolphin"
     "y|fish shell + fastfetch (the terminal greeting)|fish fastfetch"
     "n|Solaar (Logitech mice/keyboards: battery list, sensitivity setting)|solaar"
-    "n|Pywalfox, so Firefox follows the highlight color too (add its Firefox add-on afterwards)|python-pywalfox"
 )
+
+# The browsers Pywalfox can theme: name | its program | its Flatpak | the
+# folder in the home folder - the Flatpak's own (~/.var/app/<Flatpak>/) for
+# the Flatpak - whose native-messaging-hosts/ it looks in. With any of them
+# installed, Pywalfox is too, unasked (install_pywalfox), and set up for
+# each (pywalfox_register). The shell looks for the same ones
+# (.config/quickshell/components/common/Matugen.qml).
+PYWALFOX_BROWSERS=(
+    "Firefox|firefox|org.mozilla.firefox|.mozilla"
+    "Waterfox|waterfox|net.waterfox.waterfox|.waterfox"
+    "LibreWolf|librewolf|io.gitlab.librewolf-community|.librewolf"
+)
+PYWALFOX_ADDON=https://addons.mozilla.org/firefox/addon/pywalfox/
 
 # What a color change stops besides windows, which often have none open:
 # pgrep -x pattern : the command that brings it back, in autostart order.
@@ -374,6 +386,18 @@ install_packages() {
         done
     fi
 
+    # Pywalfox, for the browsers it themes, unless Theme Firefox is off
+    # (Settings > General > Style > Palette) - with pipx, from PyPI, once
+    # pipx is in (install_pywalfox). --update too: it's not one that's asked
+    # about.
+    local browsers pywalfox=0
+    browsers=$(pywalfox_browsers | cut -d'|' -f1 | paste -sd, - | sed 's/,/, /g')
+    if [[ -n $browsers && $(matugen_setting firefox true) == true ]]; then
+        pywalfox_bin >/dev/null || info "$browsers found: Pywalfox comes along, so it follows the highlight color too."
+        wanted+=(python-pipx)
+        pywalfox=1
+    fi
+
     local entry pkg prog
     for entry in "${SHIPPED_ELSEWHERE[@]}"; do
         pkg=${entry%%:*} prog=${entry#*:}
@@ -428,6 +452,8 @@ install_packages() {
     if ((${#missing[@]} == 0)); then
         info "Everything's already installed."
     fi
+    ((pywalfox)) && install_pywalfox
+    return 0
 }
 
 # ---------------- dotfiles ----------------
@@ -1373,31 +1399,143 @@ matugen_fish() {
     fi
 }
 
-# Pywalfox reads ~/.cache/wal/colors.json (pywal's), and `pywalfox update`
-# has the add-on in every open Firefox fetch it again. With Firefox closed,
-# the add-on fetches it when Firefox starts - once it's been fetched the
-# first time ("Fetch Pywal colors" in the add-on, or the first update with
-# Firefox open). Not with Theme Firefox turned off (Settings > General >
-# Style > Palette): Firefox keeps the colors it has.
-matugen_firefox() {
-    local file=$MATUGEN_OUT/pywalfox.json wal=${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json
-    [[ -f $file ]] && command -v pywalfox >/dev/null || return 0
-    [[ $(matugen_setting firefox true) == true ]] || return 0
-    # The add-on talks to Pywalfox through a native messaging host, which
-    # `pywalfox install` registers with Firefox (the AUR package doesn't).
-    if [[ ! -f /usr/lib/mozilla/native-messaging-hosts/pywalfox.json &&
-        ! -f $HOME/.mozilla/native-messaging-hosts/pywalfox.json ]]; then
-        if pywalfox install >/dev/null 2>&1; then
-            info "Registered Pywalfox with Firefox - restart Firefox once, and add the Pywalfox add-on if it isn't there: https://addons.mozilla.org/firefox/addon/pywalfox/"
-        else
-            warn "Couldn't register Pywalfox with Firefox (pywalfox install) - Firefox keeps its colors until it's registered."
-            return 0
-        fi
+# The PYWALFOX_BROWSERS found, one line each: name|installed (0/1)|Flatpak (0/1).
+pywalfox_browsers() {
+    local entry name program id folder native flatpak
+    for entry in "${PYWALFOX_BROWSERS[@]}"; do
+        IFS='|' read -r name program id folder <<<"$entry"
+        native=0 flatpak=0
+        command -v "$program" >/dev/null && native=1
+        command -v flatpak >/dev/null && flatpak info "$id" >/dev/null 2>&1 && flatpak=1
+        ((native || flatpak)) && printf '%s|%s|%s\n' "$name" "$native" "$flatpak"
+    done
+    return 0
+}
+
+# Pywalfox itself: pipx's, from PyPI (~/.local/bin, which needn't be on the
+# PATH here), or else one installed some other way.
+pywalfox_bin() {
+    local bin=${PIPX_BIN_DIR:-$HOME/.local/bin}/pywalfox
+    if [[ -x $bin ]]; then
+        printf '%s' "$bin"
+    else
+        command -v pywalfox
     fi
+}
+
+# Pywalfox from PyPI with pipx - the AUR's python-pywalfox isn't kept up.
+# Upgraded on every run, and put back together when it can't be (pipx's
+# copies stop working when Arch moves to a new Python).
+install_pywalfox() {
+    local listed out
+    if ! command -v pipx >/dev/null; then
+        warn "pipx isn't installed, so Pywalfox isn't either - the browsers keep their colors."
+        return 0
+    fi
+    listed=$(pipx list --short 2>/dev/null || true)
+    if grep -q '^pywalfox ' <<<"$listed"; then
+        pipx upgrade pywalfox >/dev/null 2>&1 || pipx reinstall pywalfox >/dev/null 2>&1 ||
+            warn "Couldn't bring Pywalfox up to date (pipx upgrade pywalfox)."
+    elif out=$(pipx install pywalfox 2>&1); then
+        info "Pywalfox, from PyPI (pipx install pywalfox)."
+    else
+        warn "Couldn't install Pywalfox (pipx install pywalfox) - the browsers keep their colors:"
+        printf '%s\n' "$out" >&2
+        return 0
+    fi
+    if pacman -Qq python-pywalfox &>/dev/null; then
+        info "Pywalfox comes from pipx now, so the AUR's python-pywalfox isn't needed: sudo pacman -Rns python-pywalfox"
+    fi
+}
+
+# Writes $2 to the file $1 unless it holds it already: 0 if it was written.
+put_if_changed() {
+    [[ -f $1 && $(<"$1") == "$2" ]] && return 1
+    mkdir -p -- "${1%/*}" && printf '%s\n' "$2" >"$1"
+}
+
+# Pywalfox's native messaging manifest, for the add-on, naming $1 to start.
+pywalfox_manifest() {
+    jq -n --arg path "$1" '{name: "pywalfox",
+        description: "Automatically theme your browser using the colors generated by Pywal",
+        path: $path, type: "stdio", allowed_extensions: ["pywalfox@frewacom.org"]}'
+}
+
+# The add-on talks to Pywalfox through a native messaging host: a manifest in
+# the browser's native-messaging-hosts/ naming a program that runs
+# `pywalfox start` - what `pywalfox install` sets up, written here instead
+# so it's pipx's pywalfox, wherever that is, and for every browser found:
+#  - Installed: ~/.mozilla, ~/.waterfox or ~/.librewolf, naming a script in
+#    ~/.local/share/purpura.
+#  - As a Flatpak, which can't start a program outside its sandbox, where
+#    pywalfox is: the Flatpak's own folder (~/.var/app/<Flatpak>/), naming a
+#    script there that has flatpak-spawn --host start it outside. And the
+#    Flatpak is let talk to org.freedesktop.Flatpak, which that needs - as
+#    Pywalfox's README sets it up. That lets the browser start any program
+#    outside its sandbox, not just Pywalfox.
+# Only what isn't set up already is touched; a browser that was has to be
+# restarted once.
+pywalfox_register() {
+    local pywalfox host=${XDG_DATA_HOME:-$HOME/.local/share}/purpura/pywalfox-host
+    local entry name program id folder native flatpak wrapper script permissions
+    local -a fresh=()
+    pywalfox=$(pywalfox_bin) || return 0
+    while IFS='|' read -r name native flatpak; do
+        [[ -n $name ]] || continue
+        entry=$(printf '%s\n' "${PYWALFOX_BROWSERS[@]}" | grep -m1 "^$name|")
+        IFS='|' read -r name program id folder <<<"$entry"
+        if ((native)); then
+            script=$(printf '%s\n' "#!/bin/sh" \
+                "# Written by purpura.sh: Pywalfox's helper, for the browsers' add-on." \
+                "exec $(printf '%q' "$pywalfox") start")
+            put_if_changed "$host" "$script" && fresh+=("$name")
+            chmod +x -- "$host"
+            put_if_changed "$HOME/$folder/native-messaging-hosts/pywalfox.json" "$(pywalfox_manifest "$host")" &&
+                fresh+=("$name")
+        fi
+        ((flatpak)) || continue
+        wrapper=$HOME/.var/app/$id/pywalfox-host
+        script=$(printf '%s\n' "#!/bin/sh" \
+            "# Written by purpura.sh: Pywalfox's helper for $name's Flatpak, started" \
+            "# outside its sandbox, where pywalfox and the colors are." \
+            "exec flatpak-spawn --host $(printf '%q' "$pywalfox") start")
+        put_if_changed "$wrapper" "$script" && fresh+=("$name (Flatpak)")
+        chmod +x -- "$wrapper"
+        put_if_changed "$HOME/.var/app/$id/$folder/native-messaging-hosts/pywalfox.json" "$(pywalfox_manifest "$wrapper")" &&
+            fresh+=("$name (Flatpak)")
+        # Read first: grep -q quitting early would fail the pipe (pipefail).
+        permissions=$({ flatpak info --show-permissions "$id"; flatpak override --user --show "$id"; } 2>/dev/null || true)
+        if ! grep -qx 'org.freedesktop.Flatpak=talk' <<<"$permissions"; then
+            if flatpak override --user --talk-name=org.freedesktop.Flatpak "$id"; then
+                fresh+=("$name (Flatpak)")
+                info "Let $name's Flatpak start Pywalfox outside its sandbox (flatpak override --user --talk-name=org.freedesktop.Flatpak $id) - it can start other programs there too now."
+            else
+                warn "Couldn't let $name's Flatpak start Pywalfox outside its sandbox - it keeps its colors."
+            fi
+        fi
+    done < <(pywalfox_browsers)
+    ((${#fresh[@]})) || return 0
+    local names which=it
+    names=$(printf '%s\n' "${fresh[@]}" | awk '!seen[$0]++' | paste -sd, - | sed 's/,/, /g')
+    [[ $names == *,* ]] && which=each
+    info "Pywalfox is set up for $names: restart $which once, add the Pywalfox add-on if it isn't there ($PYWALFOX_ADDON), and press its \"Fetch Pywal colors\"."
+}
+
+# Pywalfox reads ~/.cache/wal/colors.json (pywal's), and `pywalfox update`
+# has the add-on in every open browser fetch it again. With the browser
+# closed, the add-on fetches it when it starts - once it's been fetched the
+# first time ("Fetch Pywal colors" in the add-on, or the first update with
+# the browser open). Not with Theme Firefox turned off (Settings > General >
+# Style > Palette): the browsers keep the colors they have.
+matugen_firefox() {
+    local file=$MATUGEN_OUT/pywalfox.json wal=${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json pywalfox
+    [[ -f $file ]] && pywalfox=$(pywalfox_bin) || return 0
+    [[ $(matugen_setting firefox true) == true ]] || return 0
+    pywalfox_register
     mkdir -p -- "${wal%/*}"
     if ! cmp -s -- "$file" "$wal"; then
         cp -- "$file" "$wal"
-        pywalfox update >/dev/null 2>&1 || true
+        "$pywalfox" update >/dev/null 2>&1 || true
         info "Firefox: Pywalfox has the new colors."
     fi
 }
