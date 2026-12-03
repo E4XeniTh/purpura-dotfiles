@@ -276,7 +276,8 @@ fades to it in half a second:
   has Hyprland start Qt apps with it (`QT_QPA_PLATFORMTHEME=purpura`) once
   it's built - for the Qt it was built for only, since it's built on Qt's
   private API: after a Qt update it's plain qt6ct, with a notification,
-  until `make theme-qt` (or `./purpura.sh --update`) rebuilds it. Breeze
+  until it's rebuilt - which the updater does right after the packages when
+  Qt's among them (or `make theme-qt`, or `./purpura.sh --update`). Breeze
   draws focus and hover lines (and the scrollbar of the view that has
   focus) in KDE's color scheme's colors, which it reads once and keeps, so
   the theme points it at a recolored copy of that scheme
@@ -489,7 +490,8 @@ sudo cp ../pam.d/quickshell-auth /etc/pam.d/quickshell-auth
 
 Re-run `make` after pulling changes to any of the helpers' sources (and
 `make wallpaper` after one to `recolor.frag` or `edges.frag`) - and `make theme-qt` after a
-Qt update (`./purpura.sh --update` does all of it).
+Qt update (`./purpura.sh --update` does all of it, and the updater does
+`make theme-qt` itself after a Qt update).
 
 ## Dependencies and affected apps
 

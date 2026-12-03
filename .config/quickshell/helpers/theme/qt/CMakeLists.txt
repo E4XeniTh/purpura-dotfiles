@@ -11,8 +11,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
-# Since Qt 6.9 a private module has to be asked for by name.
+# Since Qt 6.9 a private module has to be asked for by name - and Qt then
+# warns, at every configure (every ./purpura.sh --update), that what uses it
+# is tied to the very Qt it's built for. Known, and seen to: the qt-version
+# below, a rebuild after every Qt update (../../Makefile's theme-qt, which
+# the updater runs then), and purpura-live.lua and the theme itself leaving
+# it unused with another Qt.
 if(Qt6_VERSION VERSION_GREATER_EQUAL 6.9)
+    set(QT_NO_PRIVATE_MODULE_WARNING ON)
     find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 endif()
 
@@ -23,8 +29,9 @@ target_link_libraries(purpura-qt-theme PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::Wid
 
 # The Qt it was built for, beside platformthemes/ (plugins/qt-version):
 # purpura-live.lua only uses the theme while that's the Qt installed, since it's
-# built on Qt's private API. Copied after each link, so a failed rebuild
-# leaves the old stamp with the old plugin.
+# built on Qt's private API. Copied after each link, so it only ever names a
+# Qt the plugin was built for; theme-qt builds from scratch whenever the Qt
+# found here (build/qt-version) is another.
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qt-version "${Qt6_VERSION}\n")
 add_custom_command(TARGET purpura-qt-theme POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different

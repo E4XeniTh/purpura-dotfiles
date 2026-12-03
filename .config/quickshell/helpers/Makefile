@@ -35,11 +35,15 @@ theme/libpurpura-gtk3-module.so: theme/purpura-gtk3-module.c theme/purpura-recol
 # A Qt plugin, so CMake (it needs Qt's private headers, which Arch's qt6-base
 # has). Lands in theme/qt/plugins/platformthemes, the layout QT_PLUGIN_PATH
 # wants. Run every time: after a Qt update it has to be rebuilt, and CMake
-# only redoes what changed.
+# only redoes what changed. That goes by file times, though, and a Qt update
+# needn't leave Qt's files any newer than the last build (pacman keeps the
+# times they were packaged with) - so with another Qt than the one it was
+# built for (theme/qt/CMakeLists.txt's qt-version), it's built from scratch.
 theme-qt:
 	cmake -S theme/qt -B theme/qt/build -DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=$(CURDIR)/theme/qt/plugins/platformthemes >/dev/null
-	cmake --build theme/qt/build
+	cmake --build theme/qt/build \
+		$$(cmake -E compare_files theme/qt/build/qt-version theme/qt/plugins/qt-version || echo --clean-first)
 
 # The Purpura wallpaper's recolor (../wallpaper/recolor.frag) and the
 # avatar's Colorize edges (../wallpaper/edges.frag), as the .qsb Qt Quick

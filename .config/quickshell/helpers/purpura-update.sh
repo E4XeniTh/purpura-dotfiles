@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Purpura's own updates, for the updater (Updater.qml) once "Follow Purpura
-# versioning" is on in Settings > General > Updater.
+# versioning" is on in Settings > General > Updater - and the one thing a
+# system update needs of purpura: its Qt theme rebuilt after a Qt update.
 #
 # A version of purpura is a commit of the checkout it was installed from.
 # purpura.sh records which checkout and which commit it installed (in
@@ -13,6 +14,8 @@
 #        purpura-update.sh apply   pull the checkout and install what that
 #                                  brings (purpura.sh --update) - interactive,
 #                                  run in the updater's terminal
+#        purpura-update.sh qt      after the packages: rebuild purpura's Qt
+#                                  theme if Qt was among them
 set -uo pipefail
 
 state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/purpura
@@ -215,11 +218,39 @@ apply() {
     bash "$dir/purpura.sh" --update
 }
 
+# After the packages: purpura's Qt theme (helpers/theme/qt) rebuilt, if Qt
+# was among them. It's built on Qt's private API, so it's tied to the very Qt
+# it was built for - with another, Qt apps lose its colors (Hyprland's
+# purpura-live.lua and the theme itself leave it unused) until it's rebuilt.
+# Only where it's been built before and can be again, and the installed Qt is
+# known (Arch's qt6-base: its qconfig.pri, as purpura-live.lua reads it).
+qt_theme() {
+    local helpers=$HOME/.config/quickshell/helpers built installed
+    local stamp=$helpers/theme/qt/plugins/qt-version
+    [[ -r $stamp ]] && command -v cmake >/dev/null || return 0
+    built=$(<"$stamp")
+    installed=$(sed -n 's/^QT_VERSION *= *//p' /usr/lib/qt6/mkspecs/qconfig.pri 2>/dev/null)
+    [[ -n $installed && $installed != "$built" ]] || return 0
+    say "Qt theme"
+    info "Qt went from $built to $installed - rebuilding purpura's Qt theme for it."
+    if ! make -C "$helpers" theme-qt >/dev/null; then
+        warn "Building it failed - Qt apps don't follow the highlight color until it builds: make -C ${helpers/#$HOME/\~} theme-qt"
+        return 1
+    fi
+    info "Built - Qt apps started from now on follow the highlight color again."
+    # Hyprland leaves the theme off when it starts with another Qt: on again.
+    if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && -f $HOME/.config/hypr/purpura-live.lua ]] && command -v hyprctl >/dev/null; then
+        hyprctl eval "local live = loadfile(os.getenv('HOME') .. '/.config/hypr/purpura-live.lua'); if live then live(true) end" >/dev/null 2>&1 || true
+    fi
+    return 0
+}
+
 case ${1:-} in
     check) check ;;
     apply) apply ;;
+    qt) qt_theme ;;
     *)
-        printf 'usage: %s check|apply\n' "${0##*/}" >&2
+        printf 'usage: %s check|apply|qt\n' "${0##*/}" >&2
         exit 2
         ;;
 esac
