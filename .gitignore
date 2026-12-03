@@ -47,6 +47,9 @@
 # The wallpaper (Settings > General > Style > Wallpaper): what each monitor
 # shows, and its recolor shader, built by `make wallpaper` in helpers.
 .config/quickshell/wallpapers.json
+# The avatar (Settings > General > Style > Avatar): the image, and whether
+# it's recolored.
+.config/quickshell/avatarsettings.json
 .config/quickshell/wallpaper/recolor.frag.qsb
 
 # Python's bytecode caches, from running the install scripts.
