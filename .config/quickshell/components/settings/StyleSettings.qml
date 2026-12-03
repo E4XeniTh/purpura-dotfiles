@@ -14,7 +14,8 @@ import "controls"
 // (Theme.preview()), and the color's saved - the rest of the desktop fading
 // to it - once it's let go (Theme.set()). Lightness and saturation stop
 // short of black, white and grey, where the shell's text and highlights
-// would stop reading.
+// would stop reading. Or click the hex under Accent and type one in: one
+// past where the sliders go is moved to the nearest color they reach.
 //
 // Wallpaper is WallpaperSettings.qml.
 ColumnLayout {
@@ -64,13 +65,49 @@ ColumnLayout {
 
     function moved() {
         root.dragging = true
+        root.hexNote = ""
         Theme.preview(Theme.hexOf(root.shown))
+    }
+
+    // A color picked here: by the sliders, or typed in.
+    function pick(hex) {
+        Theme.set(hex)
     }
 
     function released() {
         if (!root.dragging) return
-        Theme.set(Theme.hexOf(root.shown))
+        root.pick(Theme.hexOf(root.shown))
         root.dragging = false
+    }
+
+    // ---------------- a hex typed in ----------------
+    // What became of the last one typed in, when it didn't go in as it was.
+    property string hexNote: ""
+
+    onShownChanged: {
+        if (!hexInput.activeFocus) hexInput.text = Theme.hexOf(root.shown)
+    }
+
+    // #rrggbb or #rgb, with or without the #. One the sliders can't reach -
+    // too dark, too light or too grey to read - goes in as the nearest
+    // color they can.
+    function typeHex(text) {
+        let digits = String(text).trim().replace(/^#/, "").toLowerCase()
+        if (/^[0-9a-f]{3}$/.test(digits)) digits = digits.split("").map(c => c + c).join("")
+        if (!/^[0-9a-f]{6}$/.test(digits)) {
+            root.hexNote = "That isn't a hex color."
+            return
+        }
+        const typed = Qt.rgba(parseInt(digits.slice(0, 2), 16) / 255, parseInt(digits.slice(2, 4), 16) / 255,
+                              parseInt(digits.slice(4, 6), 16) / 255, 1)
+        const p = Theme.pickerOf(typed)
+        const s = root.clamp(p.s, Theme.minSaturation, 1)
+        const l = root.clamp(p.l, Theme.minLightness, Theme.maxLightness)
+        const fits = s === p.s && l === p.l
+        const hex = fits ? "#" + digits : Theme.hexOf(Theme.pickerColor(p.s > 0.02 ? p.h : root.pickH, s, l))
+        root.hexNote = fits ? "" : "Adjusted to stay readable."
+        hexInput.focus = false
+        root.pick(hex)
     }
 
     // ---------------- Accent Color ----------------
@@ -111,15 +148,62 @@ ColumnLayout {
                 font.bold: true
             }
 
-            // The hex, to note down or copy - selectable, not typed into.
-            TextEdit {
-                text: Theme.hexOf(root.shown)
-                readOnly: true
-                selectByMouse: true
-                color: Theme.fgcolorhint
-                selectionColor: Theme.fgcolorhover
-                font.family: Config.fontfamily
-                font.pixelSize: Config.scaled(12, root.uiScale)
+            // The hex: click it to type one in. Enter takes it; Escape, or
+            // clicking away, puts back the one picked.
+            RowLayout {
+                spacing: Config.scaled(8, root.uiScale)
+
+                TextInput {
+                    id: hexInput
+
+                    Layout.preferredWidth: Config.scaled(64, root.uiScale)
+                    text: Theme.hexOf(root.shown)
+                    color: hexInput.activeFocus || hexHover.hovered ? Theme.fgcolor : Theme.fgcolorhint
+                    selectionColor: Theme.fgcolor
+                    selectedTextColor: "#000000"
+                    font.family: Config.fontfamily
+                    font.pixelSize: Config.scaled(12, root.uiScale)
+                    selectByMouse: true
+                    maximumLength: 16
+
+                    onActiveFocusChanged: {
+                        if (hexInput.activeFocus) {
+                            root.hexNote = ""
+                            // After the click that focused it has put the
+                            // cursor down.
+                            Qt.callLater(() => hexInput.selectAll())
+                        } else {
+                            hexInput.text = Theme.hexOf(root.shown)
+                        }
+                    }
+                    onTextEdited: root.hexNote = ""
+                    onAccepted: root.typeHex(hexInput.text)
+                    Keys.onEscapePressed: hexInput.focus = false
+
+                    HoverHandler {
+                        id: hexHover
+                    }
+
+                    // Underlined while it's typed in.
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            top: parent.bottom
+                        }
+                        height: Config.scaled(1, root.uiScale)
+                        visible: hexInput.activeFocus
+                        color: Theme.fgcolorlight
+                    }
+                }
+
+                Text {
+                    visible: root.hexNote !== ""
+                    text: root.hexNote
+                    color: Theme.fgcolor
+                    font.family: Config.fontfamily
+                    font.pixelSize: Config.scaled(12, root.uiScale)
+                }
             }
         }
 
