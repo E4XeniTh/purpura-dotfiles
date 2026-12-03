@@ -43,6 +43,7 @@
 .config/quickshell/helpers/theme/qt/build/
 .config/quickshell/helpers/theme/qt/plugins/
 .config/quickshell/themesettings.json
+.config/quickshell/accentpresets.json
 
 # The wallpaper (Settings > General > Style > Wallpaper): what each monitor
 # shows, and its recolor shader, built by `make wallpaper` in helpers.

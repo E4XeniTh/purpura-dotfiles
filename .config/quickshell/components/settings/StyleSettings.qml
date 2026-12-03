@@ -15,7 +15,8 @@ import "controls"
 // to it - once it's let go (Theme.set()). Lightness and saturation stop
 // short of black, white and grey, where the shell's text and highlights
 // would stop reading. Or click the hex under Accent and type one in: one
-// past where the sliders go is moved to the nearest color they reach.
+// past where the sliders go is moved to the nearest color they reach. Up to
+// three colors can be kept beside it, to come back to (AccentPresets.qml).
 //
 // From Wallpaper offers the colors matugen finds in the main monitor's
 // wallpaper, and Follow wallpaper color takes the best of them each time it
@@ -222,6 +223,12 @@ ColumnLayout {
                     font.pixelSize: Config.scaled(12, root.uiScale)
                 }
             }
+        }
+
+        AccentPresets {
+            uiScale: root.uiScale
+            current: Theme.hexOf(Theme.picked)
+            onChosen: (hex) => root.pick(hex)
         }
 
         Item { Layout.fillWidth: true }

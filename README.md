@@ -26,7 +26,7 @@ out to be copied straight into place.
 | **Auto-lock, dim and suspend** | Settings > General > Power: locks after a set time without input, then optionally dims the monitors (all together, or each after its own inactivity, naming the ones still active if you like) and suspends, counting down on the main monitor first. The dim covers everything, the settings screen and the lock screen included - but never a monitor showing something fullscreen (a video, a game) while the screen's unlocked, whether or not the app asks to keep the screen on |
 | **Manual dim** | META + BackSpace dims every monitor but the one the mouse is on, each time it's pressed. A dimmed one wakes when the mouse moves onto it. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Night light** | Settings > General > Night Light: a warm tint over every screen, through hyprsunset, with a strength and a daily schedule that fades it in and out. Disable During Fullscreen (on unless turned off): while an app is fullscreen on any screen, the tint fades out as if switched off, and comes back once nothing is - the setting and the schedule stay as they are |
-| **Highlight color** | Settings > General > Style > Accent Color: slide along the hue spectrum, then set how colorful and how light (never so grey, dark or pale that it stops reading on black), or click the hex under Accent and type one in. The shell, Hyprland's borders and the Purpura wallpaper follow as you drag, and open GTK and Qt apps fade to it once you let go (see [The highlight color](#the-highlight-color)). Right after, the configs apps only read when they start (kitty, rofi...) are recolored too, without closing anything |
+| **Highlight color** | Settings > General > Style > Accent Color: slide along the hue spectrum, then set how colorful and how light (never so grey, dark or pale that it stops reading on black), or click the hex under Accent and type one in, and keep up to three as presets beside it. The shell, Hyprland's borders and the Purpura wallpaper follow as you drag, and open GTK and Qt apps fade to it once you let go (see [The highlight color](#the-highlight-color)). Right after, the configs apps only read when they start (kitty, rofi...) are recolored too, without closing anything |
 | **Wallpaper** | Settings > General > Style > Wallpaper, for each monitor: **Purpura**, the default - the wallpaper purpura comes with, in the highlight color and changing with it - or one of your own: **Static** (one image) or **Dynamic** (a folder's images taking turns, every so many seconds, minutes or hours, shuffled or not). Drawn by purpura's own wallpaper, in place of hyprpaper (see [The wallpaper](#the-wallpaper)) |
 | **Avatar** | Settings > General > Style > Avatar: the image the lock screen, the dashboard and rofi show, `~/.face` unless you type another path, optionally following the highlight color (see [The avatar](#the-avatar)) |
 | **Mouse & input languages** | Settings > General > Input: mouse sensitivity and acceleration, and the keyboard languages you type in. With more than one, META + - switches to the next and shows which is on. Kept after Hyprland config reloads. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
@@ -242,9 +242,11 @@ lightness looks as light in one hue as in the next, and they stop where the
 color stops reading on the shell's black: never grey, near-black or
 near-white. Or click the hex under Accent and type one in (`#rrggbb` or
 `#rgb`, Enter to take it): one past where the sliders go is adjusted to the
-nearest color they reach. The shell, Hyprland's borders and the Purpura
-wallpaper follow the sliders as they're dragged; once one's let go, or a
-hex is typed in, the color is saved
+nearest color they reach. The **+** in a dashed box right of it keeps the
+color picked as a preset, up to three (`accentpresets.json`): click one to
+go back to it, right click it to let it go. The shell, Hyprland's borders
+and the Purpura wallpaper follow the sliders as they're dragged; once one's
+let go, or a hex is typed in or a preset clicked, the color is saved
 (`~/.config/quickshell/themesettings.json`) and the rest of the desktop
 fades to it in half a second:
 
