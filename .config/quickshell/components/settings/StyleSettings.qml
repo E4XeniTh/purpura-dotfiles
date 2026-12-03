@@ -17,6 +17,12 @@ import "controls"
 // would stop reading. Or click the hex under Accent and type one in: one
 // past where the sliders go is moved to the nearest color they reach.
 //
+// From Wallpaper offers the colors matugen finds in the main monitor's
+// wallpaper, and Follow the wallpaper takes the best of them each time it
+// changes (common/Matugen.qml). Palette is the rest of the palette matugen
+// works out from the accent - for the terminal, fish, mpv, Firefox and btop -
+// in the style picked there, and a look at it.
+//
 // Wallpaper is WallpaperSettings.qml.
 ColumnLayout {
     id: root
@@ -69,8 +75,10 @@ ColumnLayout {
         Theme.preview(Theme.hexOf(root.shown))
     }
 
-    // A color picked here: by the sliders, or typed in.
+    // A color picked here: by the sliders, typed in, or a wallpaper's swatch.
+    // A color of your own: the wallpaper's no longer followed.
     function pick(hex) {
+        Matugen.setFollowWallpaper(false)
         Theme.set(hex)
     }
 
@@ -108,6 +116,13 @@ ColumnLayout {
         root.hexNote = fits ? "" : "Adjusted to stay readable."
         hexInput.focus = false
         root.pick(hex)
+    }
+
+    // Matugen works out the wallpaper's colors while this is open.
+    Binding {
+        target: Matugen
+        property: "styleShown"
+        value: root.active
     }
 
     // ---------------- Accent Color ----------------
@@ -326,6 +341,175 @@ ColumnLayout {
         }
 
         Item { Layout.fillWidth: true }
+    }
+
+    // ---------------- From Wallpaper ----------------
+    // The colors matugen finds in the main monitor's wallpaper, best first -
+    // not with Purpura's own wallpaper on it, which is drawn in the accent.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: Config.scaled(6, root.uiScale)
+        visible: Matugen.available && Matugen.wallpaper !== ""
+        spacing: Config.scaled(8, root.uiScale)
+
+        Text {
+            Layout.preferredWidth: root.labelWidth
+            text: "Wallpaper:"
+            color: Theme.fgcolor
+            font.family: Config.fontfamily
+            font.pixelSize: Config.scaled(13, root.uiScale)
+            font.bold: true
+        }
+
+        Repeater {
+            model: Matugen.wallpaperColors
+
+            Rectangle {
+                id: swatch
+
+                required property string modelData
+                readonly property bool picked: modelData === Theme.hexOf(Theme.picked)
+
+                Layout.preferredWidth: Config.scaled(32, root.uiScale)
+                Layout.preferredHeight: Config.scaled(32, root.uiScale)
+                color: Config.fillcolor
+                border.width: Config.scaled(2, root.uiScale)
+                border.color: swatch.picked ? Theme.fgcolorlight
+                    : swatchMouse.containsMouse ? Theme.fgcolor : Theme.fgcolordark
+
+                Rectangle {
+                    anchors {
+                        fill: parent
+                        margins: Config.scaled(5, root.uiScale)
+                    }
+                    color: swatch.modelData
+                }
+
+                MouseArea {
+                    id: swatchMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.pick(swatch.modelData)
+                }
+            }
+        }
+
+        Text {
+            visible: Matugen.wallpaperColors.length === 0
+            text: Matugen.finding ? "Looking..." : "No colors found"
+            color: Theme.fgcolorhint
+            font.family: Config.fontfamily
+            font.pixelSize: Config.scaled(12, root.uiScale)
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+
+    CheckRow {
+        visible: Matugen.available
+        uiScale: root.uiScale
+        text: "Follow the wallpaper"
+        checked: Matugen.followWallpaper
+        onToggled: Matugen.setFollowWallpaper(!Matugen.followWallpaper)
+    }
+
+    SettingHint {
+        visible: Matugen.available
+        uiScale: root.uiScale
+        text: "The accent becomes the main monitor's wallpaper's best color each time the wallpaper changes - a Static or Dynamic one, as Purpura's own is drawn in the accent. Moving a slider or picking a swatch turns it off."
+    }
+
+    // ---------------- Palette ----------------
+    // The rest of the palette, matugen's (.config/purpura/matugen): its
+    // style, and what it came out as.
+    SectionHeader {
+        uiScale: root.uiScale
+        text: "Palette"
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        visible: Matugen.available
+        spacing: Config.scaled(8, root.uiScale)
+
+        Text {
+            Layout.preferredWidth: root.labelWidth
+            text: "Style:"
+            color: Theme.fgcolor
+            font.family: Config.fontfamily
+            font.pixelSize: Config.scaled(13, root.uiScale)
+            font.bold: true
+        }
+
+        DropdownBox {
+            Layout.preferredWidth: Config.scaled(160, root.uiScale)
+            uiScale: root.uiScale
+            options: Matugen.types.map(t => t.label)
+            currentIndex: Matugen.typeIndex
+            onActivated: (index) => Matugen.setType(Matugen.types[index].value)
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+
+    // What it came out as: the accent's own roles, then the terminal's six.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
+        visible: Matugen.available && Object.keys(Matugen.roles).length > 0
+        spacing: Config.scaled(4, root.uiScale)
+
+        Repeater {
+            model: ["primary", "primary_container", "secondary", "secondary_container", "tertiary",
+                "tertiary_container", "surface_container_high", "outline"]
+                .map(role => Matugen.roles[role])
+                .concat(["red", "green", "yellow", "blue", "magenta", "cyan"].map(name => Matugen.terminal[name]))
+                .filter(hex => !!hex)
+
+            Rectangle {
+                required property string modelData
+                required property int index
+
+                // A gap between the accent's roles and the terminal's.
+                Layout.leftMargin: index === 8 ? Config.scaled(8, root.uiScale) : 0
+                Layout.preferredWidth: Config.scaled(20, root.uiScale)
+                Layout.preferredHeight: Config.scaled(20, root.uiScale)
+                color: modelData
+                border.width: Config.scaled(1, root.uiScale)
+                border.color: Theme.fgcolordark
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+
+    SettingHint {
+        visible: Matugen.available
+        uiScale: root.uiScale
+        indented: false
+        text: "matugen works out a whole palette from the accent for the terminal's 16 colors, fish and its prompt, mpv, Firefox (with Pywalfox) and btop. Fidelity and Content stay closest to the accent, Tonal Spot is Material You's calmer look, Vibrant, Expressive, Rainbow and Fruit Salad wander further in hue, Neutral and Monochrome go grey. The shell, GTK, Qt and rofi keep Purpura's own black and accent."
+    }
+
+    CheckRow {
+        visible: Matugen.available && Matugen.hasUserConfig
+        uiScale: root.uiScale
+        text: "Run my own matugen config too"
+        checked: Matugen.userConfig
+        onToggled: Matugen.setUserConfig(!Matugen.userConfig)
+    }
+
+    SettingHint {
+        visible: Matugen.available && Matugen.hasUserConfig
+        uiScale: root.uiScale
+        text: "~/.config/matugen/config.toml gets the accent and the style too, right after Purpura's - so whatever you've a matugen template for follows along."
+    }
+
+    SettingHint {
+        visible: !Matugen.available
+        uiScale: root.uiScale
+        indented: false
+        text: "matugen isn't installed, so the terminal, fish, mpv, Firefox and btop keep their colors. ./purpura.sh --update adds it."
     }
 
     // ---------------- Wallpaper ----------------
