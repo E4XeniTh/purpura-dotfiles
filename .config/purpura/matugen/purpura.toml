@@ -1,0 +1,44 @@
+# purpura's matugen config for the Purpura palette style (Settings > General >
+# Style > Palette), the default: purpura's own look - the accent, and lighter
+# and darker shades of it, on AMOLED black - rather than a Material palette.
+# The same apps and files as config.toml, which the other styles use; purpura.sh
+# picks this one for the Purpura style:
+#
+#   matugen color hex "#9600fa" -c ~/.config/purpura/matugen/purpura.toml \
+#       -m dark -t scheme-fidelity
+#
+# Its templates only take the accent itself (colors.source_color, exactly the
+# color picked) and set its lightness (set_lightness, HSL 0-100), so -t makes
+# no difference here.
+
+[config]
+
+# kitty: nothing - it keeps kitty.conf's own theme and its usual 16 colors.
+[templates.kitty]
+input_path = "./templates/purpura/kitty-colors.conf"
+output_path = "~/.config/kitty/purpura-colors.conf"
+
+# mpv's player controls (uosc).
+[templates.mpv]
+input_path = "./templates/purpura/mpv-colors.conf"
+output_path = "~/.config/mpv/purpura-colors.conf"
+
+# fish's syntax colors and the tide prompt.
+[templates.fish]
+input_path = "./templates/purpura/fish-colors.fish"
+output_path = "~/.local/state/purpura/matugen/fish-colors.fish"
+
+# Firefox, through Pywalfox.
+[templates.pywalfox]
+input_path = "./templates/purpura/pywalfox.json"
+output_path = "~/.local/state/purpura/matugen/pywalfox.json"
+
+# btop.
+[templates.btop]
+input_path = "./templates/purpura/btop.theme"
+output_path = "~/.local/state/purpura/matugen/btop.theme"
+
+# The palette, for the Style page's preview and your own scripts.
+[templates.palette]
+input_path = "./templates/purpura/palette.json"
+output_path = "~/.local/state/purpura/matugen/palette.json"
