@@ -11,4 +11,5 @@ Recolored {
     recolorMode: Avatar.mode
     accent: Theme.hexOf(Theme.primary)
     shader: Avatar.shader
+    edgesShader: Avatar.edgesShader
 }

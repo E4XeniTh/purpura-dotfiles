@@ -51,6 +51,7 @@
 # it's recolored.
 .config/quickshell/avatarsettings.json
 .config/quickshell/wallpaper/recolor.frag.qsb
+.config/quickshell/wallpaper/edges.frag.qsb
 
 # Python's bytecode caches, from running the install scripts.
 __pycache__/

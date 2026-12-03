@@ -26,6 +26,7 @@ Singleton {
         { value: "off", label: "Off" },
         { value: "colorize", label: "Colorize" },
         { value: "colorize-inverted", label: "Colorize inverted" },
+        { value: "colorize-edges", label: "Colorize edges" },
         { value: "shift-hue", label: "Shift hue" }
     ]
     property string mode: "off"
@@ -39,6 +40,8 @@ Singleton {
     // recolor.frag built (make wallpaper), for Recolored - HueSaturation
     // stands in until it is.
     readonly property string shader: shaderFile.loaded ? Logic.fileUrl(shaderFile.path) : ""
+    // edges.frag, for Colorize edges - only colorized until it's built.
+    readonly property string edgesShader: edgesFile.loaded ? Logic.fileUrl(edgesFile.path) : ""
 
     function setPath(path) {
         const next = path === root.defaultPath ? "" : path
@@ -84,6 +87,13 @@ Singleton {
         id: shaderFile
 
         path: Quickshell.shellPath("wallpaper/recolor.frag.qsb")
+        printErrors: false
+    }
+
+    FileView {
+        id: edgesFile
+
+        path: Quickshell.shellPath("wallpaper/edges.frag.qsb")
         printErrors: false
     }
 

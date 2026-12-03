@@ -433,6 +433,9 @@ the highlight color:
   its own lightness, so a picture in any colors comes out in shades of it.
 - **Colorize inverted** swaps light and dark first, so a drawing's white
   background turns black (and its black lines white).
+- **Colorize edges** keeps only its edges, on black, colorized the same
+  way: a drawing's lines, or a photo's outlines, glow in the color. It
+  needs `make wallpaper` (below); until then it's only colorized.
 - **Shift hue** moves the hue the way the Purpura wallpaper's is, which
   suits an avatar in purpura's own purple.
 
@@ -465,8 +468,9 @@ they're machine-specific. `purpura.sh` does this for you; by hand:
   Qt theme (`cmake`, and Qt's private headers, which Arch's `qt6-base`
   has). `make theme` builds all three; see
   [The highlight color](#the-highlight-color) for what plugs them in.
-- **`wallpaper`**: the Purpura wallpaper's recolor shader,
-  `quickshell/wallpaper/recolor.frag.qsb`, compiled by `qsb`
+- **`wallpaper`**: the Purpura wallpaper's recolor shader and the
+  avatar's Colorize edges, `quickshell/wallpaper/recolor.frag.qsb` and
+  `edges.frag.qsb`, compiled by `qsb`
   (`qt6-shadertools`) - `make wallpaper`, apart from plain `make`. See
   [The wallpaper](#the-wallpaper).
 
@@ -478,7 +482,7 @@ sudo cp ../pam.d/quickshell-auth /etc/pam.d/quickshell-auth
 ```
 
 Re-run `make` after pulling changes to any of the helpers' sources (and
-`make wallpaper` after one to `recolor.frag`) - and `make theme-qt` after a
+`make wallpaper` after one to `recolor.frag` or `edges.frag`) - and `make theme-qt` after a
 Qt update (`./purpura.sh --update` does all of it).
 
 ## Dependencies and affected apps

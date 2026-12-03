@@ -14,6 +14,8 @@ import "WallpaperLogic.js" as Logic
 //   in any colors.
 // - "colorize-inverted": the same with light and dark swapped first, so a
 //   drawing's white background turns black.
+// - "colorize-edges": only its edges, colorized on black (edges.frag, built
+//   into `edgesShader`) - just colorized until that's built.
 // The avatar (components/common/AvatarImage.qml) can be any of them.
 Image {
     id: root
@@ -25,14 +27,19 @@ Image {
     property string recolorMode: "shift-hue"
     // recolor.frag.qsb's file:// URL, or "" while it isn't built.
     property string shader: ""
+    // edges.frag.qsb's, the same.
+    property string edgesShader: ""
 
     // A .qsb that's there but won't load (built by another Qt's qsb, say).
     property bool shaderFailed: false
+    property bool edgesShaderFailed: false
     readonly property var recolor: Logic.recolorOf(root.accent)
     readonly property var colorizing: Logic.colorizeOf(root.accent)
 
     layer.enabled: root.recolored
-    layer.effect: root.recolorMode === "colorize" ? colorizeEffect
+    layer.effect: root.recolorMode === "colorize-edges" && root.edgesShader !== "" && !root.edgesShaderFailed
+            ? edgesEffect
+        : root.recolorMode === "colorize" || root.recolorMode === "colorize-edges" ? colorizeEffect
         : root.recolorMode === "colorize-inverted" ? colorizeInvertedEffect
         : root.shader !== "" && !root.shaderFailed ? recolorEffect : standIn
 
@@ -106,6 +113,28 @@ Image {
                 hue: root.colorizing.hue
                 saturation: root.colorizing.saturation
                 lightness: 0
+            }
+        }
+    }
+
+    Component {
+        id: edgesEffect
+
+        ShaderEffect {
+            id: edges
+
+            // The layer's texture.
+            property var source
+            property real tintHue: root.colorizing.hue
+            property real tintSaturation: root.colorizing.saturation
+            property point texel: Qt.point(1 / Math.max(1, edges.width), 1 / Math.max(1, edges.height))
+
+            fragmentShader: root.edgesShader
+            onStatusChanged: {
+                if (edges.status !== ShaderEffect.Error) return
+                console.warn("avatar: " + root.edgesShader + " didn't load (" + edges.log.trim()
+                    + ") - it's only colorized until it's built again: make -C ~/.config/quickshell/helpers wallpaper")
+                root.edgesShaderFailed = true
             }
         }
     }

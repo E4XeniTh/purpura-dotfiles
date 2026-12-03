@@ -945,9 +945,9 @@ build_helpers() {
         sudo install -Dm644 -- "$pam" /etc/pam.d/quickshell-auth
     fi
     if make -C "$dir" wallpaper >/dev/null; then
-        info "Built the Purpura wallpaper's recolor (the default wallpaper, in the color picked)."
+        info "Built the Purpura wallpaper's recolor and the avatar's Colorize edges."
     else
-        warn "Building the Purpura wallpaper's recolor failed (it needs qsb, from qt6-shadertools) - until it builds, the Purpura wallpaper takes the color's hue but not its lightness: make -C ${dir/#$HOME/\~} wallpaper"
+        warn "Building the Purpura wallpaper's recolor failed (it needs qsb, from qt6-shadertools) - until it builds, the Purpura wallpaper takes the color's hue but not its lightness, and the avatar's Colorize edges is only colorized: make -C ${dir/#$HOME/\~} wallpaper"
     fi
     build_live_theme
 }
@@ -1344,13 +1344,14 @@ avatar_setting() {
 }
 
 # How the avatar follows the color - Settings > General > Style > Avatar's
-# "Follow accent": off, colorize, colorize-inverted or shift-hue. Saved
+# "Follow accent": off, colorize, colorize-inverted, colorize-edges or
+# shift-hue. Saved
 # before there were these, it's recolor, which was shift-hue.
 avatar_mode() {
     local mode
     mode=$(avatar_setting mode "")
     case $mode in
-        off | colorize | colorize-inverted | shift-hue) ;;
+        off | colorize | colorize-inverted | colorize-edges | shift-hue) ;;
         *) if [[ $(avatar_setting recolor false) == true ]]; then mode=shift-hue; else mode=off; fi ;;
     esac
     printf '%s' "$mode"
@@ -1363,7 +1364,10 @@ avatar_mode() {
 # way MODE has it, as the shell's own avatars are (wallpaper/Recolored.qml),
 # live:
 # - colorize: every pixel given the color's HSL hue and saturation, keeping
-#   its own lightness; colorize-inverted: light and dark swapped first.
+#   its own lightness; colorize-inverted: light and dark swapped first;
+#   colorize-edges: only its edges, on black - each pixel's lightness how
+#   sharply the picture's lightness changes there (a Sobel filter, |x| +
+#   |y|, as wallpaper/edges.frag has it).
 # - shift-hue: the hue and colorfulness moved from BASE_COLOR to COLOR, the
 #   way the fastfetch logo's are.
 avatar_for_rofi() {
@@ -1379,6 +1383,21 @@ avatar_for_rofi() {
             fi
             color+=(-colorspace HSL -channel R -evaluate set "$hue%" -channel G -evaluate set "$saturation%"
                 +channel -colorspace sRGB)
+            ;;
+        colorize-edges)
+            hsl=$("${RECOLOR[@]}" --to "$COLOR" --colorize 2>/dev/null) || return
+            read -r hue saturation <<<"$hsl"
+            # Lightness over black; each Sobel direction's half clamped, so
+            # the four add up to |x| + |y| with or without HDRI.
+            color=(-background black -alpha remove -alpha off -colorspace HSL -channel B -separate +channel
+                -write mpr:light +delete
+                '(' mpr:light -morphology Convolve Sobel:0 -clamp ')'
+                '(' mpr:light -morphology Convolve Sobel:90 -clamp ')'
+                '(' mpr:light -morphology Convolve Sobel:180 -clamp ')'
+                '(' mpr:light -morphology Convolve Sobel:270 -clamp ')'
+                -evaluate-sequence Add -clamp -write mpr:edges +delete
+                '(' mpr:edges -evaluate set "$hue%" ')' '(' mpr:edges -evaluate set "$saturation%" ')' mpr:edges
+                -set colorspace HSL -combine -colorspace sRGB)
             ;;
         shift-hue)
             if [[ $COLOR != "$BASE_COLOR" ]]; then
