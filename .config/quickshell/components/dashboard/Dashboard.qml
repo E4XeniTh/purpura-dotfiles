@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import "../../Config.js" as Config
+import "../../wallpaper"
 import "../common"
 import "../power"
 import "SolaarParse.js" as SolaarParse
@@ -958,7 +959,11 @@ Scope {
                                     width: parent.width
                                     height: parent.height
 
-                                    Image {
+                                    // The avatar (Settings > General >
+                                    // Style > Avatar: ~/.face unless
+                                    // another's picked), in the accent color
+                                    // when that's on.
+                                    Recolored {
                                         anchors.fill: parent
                                         anchors.margins: Config.scaled(2, dashWindow.uiScale)
 
@@ -968,10 +973,13 @@ Scope {
                                         // thousands of pixels across - once
                                         // it has that size.
                                         sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
-                                        source: width > 0 && height > 0 ? "file://" + Quickshell.env("HOME") + "/.face" : ""
+                                        source: width > 0 && height > 0 ? Avatar.imageUrl : ""
                                         asynchronous: true
                                         fillMode: Image.PreserveAspectCrop
                                         clip: true
+                                        recolored: Avatar.recolor
+                                        accent: Theme.hexOf(Theme.primary)
+                                        shader: Avatar.shader
                                     }
                                 }
                             }

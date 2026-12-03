@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../../Config.js" as Config
+import "../../wallpaper"
 import "../common"
 import "../power"
 
@@ -406,22 +407,34 @@ Scope {
 
                         spacing: Config.scaled(20, prompt.uiScale)
 
-                        Image {
+                        // The avatar (Settings > General > Style > Avatar:
+                        // ~/.face unless another's picked), in the accent
+                        // color when that's on. The border's beside the
+                        // image, not in it, so recoloring leaves it be.
+                        Item {
                             id: avatar
-
-                            source: "file://" + Quickshell.env("HOME") + "/.face"
 
                             width: Config.scaled(192, prompt.uiScale)
                             height: Config.scaled(192, prompt.uiScale)
-                            // Decoded at twice that size (for a HiDPI
-                            // screen), not the picture's own.
-                            sourceSize: Qt.size(avatar.width * 2, avatar.height * 2)
 
                             anchors.horizontalCenter: parent.horizontalCenter
 
-                            fillMode: Image.PreserveAspectCrop
+                            Recolored {
+                                anchors.fill: parent
 
-                            clip: true
+                                source: Avatar.imageUrl
+                                // Decoded at twice that size (for a HiDPI
+                                // screen), not the picture's own.
+                                sourceSize: Qt.size(avatar.width * 2, avatar.height * 2)
+
+                                fillMode: Image.PreserveAspectCrop
+
+                                clip: true
+
+                                recolored: Avatar.recolor
+                                accent: Theme.hexOf(Theme.primary)
+                                shader: Avatar.shader
+                            }
 
                             Rectangle {
                                 anchors.fill: parent

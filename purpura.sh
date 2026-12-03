@@ -29,6 +29,12 @@ MATUGEN_CONFIG=$HOME/.config/purpura/matugen/config.toml
 MATUGEN_OUT=$HOME/.local/state/purpura/matugen
 # The palette style and the rest of Settings > General > Style's matugen settings.
 MATUGEN_SETTINGS=$HOME/.config/quickshell/matugensettings.json
+# The avatar picked in Settings > General > Style > Avatar, and whether it's
+# drawn in the color (see refresh_avatar).
+AVATAR_SETTINGS=$HOME/.config/quickshell/avatarsettings.json
+# The avatar rofi shows: rofi/purpura.rasi's `face`, which can't follow
+# XDG_STATE_HOME - so always here.
+AVATAR=$HOME/.local/state/purpura/avatar
 
 ASSUME_YES=0
 INSTALL=0
@@ -36,6 +42,7 @@ INSTALL_PACKAGES=1
 CORE_ONLY=0
 TOGGLE_LINKS=0
 LIVE_RECOLOR=0
+AVATAR_ONLY=0
 COLOR=""
 NOCONFIRM=()
 STAGE=""
@@ -189,6 +196,9 @@ nothing: open apps fade to it along with the shell.
                      personal files alone, then has matugen work out the
                      rest of the palette (the terminal's 16 colors, fish,
                      mpv, Firefox, btop). Takes no other options
+      --avatar       what the shell runs when the avatar's changed in
+                     Settings > General > Style: has rofi show it, in the
+                     color too if it's to be. Takes no other options
   -h, --help         show this help
 EOF
 }
@@ -218,6 +228,7 @@ parse_args() {
                 COLOR=$2
                 shift
                 ;;
+            --avatar) AVATAR_ONLY=1 ;;
             -h | --help)
                 usage
                 exit 0
@@ -235,7 +246,10 @@ parse_args() {
     if ((LIVE_RECOLOR && argc > 2)); then
         die "--recolor-live takes a color and no other options."
     fi
-    if ((!INSTALL && !TOGGLE_LINKS && !LIVE_RECOLOR)); then
+    if ((AVATAR_ONLY && argc > 1)); then
+        die "--avatar takes no other options."
+    fi
+    if ((!INSTALL && !TOGGLE_LINKS && !LIVE_RECOLOR && !AVATAR_ONLY)); then
         if ((argc == 0)); then
             usage
             exit 0
@@ -734,6 +748,7 @@ install_dotfiles() {
     hand_hypr_borders
     poke_kde_colors
     apply_matugen
+    refresh_avatar
     DOTFILES_INSTALLED=1
 }
 
@@ -1311,7 +1326,40 @@ recolor_live() {
         recolor_stage_images
         sync_stage
     fi
+    refresh_avatar
     info "Done."
+}
+
+# ---------------- the avatar ----------------
+# avatarsettings.json's KEY (written by the Style page), or DEFAULT.
+avatar_setting() {
+    local value=""
+    if [[ -r $AVATAR_SETTINGS ]] && command -v jq >/dev/null; then
+        value=$(jq -r --arg key "$1" 'if type == "object" and has($key) then .[$key] | tostring else empty end' \
+            "$AVATAR_SETTINGS" 2>/dev/null) || value=""
+    fi
+    printf '%s' "${value:-$2}"
+}
+
+# The avatar rofi shows ($AVATAR): the image picked in Settings > General >
+# Style > Avatar, ~/.face by default - linked to as it is, or with "Recolor
+# with the accent" on, a copy in COLOR made the way the fastfetch logo is
+# (ImageMagick: hue and colorfulness move, lightness doesn't - the shell's
+# own avatars recolor exactly, live). Never fails the run.
+refresh_avatar() {
+    local src args
+    src=$(avatar_setting path "")
+    [[ $src == /* ]] || src=$HOME/.face
+    mkdir -p -- "${AVATAR%/*}"
+    if [[ $(avatar_setting recolor false) == true && $COLOR != "$BASE_COLOR" && -r $src ]] &&
+        command -v magick >/dev/null &&
+        args=$("${RECOLOR[@]}" --from "$BASE_COLOR" --to "$COLOR" --modulate) &&
+        magick "$src[0]" -modulate "$args" "PNG:$AVATAR.new" 2>/dev/null; then
+        mv -f -- "$AVATAR.new" "$AVATAR"
+    else
+        rm -f -- "$AVATAR.new"
+        ln -sfn -- "$src" "$AVATAR" || warn "Couldn't point rofi's avatar at ${src/#$HOME/\~}."
+    fi
 }
 
 # ---------------- matugen ----------------
@@ -1804,6 +1852,13 @@ main() {
     fi
     if ((LIVE_RECOLOR)); then
         recolor_live
+        return
+    fi
+    if ((AVATAR_ONLY)); then
+        # In the color the configs are in - a recolor going on finishes first.
+        lock_recolor 600
+        COLOR=$(previous_color)
+        refresh_avatar
         return
     fi
     choose_color

@@ -521,4 +521,10 @@ ColumnLayout {
         uiScale: root.uiScale
         active: root.active
     }
+
+    // ---------------- Avatar ----------------
+    AvatarSettings {
+        Layout.fillWidth: true
+        uiScale: root.uiScale
+    }
 }
