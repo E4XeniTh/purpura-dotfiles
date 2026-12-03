@@ -1,0 +1,242 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// matugen, as the shell sees it (Settings > General > Style). matugen works out
+// a whole Material palette from the accent - purpura.sh --recolor-live runs it
+// (.config/purpura/matugen) whenever the accent changes, for the terminal's 16
+// colors, fish and its prompt, mpv, Firefox (Pywalfox) and btop. Here:
+//
+//  - the palette style it's run with, and whether your own
+//    ~/.config/matugen/config.toml runs too - kept in matugensettings.json,
+//    which purpura.sh reads; changing either runs it again (Theme.recolorFiles());
+//  - the palette it last wrote (~/.local/state/purpura/matugen/palette.json),
+//    for the Style page to show;
+//  - the accent from the wallpaper: the colors matugen finds in the main
+//    monitor's (`matugen image --show-source-colors`), best first, for the
+//    Style page to offer - and with Follow the wallpaper on, the best one
+//    becomes the accent each time the wallpaper changes. What each monitor
+//    shows comes from the wallpaper ($XDG_RUNTIME_DIR/purpura-wallpaper.json,
+//    see wallpaper/shell.qml). A monitor showing Purpura's own wallpaper is
+//    passed over: that's drawn in the accent already.
+//
+// shell.qml hands it the main monitor's name (primaryName), which also has it
+// made at startup, so Follow the wallpaper works with Settings closed.
+Singleton {
+    id: root
+
+    // ---------------- the palette style ----------------
+    // matugen's scheme types, closest to the accent first.
+    readonly property var types: [
+        { value: "scheme-fidelity", label: "Fidelity" },
+        { value: "scheme-content", label: "Content" },
+        { value: "scheme-tonal-spot", label: "Tonal Spot" },
+        { value: "scheme-vibrant", label: "Vibrant" },
+        { value: "scheme-expressive", label: "Expressive" },
+        { value: "scheme-rainbow", label: "Rainbow" },
+        { value: "scheme-fruit-salad", label: "Fruit Salad" },
+        { value: "scheme-neutral", label: "Neutral" },
+        { value: "scheme-monochrome", label: "Monochrome" }
+    ]
+
+    property string type: "scheme-fidelity"
+    property bool userConfig: true
+    property bool followWallpaper: false
+
+    readonly property int typeIndex: Math.max(0, root.types.findIndex(t => t.value === root.type))
+
+    function setType(value) {
+        if (value === root.type || !root.types.some(t => t.value === value)) return
+        root.type = value
+        root.save()
+        Theme.recolorFiles()
+    }
+
+    function setUserConfig(on) {
+        if (on === root.userConfig) return
+        root.userConfig = on
+        root.save()
+        Theme.recolorFiles()
+    }
+
+    function setFollowWallpaper(on) {
+        if (on === root.followWallpaper) return
+        root.followWallpaper = on
+        root.save()
+        if (on) root.follow()
+    }
+
+    function save() {
+        settingsFile.setText(JSON.stringify({
+            type: root.type,
+            userConfig: root.userConfig,
+            followWallpaper: root.followWallpaper
+        }, null, 2) + "\n")
+    }
+
+    FileView {
+        id: settingsFile
+        path: Quickshell.env("HOME") + "/.config/quickshell/matugensettings.json"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let stored = null
+            try {
+                stored = JSON.parse(settingsFile.text())
+            } catch (e) {
+            }
+            if (!stored || typeof stored !== "object") return
+            if (root.types.some(t => t.value === stored.type)) root.type = stored.type
+            if (typeof stored.userConfig === "boolean") root.userConfig = stored.userConfig
+            if (typeof stored.followWallpaper === "boolean") root.followWallpaper = stored.followWallpaper
+        }
+    }
+
+    // ---------------- what's there ----------------
+    // Whether matugen is installed, and whether you've a matugen config of
+    // your own - asked once, at startup.
+    property bool available: false
+    property bool hasUserConfig: false
+
+    Process {
+        running: true
+        command: ["sh", "-c",
+            'command -v matugen >/dev/null && echo matugen; '
+            + '[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml" ] && echo user; true']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = text.split("\n")
+                root.hasUserConfig = found.includes("user")
+                root.available = found.includes("matugen")
+            }
+        }
+    }
+
+    // ---------------- the palette written ----------------
+    // palette.json's "colors" and "terminal" maps, role -> "#rrggbb"; empty
+    // until matugen's run once.
+    property var roles: ({})
+    property var terminal: ({})
+
+    FileView {
+        id: paletteFile
+        path: Quickshell.env("HOME") + "/.local/state/purpura/matugen/palette.json"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const written = JSON.parse(paletteFile.text())
+                root.roles = written.colors || {}
+                root.terminal = written.terminal || {}
+            } catch (e) {
+            }
+        }
+    }
+
+    // ---------------- the accent from the wallpaper ----------------
+    // The main monitor's name, from shell.qml.
+    property string primaryName: ""
+
+    // What each monitor shows: name -> { file, mode }.
+    property var shown: ({})
+
+    FileView {
+        id: shownFile
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/purpura-wallpaper.json"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const written = JSON.parse(shownFile.text())
+                root.shown = (written && written.monitors) || {}
+            } catch (e) {
+            }
+        }
+    }
+
+    // The main monitor's image - or, while that shows Purpura's own, the
+    // first other monitor's (by name) that doesn't. "" with none.
+    readonly property string wallpaper: {
+        const usable = name => {
+            const entry = root.shown[name]
+            return entry && entry.mode !== "purpura" && typeof entry.file === "string" && entry.file !== ""
+        }
+        if (root.primaryName !== "" && usable(root.primaryName)) return root.shown[root.primaryName].file
+        const other = Object.keys(root.shown).sort().find(usable)
+        return other ? root.shown[other].file : ""
+    }
+
+    // The colors matugen finds in it, best first (at most 4), and the image
+    // they're from. Only worked out while something wants them: the Style
+    // page (styleShown, set while it's open) or Follow the wallpaper.
+    property var wallpaperColors: []
+    property string colorsFrom: ""
+    property bool styleShown: false
+    readonly property bool wanted: root.available && (root.styleShown || root.followWallpaper)
+    readonly property bool finding: finder.running
+
+    onWallpaperChanged: root.findColors()
+    onWantedChanged: root.findColors()
+
+    function findColors() {
+        if (!root.wanted || root.wallpaper === root.colorsFrom) return
+        if (root.wallpaper === "") {
+            root.wallpaperColors = []
+            root.colorsFrom = ""
+            return
+        }
+        // One at a time: a newer image waits for the one being read.
+        if (finder.running) {
+            finder.again = true
+            return
+        }
+        finder.image = root.wallpaper
+        finder.command = ["matugen", "image", root.wallpaper, "--show-source-colors",
+            "-c", Quickshell.env("HOME") + "/.config/purpura/matugen/config.toml"]
+        finder.running = true
+    }
+
+    Process {
+        id: finder
+
+        property string image: ""
+        property bool again: false
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = []
+                for (const line of text.split("\n")) {
+                    const hex = Theme.normalize(line)
+                    if (hex !== "" && !found.includes(hex)) found.push(hex)
+                }
+                root.wallpaperColors = found.slice(0, 4)
+                root.colorsFrom = finder.image
+                root.follow()
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim() !== "") console.warn("matugen image: " + text.trim())
+        }
+        onExited: {
+            if (!finder.again) return
+            finder.again = false
+            Qt.callLater(root.findColors)
+        }
+    }
+
+    // With Follow the wallpaper on, the best color in it is the accent. A
+    // pick that's the accent already does nothing (Theme.set()).
+    function follow() {
+        if (!root.followWallpaper) return
+        if (root.colorsFrom !== root.wallpaper) {
+            root.findColors()
+            return
+        }
+        if (root.wallpaperColors.length > 0) Theme.set(root.wallpaperColors[0])
+    }
+}
