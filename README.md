@@ -301,7 +301,7 @@ accent color, where they use it.
 Settings > General > Style > Wallpaper sets what each monitor shows. With
 more than one monitor, pick which at the top: each one remembers its own.
 
-- **Purpura**, marked as the default: the wallpaper purpura comes with
+- **Purpura**, the default: the wallpaper purpura comes with
   (`hypr/wallpapers/default.png`), drawn in the highlight color and changing
   along with it.
 - **Static**, one image of your own.
