@@ -54,6 +54,8 @@ Rectangle {
 
             IconImage {
                 id: battIcon
+                // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                visible: false
                 anchors.fill: parent
                 // Config.batteryIconName buckets in 10% increments
                 // (battery-000 .. battery-100) - and while charging it's

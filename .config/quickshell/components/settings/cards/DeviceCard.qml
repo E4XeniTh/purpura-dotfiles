@@ -142,6 +142,8 @@ DashCard {
 
                 IconImage {
                     id: muteIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.fill: parent
                     source: Quickshell.iconPath(root.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic")
                 }

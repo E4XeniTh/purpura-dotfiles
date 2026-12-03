@@ -124,6 +124,8 @@ Item {
 
         IconImage {
             id: weatherIconImage
+            // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+            visible: false
             anchors {
                 left: parent.left
                 verticalCenter: parent.verticalCenter
@@ -216,6 +218,8 @@ Item {
 
                     IconImage {
                         id: dayIcon
+                        // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                        visible: false
                         anchors.centerIn: parent
                         implicitSize: Config.scaled(24, weatherBox.uiScale)
                         source: Quickshell.iconPath(dayColumn.modelData.iconName)

@@ -66,6 +66,8 @@ RowLayout {
 
         IconImage {
             id: leadIcon
+            // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+            visible: false
             anchors.fill: parent
             source: root.iconSource
         }
@@ -94,6 +96,8 @@ RowLayout {
 
         IconImage {
             id: trailIcon
+            // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+            visible: false
             anchors.fill: parent
             source: root.iconSource
         }

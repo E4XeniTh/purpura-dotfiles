@@ -67,6 +67,8 @@ Rectangle {
 
             IconImage {
                 id: actionIcon
+                // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                visible: false
                 anchors.centerIn: parent
                 implicitSize: root.actionSize
                 source: root.action ? Quickshell.iconPath(root.action.icon) : ""

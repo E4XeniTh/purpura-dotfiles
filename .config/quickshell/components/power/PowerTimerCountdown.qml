@@ -45,6 +45,8 @@ Rectangle {
 
             IconImage {
                 id: icon
+                // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                visible: false
                 implicitSize: Config.scaled(root.iconSize, root.uiScale)
                 source: root.timer && root.timer.action ? Quickshell.iconPath(root.timer.action.icon) : ""
             }
@@ -82,6 +84,8 @@ Rectangle {
 
         IconImage {
             id: closeIcon
+            // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+            visible: false
             anchors.centerIn: parent
             implicitSize: root.closeSize * 0.8
             source: Quickshell.iconPath("window-close-symbolic")

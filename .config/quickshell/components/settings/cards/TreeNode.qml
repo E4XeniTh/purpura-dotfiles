@@ -79,14 +79,15 @@ Rectangle {
 
             IconImage {
                 id: nodeIcon
+                // Drawn only by the ColorOverlay: shown too, its own color fringes it.
                 anchors.fill: parent
-                visible: root.iconSource.length > 0
+                visible: false
                 source: root.iconSource
             }
 
             ColorOverlay {
                 anchors.fill: nodeIcon
-                visible: nodeIcon.visible
+                visible: root.iconSource.length > 0
                 source: nodeIcon
                 color: root.stateColor
             }
@@ -259,15 +260,16 @@ Rectangle {
 
                 IconImage {
                     id: batteryIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
                     anchors.fill: parent
-                    visible: !root.charging
+                    visible: false
                     source: Quickshell.iconPath(Config.batteryIconName(Math.max(0, root.battery) * 100, false),
                         "battery-good-symbolic")
                 }
 
                 ColorOverlay {
                     anchors.fill: batteryIcon
-                    visible: batteryIcon.visible
+                    visible: !root.charging
                     source: batteryIcon
                     color: root.batteryColor
                 }

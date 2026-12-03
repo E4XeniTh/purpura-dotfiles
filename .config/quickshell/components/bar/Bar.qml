@@ -365,6 +365,8 @@ Scope {
 
                     IconImage {
                         id: updaterIcon
+                        // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                        visible: false
 
                         anchors.fill: parent
                         anchors.margins: Config.scaled(3, bar.uiScale)

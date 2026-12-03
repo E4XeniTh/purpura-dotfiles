@@ -132,6 +132,8 @@ DashCard {
 
                 IconImage {
                     id: monitorIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.fill: parent
                     source: Quickshell.iconPath("monitor-symbolic")
                 }

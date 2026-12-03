@@ -91,6 +91,8 @@ Rectangle {
 
             IconImage {
                 id: volIcon
+                // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                visible: false
                 anchors.fill: parent
                 source: Quickshell.iconPath(root.muted || root.volume <= 0
                     ? "audio-volume-muted-symbolic"

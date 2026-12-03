@@ -399,6 +399,8 @@ Scope {
 
                                     IconImage {
                                         id: buttonIcon
+                                        // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                                        visible: false
                                         anchors.centerIn: parent
                                         implicitSize: Config.scaled(88, menuScope.uiScale)
                                         source: Quickshell.iconPath(buttonItem.modelData.icon)

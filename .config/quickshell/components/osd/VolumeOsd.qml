@@ -105,6 +105,8 @@ Scope {
 
 					IconImage {
 						id: volIcon
+						// Drawn only by the ColorOverlay: shown too, its own color fringes it.
+						visible: false
 						anchors.fill: parent
 						source: Quickshell.iconPath(volumeRow.muted || volumeRow.volume <= 0
 							? "audio-volume-muted-symbolic"

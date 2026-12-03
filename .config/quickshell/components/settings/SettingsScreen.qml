@@ -420,6 +420,8 @@ Scope {
 
                                                 IconImage {
                                                     id: tabIcon
+                                                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                                                    visible: false
                                                     anchors.fill: parent
                                                     source: Quickshell.iconPath(tabCard.modelData.icon)
                                                 }

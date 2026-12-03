@@ -1049,6 +1049,8 @@ Scope {
 
                                         IconImage {
                                             id: powerIcon
+                                            // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                                            visible: false
                                             anchors.centerIn: parent
                                             implicitSize: Config.scaled(36, dashWindow.uiScale)
                                             source: Quickshell.iconPath("system-shutdown-symbolic")
@@ -1081,6 +1083,8 @@ Scope {
 
                                         IconImage {
                                             id: settingsIcon
+                                            // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                                            visible: false
                                             anchors.centerIn: parent
                                             implicitSize: Config.scaled(36, dashWindow.uiScale)
                                             source: Quickshell.iconPath("preferences-system-symbolic")

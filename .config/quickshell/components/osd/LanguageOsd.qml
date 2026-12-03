@@ -63,6 +63,8 @@ Scope {
 
                 IconImage {
                     id: keyboardIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.fill: parent
                     source: Quickshell.iconPath("input-keyboard-symbolic", "preferences-desktop-keyboard")
                 }

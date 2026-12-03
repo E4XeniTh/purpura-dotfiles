@@ -126,6 +126,8 @@ Rectangle {
 
             IconImage {
                 id: brightnessIcon
+                // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                visible: false
                 anchors.fill: parent
                 source: Quickshell.iconPath("display-brightness-symbolic", "video-display-symbolic")
             }

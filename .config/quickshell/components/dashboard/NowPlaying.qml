@@ -142,6 +142,8 @@ Item {
 
                 IconImage {
                     id: shuffleIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.centerIn: parent
                     implicitSize: Config.scaled(18, root.uiScale)
                     source: Quickshell.iconPath("media-playlist-shuffle-symbolic")
@@ -175,6 +177,8 @@ Item {
 
                 IconImage {
                     id: prevIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.centerIn: parent
                     implicitSize: Config.scaled(18, root.uiScale)
                     source: Quickshell.iconPath("media-skip-backward-symbolic")
@@ -213,6 +217,8 @@ Item {
 
                 IconImage {
                     id: playIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.centerIn: parent
                     implicitSize: Config.scaled(18, root.uiScale)
                     source: Quickshell.iconPath(root.player && root.player.isPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic")
@@ -246,6 +252,8 @@ Item {
 
                 IconImage {
                     id: nextIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.centerIn: parent
                     implicitSize: Config.scaled(18, root.uiScale)
                     source: Quickshell.iconPath("media-skip-forward-symbolic")
@@ -286,6 +294,8 @@ Item {
 
                 IconImage {
                     id: repeatIcon
+                    // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                    visible: false
                     anchors.centerIn: parent
                     implicitSize: Config.scaled(18, root.uiScale)
                     source: Quickshell.iconPath("media-playlist-repeat-symbolic")
