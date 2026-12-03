@@ -2,14 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../../Config.js" as Config
-import "../../wallpaper"
 import "../common"
 import "controls"
 
 // Settings > General > Style > Avatar: the image the lock screen, the
 // dashboard and rofi show (Avatar.qml) - ~/.face, unless another is typed
-// in - and whether it's drawn in the accent color, the way the Purpura
-// wallpaper is.
+// in - and how it follows the accent (AvatarImage.qml).
 ColumnLayout {
     id: root
 
@@ -17,7 +15,8 @@ ColumnLayout {
 
     spacing: Config.scaled(10, root.uiScale)
 
-    readonly property real labelWidth: Config.scaled(96, root.uiScale)
+    // The Style page's (StyleSettings.qml), so every box on it lines up.
+    readonly property real labelWidth: Config.scaled(120, root.uiScale)
 
     SectionHeader {
         Layout.topMargin: Config.scaled(14, root.uiScale)
@@ -34,21 +33,17 @@ ColumnLayout {
         border.width: Config.scaled(2, root.uiScale)
         border.color: Theme.fgcolor
 
-        Recolored {
+        AvatarImage {
             id: preview
 
             anchors {
                 fill: parent
                 margins: parent.border.width
             }
-            source: Avatar.imageUrl
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
             smooth: true
-            recolored: Avatar.recolor
-            accent: Theme.hexOf(Theme.primary)
-            shader: Avatar.shader
         }
 
         Text {
@@ -93,19 +88,27 @@ ColumnLayout {
         }
     }
 
-    CheckRow {
-        Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
-        uiScale: root.uiScale
-        text: "Recolor with the accent"
-        checked: Avatar.recolor
-        onToggled: Avatar.setRecolor(!Avatar.recolor)
-    }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Config.scaled(8, root.uiScale)
 
-    SettingHint {
-        Layout.topMargin: -Config.scaled(6, root.uiScale)
-        Layout.leftMargin: root.labelWidth + Config.scaled(36, root.uiScale)
-        uiScale: root.uiScale
-        indented: false
-        text: "Best for an avatar in purpura's purple, like the wallpaper."
+        Text {
+            Layout.preferredWidth: root.labelWidth
+            text: "Follow accent:"
+            color: Theme.fgcolor
+            font.family: Config.fontfamily
+            font.pixelSize: Config.scaled(13, root.uiScale)
+            font.bold: true
+        }
+
+        DropdownBox {
+            Layout.preferredWidth: Config.scaled(180, root.uiScale)
+            uiScale: root.uiScale
+            options: Avatar.modes.map(m => m.label)
+            currentIndex: Avatar.modeIndex
+            onActivated: (index) => Avatar.setMode(Avatar.modes[index].value)
+        }
+
+        Item { Layout.fillWidth: true }
     }
 }

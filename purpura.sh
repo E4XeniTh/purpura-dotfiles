@@ -31,8 +31,8 @@ MATUGEN_PURPURA_CONFIG=$HOME/.config/purpura/matugen/purpura.toml
 MATUGEN_OUT=$HOME/.local/state/purpura/matugen
 # The palette style and the rest of Settings > General > Style's matugen settings.
 MATUGEN_SETTINGS=$HOME/.config/quickshell/matugensettings.json
-# The avatar picked in Settings > General > Style > Avatar, and whether it's
-# drawn in the color (see refresh_avatar).
+# The avatar picked in Settings > General > Style > Avatar, and how it
+# follows the color (see refresh_avatar).
 AVATAR_SETTINGS=$HOME/.config/quickshell/avatarsettings.json
 # The avatar rofi shows: rofi/purpura.rasi's `face`, which can't follow
 # XDG_STATE_HOME - so always here.
@@ -1343,20 +1343,63 @@ avatar_setting() {
     printf '%s' "${value:-$2}"
 }
 
+# How the avatar follows the color - Settings > General > Style > Avatar's
+# "Follow accent": off, colorize, colorize-inverted or shift-hue. Saved
+# before there were these, it's recolor, which was shift-hue.
+avatar_mode() {
+    local mode
+    mode=$(avatar_setting mode "")
+    case $mode in
+        off | colorize | colorize-inverted | shift-hue) ;;
+        *) if [[ $(avatar_setting recolor false) == true ]]; then mode=shift-hue; else mode=off; fi ;;
+    esac
+    printf '%s' "$mode"
+}
+
+# The avatar SRC as rofi draws it, written to $AVATAR.new with ImageMagick:
+# cut to the shape of rofi/purpura.rasi's picture (250 x 426, made twice
+# that for a HiDPI screen) so it fills it - rofi can only stretch an image or
+# tile it - and in COLOR the way MODE has it, as the shell's own avatars are
+# (wallpaper/Recolored.qml), live:
+# - colorize: every pixel given the color's HSL hue and saturation, keeping
+#   its own lightness; colorize-inverted: light and dark swapped first.
+# - shift-hue: the hue and colorfulness moved from BASE_COLOR to COLOR, the
+#   way the fastfetch logo's are.
+avatar_for_rofi() {
+    local src=$1 mode=$2 args hsl hue saturation
+    local color=()
+    command -v magick >/dev/null || return
+    case $mode in
+        colorize | colorize-inverted)
+            hsl=$("${RECOLOR[@]}" --to "$COLOR" --colorize 2>/dev/null) || return
+            read -r hue saturation <<<"$hsl"
+            if [[ $mode == colorize-inverted ]]; then
+                color=(-channel RGB -negate +channel)
+            fi
+            color+=(-colorspace HSL -channel R -evaluate set "$hue%" -channel G -evaluate set "$saturation%"
+                +channel -colorspace sRGB)
+            ;;
+        shift-hue)
+            if [[ $COLOR != "$BASE_COLOR" ]]; then
+                args=$("${RECOLOR[@]}" --from "$BASE_COLOR" --to "$COLOR" --modulate 2>/dev/null) || return
+                color=(-modulate "$args")
+            fi
+            ;;
+    esac
+    magick "$src[0]" -resize '500x852^' -gravity center -extent 500x852 +repage "${color[@]}" \
+        "PNG:$AVATAR.new" 2>/dev/null
+}
+
 # The avatar rofi shows ($AVATAR): the image picked in Settings > General >
-# Style > Avatar, ~/.face by default - linked to as it is, or with "Recolor
-# with the accent" on, a copy in COLOR made the way the fastfetch logo is
-# (ImageMagick: hue and colorfulness move, lightness doesn't - the shell's
-# own avatars recolor exactly, live). Never fails the run.
+# Style > Avatar, ~/.face by default - a copy cut to fit and following the
+# color (avatar_for_rofi), or without ImageMagick, linked to as it is. Never
+# fails the run.
 refresh_avatar() {
-    local src args
+    local src
     src=$(avatar_setting path "")
     [[ $src == /* ]] || src=$HOME/.face
     mkdir -p -- "${AVATAR%/*}"
-    if [[ $(avatar_setting recolor false) == true && $COLOR != "$BASE_COLOR" && -r $src ]] &&
-        command -v magick >/dev/null &&
-        args=$("${RECOLOR[@]}" --from "$BASE_COLOR" --to "$COLOR" --modulate) &&
-        magick "$src[0]" -modulate "$args" "PNG:$AVATAR.new" 2>/dev/null; then
+    if [[ -r $src ]] && avatar_for_rofi "$src" "$(avatar_mode)"; then
         mv -f -- "$AVATAR.new" "$AVATAR"
     else
         rm -f -- "$AVATAR.new"

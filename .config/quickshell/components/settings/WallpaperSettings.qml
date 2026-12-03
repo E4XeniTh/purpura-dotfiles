@@ -27,7 +27,8 @@ ColumnLayout {
     spacing: Config.scaled(10, root.uiScale)
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property real labelWidth: Config.scaled(96, root.uiScale)
+    // The Style page's (StyleSettings.qml), so every box on it lines up.
+    readonly property real labelWidth: Config.scaled(120, root.uiScale)
 
     onActiveChanged: {
         if (!root.active) return
