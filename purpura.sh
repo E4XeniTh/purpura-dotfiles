@@ -13,7 +13,7 @@ REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 BASE_COLOR=9600fa
 STATE_FILE=${XDG_STATE_HOME:-$HOME/.local/state}/purpura/highlight
 STATE_DIR=${STATE_FILE%/*}
-RECOLOR=(python3 -I "$REPO/install/recolor.py")
+RECOLOR=(python3 -I -B "$REPO/install/recolor.py")
 # The color picked in the shell (Settings > General > Style), which the
 # desktop follows live - see .config/quickshell/components/common/Theme.qml.
 THEME_SETTINGS=$HOME/.config/quickshell/themesettings.json
@@ -556,7 +556,7 @@ keep_hypr_borders() {
         rm -f -- "$HYPR_BORDERS"
         return 0
     fi
-    if ! fields=$(python3 -I "$REPO/install/hypr-borders.py" --from "$from" --to "$COLOR" "$hypr") || [[ -z $fields ]]; then
+    if ! fields=$(python3 -I -B "$REPO/install/hypr-borders.py" --from "$from" --to "$COLOR" "$hypr") || [[ -z $fields ]]; then
         rm -f -- "$HYPR_BORDERS"
         warn "Couldn't work out Hyprland's borders in #$COLOR from ${hypr/#$HOME/\~} - they stay #$from until it's recolored."
         return 0
@@ -574,7 +574,7 @@ hand_hypr_borders() {
     if [[ -f $HYPR_BORDERS ]]; then
         hyprland_live_eval
     elif [[ -f $hypr ]] && from=$(border_color "$hypr") &&
-        fields=$(python3 -I "$REPO/install/hypr-borders.py" --from "$from" --to "$from" "$hypr") && [[ -n $fields ]]; then
+        fields=$(python3 -I -B "$REPO/install/hypr-borders.py" --from "$from" --to "$from" "$hypr") && [[ -n $fields ]]; then
         hyprland_eval "hl.config({ general = { col = { $fields } } })"
     fi
 }
@@ -1495,9 +1495,19 @@ final_notes() {
     fi
 }
 
+# install/__pycache__ got into git by mistake, and python3 rewrote it
+# whenever it ran the install scripts - an edit of the checkout's own, in
+# the way of the `git pull` that takes it out again. Put back as it was
+# (python3 runs with -B now, so it stays that way).
+tidy_checkout() {
+    git -C "$REPO" ls-files --error-unmatch install/__pycache__ >/dev/null 2>&1 || return 0
+    git -C "$REPO" checkout -q -- install/__pycache__ 2>/dev/null || true
+}
+
 main() {
     parse_args "$@"
     ((EUID != 0)) || die "Run this as your normal user, not root - it asks for sudo when it needs it."
+    tidy_checkout
     if ((TOGGLE_LINKS)); then
         toggle_links
         return

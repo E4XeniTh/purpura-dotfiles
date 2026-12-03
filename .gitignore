@@ -48,3 +48,6 @@
 # shows, and its recolor shader, built by `make wallpaper` in helpers.
 .config/quickshell/wallpapers.json
 .config/quickshell/wallpaper/recolor.frag.qsb
+
+# Python's bytecode caches, from running the install scripts.
+__pycache__/
