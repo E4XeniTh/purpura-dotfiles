@@ -15,11 +15,6 @@ var fillcolor = "#aa000000"
 // use - Theme.qml works its shades out from what's picked instead.
 var fgcolor = "#9600fa"
 var fgfillcolor = "#aa9600fa"
-// The border Hyprland gives a fullscreen window: hyprland.lua's
-// "fullscreenrule" border_color, copied here by purpura.sh --install - for the
-// workspace widget's boxes holding one (as Theme.fgcolorfullscreen, moved
-// along with the picked color).
-var fgcolorfullscreen = "#f600ff"
 var fgcolorred = "#ff0000"
 
 // The shell's font: the qt6ct preset's general font (Hack, 10pt - see

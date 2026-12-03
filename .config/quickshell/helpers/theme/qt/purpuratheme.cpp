@@ -6,6 +6,7 @@
 #include <QDBusMessage>
 #include <QDBusVariant>
 #include <QDir>
+#include <QDockWidget>
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
@@ -295,6 +296,24 @@ void PurpuraTheme::updateKdeColors()
     m_kde.copyTo = m_color;
     app->setProperty("KDE_COLOR_SCHEME_PATH", copy);
     QMetaObject::invokeMethod(style, "configurationChanged", Qt::DirectConnection);
+
+    // What Breeze made from the scheme before, and keeps. Its toolbars and
+    // menu bar have a palette of their own - the app's, with the scheme's
+    // header colors, which their text and icons and the line under them are
+    // drawn in - made again when the app's palette changes, and only then:
+    // so in an app the color reached after its palette's last change (one
+    // opened mid-fade), they'd stay in the one before. And dock widgets'
+    // title buttons keep the icons it drew for them (it draws them again now,
+    // its cache cleared), asking again only when the style changes.
+    QEvent paletteChange(QEvent::ApplicationPaletteChange);
+    QCoreApplication::sendEvent(app, &paletteChange);
+    const QWidgetList widgets = QApplication::allWidgets();
+    for (QWidget *widget : widgets) {
+        if (qobject_cast<QDockWidget *>(widget)) {
+            QEvent styleChange(QEvent::StyleChange);
+            QCoreApplication::sendEvent(widget, &styleChange);
+        }
+    }
     if (!previous.isEmpty()) QFile::remove(previous);
 
     const QWidgetList windows = QApplication::topLevelWidgets();

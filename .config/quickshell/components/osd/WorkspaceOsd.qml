@@ -445,7 +445,7 @@ Scope {
                 // Repeater so this border draws over each box's own
                 // border rather than under/behind it. Round one with a
                 // window fullscreen (activeFullscreen) it's that box's
-                // fullscreen color, lightened as fgcolorlight is fgcolor -
+                // fullscreen color, lightened a little further -
                 // and dashed like it for real fullscreen, its dashes laid
                 // over the box's own (the same size, dash and gap, so the
                 // same places), not a solid line drawn over them.
@@ -453,7 +453,7 @@ Scope {
                     id: activeHighlight
 
                     readonly property color tone: osdWindow.activeFullscreen > 0
-                        ? Qt.lighter(Theme.fgcolorfullscreen, 1.55)
+                        ? Qt.lighter(Theme.fgcolorfullscreen, 1.2)
                         : Theme.fgcolorlight
 
                     z: 1
