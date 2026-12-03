@@ -428,7 +428,6 @@ Item {
         const role = Logic.colorRole(state)
         return role === "light" ? Theme.fgcolorlight
             : role === "dark" ? Theme.fgcolordark
-            : role === "red" ? Config.fgcolorred
             : Theme.fgcolor
     }
 
@@ -608,7 +607,7 @@ Item {
                             for (const l of lineCanvas.lines) {
                                 const child = l.to ? root.nodeByKey[l.to] : null
                                 const role = child ? Logic.colorRole(child.state) : "dark"
-                                ctx.strokeStyle = role === "dark" || role === "red" ? lineCanvas.dim : lineCanvas.lit
+                                ctx.strokeStyle = role === "dark" ? lineCanvas.dim : lineCanvas.lit
                                 ctx.beginPath()
                                 ctx.moveTo(at(l.x1), at(l.y1))
                                 ctx.lineTo(at(l.x2), at(l.y2))
@@ -642,6 +641,7 @@ Item {
                             icons: treeNode.info ? treeNode.info.icons : []
                             loading: treeNode.info ? !!treeNode.info.loading : false
                             stateColor: root.stateColor(treeNode.info ? treeNode.info.state : "on")
+                            dashed: treeNode.info ? Logic.dashed(treeNode.info.state) : false
                             battery: treeNode.info ? treeNode.info.battery : -1
                             charging: treeNode.info ? treeNode.info.charging : false
                             selected: root.selectedKey === treeNode.modelData

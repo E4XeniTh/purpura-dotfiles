@@ -171,6 +171,41 @@ ShellRoot {
         }
     }
 
+    // ---------------- what's on screen ----------------
+    // Each monitor's image, once it's faded in, for anything that wants to
+    // know (a color to match the wallpaper, say): kept in
+    // $XDG_RUNTIME_DIR/purpura-wallpaper.json as
+    // {"monitors": {"DP-1": {"file": "/abs/path", "mode": "static"}}} -
+    // mode "purpura" being default.png, drawn in the color picked.
+    property var shownImages: ({})
+
+    function report(monitor, file, mode) {
+        const next = {}
+        for (const s of Quickshell.screens) {
+            if (s.name === monitor) next[monitor] = { file: file, mode: mode }
+            else if (root.shownImages[s.name]) next[s.name] = root.shownImages[s.name]
+        }
+        root.shownImages = next
+        shownWrite.restart()
+    }
+
+    // One write for monitors that change together.
+    Timer {
+        id: shownWrite
+
+        interval: 100
+        onTriggered: shownFile.setText(JSON.stringify({ monitors: root.shownImages }, null, 2) + "\n")
+    }
+
+    FileView {
+        id: shownFile
+
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/purpura-wallpaper.json"
+        // Only ever written.
+        preload: false
+        printErrors: false
+    }
+
     // ---------------- the windows ----------------
     Variants {
         model: Quickshell.screens
@@ -201,6 +236,7 @@ ShellRoot {
                 shader: root.shader
                 pixelSize: Qt.size(Math.round(window.modelData.width * window.modelData.devicePixelRatio),
                                    Math.round(window.modelData.height * window.modelData.devicePixelRatio))
+                onShown: (file, mode) => root.report(window.modelData.name, file, mode)
             }
         }
     }
