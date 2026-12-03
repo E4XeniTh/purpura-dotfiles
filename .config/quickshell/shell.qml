@@ -11,6 +11,11 @@ import "components/settings"
 import "components/system"
 
 Scope {
+  // The wallpaper: its own Quickshell instance (wallpaper/shell.qml), so it
+  // stays up while this one restarts - started here should it not be running
+  // (hyprland.lua's autostart starts it at login too).
+  Component.onCompleted: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh"])
+
   // Settings > General's global UI Scale - every component below that sizes
   // itself gets its value as shellScale.
   UiScale { id: uiScaleSetting }

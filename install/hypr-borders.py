@@ -3,7 +3,7 @@
 
 What purpura.sh --recolor-live keeps in ~/.local/state/purpura/hypr-borders.lua
 for ~/.config/hypr/purpura-live.lua to hand Hyprland (at once, and after every
-reload) - so the borders follow a color picked in Settings > General > Accent
+reload) - so the borders follow a color picked in Settings > General > Style
 without rewriting hyprland.lua, which would make Hyprland reload and put the
 monitors back to hyprland.lua's own layout.
 

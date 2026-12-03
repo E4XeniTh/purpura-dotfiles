@@ -128,8 +128,8 @@ Scope {
 						targetWidth: parent.width
 						segmentCount: 30
 						value: volumeRow.volume
-						litColor: volumeRow.muted ? Config.fgcolorred : Theme.fgcolor
-						unlitColor: volumeRow.muted ? Qt.darker(Config.fgcolorred, 2.5) : Theme.fgcolordark
+						// Muted: dashes instead of bars (DigitalBar.qml).
+						dashed: volumeRow.muted
 					}
 				}
 

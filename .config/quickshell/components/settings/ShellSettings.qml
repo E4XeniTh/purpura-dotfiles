@@ -9,7 +9,7 @@ import "controls"
 // The General tab's settings (as opposed to Sound/Network/Bluetooth/
 // Display, which all configure a piece of hardware) - one tab of
 // SettingsScreen.qml's fullscreen tabbed panel (see there for the tab
-// bar/coordinator). Categories down the left ("Shell", "Accent",
+// bar/coordinator). Categories down the left ("Shell", "Style",
 // "Input", "Updater", "Night Light", ...) mirror the Connections tab's own left
 // icon-tab strip, picking which group of settings shows on the right.
 //
@@ -34,9 +34,11 @@ import "controls"
 // slider under the category list works the same way: UiScale.qml owns
 // its file and hands the value to every component through shell.qml, and
 // the slider here only calls its set() (`uiScaleSetting`).
-// The Accent category is the same again with the
-// Theme singleton (components/common/Theme.qml): its swatches and hex box
-// only call Theme.set().
+// The Style category (StyleSettings.qml) is the same again with the Theme
+// singleton (components/common/Theme.qml): its color sliders only call
+// Theme.preview() and Theme.set(). Its wallpapers keep their own file
+// (wallpapers.json, which the wallpaper itself watches - see
+// WallpaperSettings.qml), like Windows' rules.
 Item {
     id: root
 
@@ -70,7 +72,7 @@ Item {
     anchors.fill: parent
 
     // 0 = Shell, 1 = Input, 2 = Updater, 3 = Night Light, 4 = Dropdown Console,
-    // 5 = Power, 6 = Windows, 7 = Accent (listed second, under Shell).
+    // 5 = Power, 6 = Windows, 7 = Style (listed second, under Shell).
     property int currentCategory: 0
     onCurrentCategoryChanged: categoryScroll.contentY = 0
 
@@ -520,25 +522,25 @@ Item {
                 // Second, though it came last: the numbers are what other
                 // files open a category by (SettingsScreen.qml).
                 DashCard {
-                    id: accentCategoryCard
+                    id: styleCategoryCard
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: Config.scaled(40, root.uiScale)
                     uiScale: root.uiScale
-                    color: accentCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
+                    color: styleCategoryMouse.containsMouse ? Theme.fgcolorhover : Config.fillcolor
                     border.color: root.currentCategory === 7 ? Theme.fgcolorlight : Theme.fgcolor
 
                     Text {
                         anchors.centerIn: parent
-                        text: "Accent"
-                        color: accentCategoryCard.border.color
+                        text: "Style"
+                        color: styleCategoryCard.border.color
                         font.family: Config.fontfamily
                         font.pixelSize: Config.scaled(14, root.uiScale)
                         font.bold: true
                     }
 
                     MouseArea {
-                        id: accentCategoryMouse
+                        id: styleCategoryMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         onClicked: root.currentCategory = 7
@@ -1300,111 +1302,15 @@ Item {
 
                     } // barCategoryContent
 
-                    // ---------------- Accent category ----------------
-                    // Theme.qml's color: picking one fades the shell to it,
-                    // and the desktop with it (see Theme.qml).
-                    ColumnLayout {
-                        id: accentCategoryContent
-
+                    // ---------------- Style category ----------------
+                    // The accent color and the wallpaper: StyleSettings.qml
+                    // (Theme.qml has the color, WallpaperSettings.qml the
+                    // wallpapers).
+                    StyleSettings {
                         Layout.fillWidth: true
                         visible: root.currentCategory === 7
-                        spacing: Config.scaled(10, root.uiScale)
-
-                        SectionHeader {
-                            Layout.topMargin: Config.scaled(8, root.uiScale)
-                            uiScale: root.uiScale
-                            text: "Highlight Color"
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Config.scaled(6, root.uiScale)
-
-                            RowLayout {
-                                spacing: Config.scaled(6, root.uiScale)
-
-                                Repeater {
-                                    model: Theme.presets
-
-                                    Rectangle {
-                                        id: swatch
-
-                                        required property var modelData
-                                        readonly property bool chosen: Theme.hexOf(Theme.picked) === swatch.modelData.color
-
-                                        Layout.preferredWidth: Config.scaled(32, root.uiScale)
-                                        Layout.preferredHeight: Config.scaled(32, root.uiScale)
-                                        color: Config.fillcolor
-                                        border.width: Config.scaled(2, root.uiScale)
-                                        border.color: swatch.chosen ? Theme.fgcolorlight
-                                            : swatchMouse.containsMouse ? Theme.fgcolor : "transparent"
-
-                                        Rectangle {
-                                            anchors {
-                                                fill: parent
-                                                margins: Config.scaled(5, root.uiScale)
-                                            }
-                                            color: swatch.modelData.color
-                                        }
-
-                                        MouseArea {
-                                            id: swatchMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            onClicked: Theme.set(swatch.modelData.color)
-                                        }
-                                    }
-                                }
-
-                                Item { Layout.preferredWidth: Config.scaled(6, root.uiScale) }
-
-                                // A hex color of your own: applied on Enter (or
-                                // when the box loses focus), as long as it is one.
-                                Rectangle {
-                                    Layout.preferredWidth: Config.scaled(110, root.uiScale)
-                                    Layout.preferredHeight: Config.scaled(32, root.uiScale)
-                                    color: Config.fillcolor
-                                    border.width: Config.scaled(2, root.uiScale)
-                                    border.color: hexInput.acceptableInput || hexInput.text.length === 0
-                                        ? (hexInput.activeFocus ? Theme.fgcolorlight : Theme.fgcolor)
-                                        : Config.fgcolorred
-
-                                    TextInput {
-                                        id: hexInput
-
-                                        anchors {
-                                            fill: parent
-                                            margins: Config.scaled(8, root.uiScale)
-                                        }
-                                        verticalAlignment: TextInput.AlignVCenter
-                                        horizontalAlignment: TextInput.AlignHCenter
-                                        color: Theme.fgcolor
-                                        font.family: Config.fontfamily
-                                        font.pixelSize: Config.scaled(14, root.uiScale)
-                                        selectByMouse: true
-                                        clip: true
-                                        validator: RegularExpressionValidator { regularExpression: /^#?[0-9a-fA-F]{6}$/ }
-
-                                        // Shows the color picked, unless it's being typed in.
-                                        readonly property string current: Theme.hexOf(Theme.picked)
-                                        onCurrentChanged: if (!hexInput.activeFocus) hexInput.text = hexInput.current
-                                        Component.onCompleted: hexInput.text = hexInput.current
-                                        onActiveFocusChanged: if (!hexInput.activeFocus) hexInput.text = hexInput.current
-
-                                        onAccepted: Theme.set(hexInput.text)
-                                        onEditingFinished: if (hexInput.acceptableInput) Theme.set(hexInput.text)
-                                    }
-                                }
-
-                                Item { Layout.fillWidth: true }
-                            }
-
-                            SettingHint {
-                                uiScale: root.uiScale
-                                indented: false
-                                text: "The color the shell is drawn in. Open GTK and Qt apps fade along with it. kitty, Hyprland's borders, rofi and the wallpaper switch over a few seconds after the last change."
-                            }
-                        }
+                        uiScale: root.uiScale
+                        active: root.active && root.currentCategory === 7
                     }
 
                     // ---------------- Input category ----------------

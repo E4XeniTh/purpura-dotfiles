@@ -165,10 +165,10 @@ Item {
             readonly property real fontSize: Math.max(Config.scaled(9, root.uiScale),
                                                       Math.min(Config.scaled(14, root.uiScale), box.height / 7))
             // Every bit of text goes by the monitor's state alone, like the
-            // monitor list's cards: primary, enabled, disabled. Picking one
-            // only lights up its background.
+            // monitor list's cards: primary, enabled, disabled (the dark
+            // shade). Picking one only lights up its background.
             readonly property color textColor: box.info.primary ? Theme.fgcolorlight
-                : (box.info.enabled ? Theme.fgcolor : Config.fgcolorred)
+                : (box.info.enabled ? Theme.fgcolor : Theme.fgcolordark)
 
             x: root.viewX + (box.held ? root.dragX : box.info.x) * root.viewScale
             y: root.viewY + (box.held ? root.dragY : box.info.y) * root.viewScale
@@ -180,12 +180,12 @@ Item {
 
             color: (box.info.selected || box.hovered || box.held) ? Theme.fgcolorhover : Config.fillcolor
             // The same border colors as the monitor list's cards
-            // (MonitorCard.qml): primary, enabled, disabled - overlapping
-            // another one shows red too.
+            // (MonitorCard.qml): primary, enabled, disabled - and red for
+            // overlapping another one, the one thing here that's wrong.
             border.width: Config.scaled(2, root.uiScale)
             border.color: box.info.warn ? Config.fgcolorred
                 : (box.info.primary ? Theme.fgcolorlight
-                : (box.info.enabled ? Theme.fgcolor : Config.fgcolorred))
+                : (box.info.enabled ? Theme.fgcolor : Theme.fgcolordark))
 
             Behavior on x { enabled: root.settled && !root.dragging; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             Behavior on y { enabled: root.settled && !root.dragging; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }

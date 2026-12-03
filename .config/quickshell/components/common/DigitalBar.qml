@@ -26,6 +26,11 @@ Item {
     property color litColor: Theme.fgcolor
     property color unlitColor: Theme.fgcolordark
     property real targetWidth: -1
+    // Muted: the blocks shrink to short dashes ("- - - -" for "||||"),
+    // keeping their colors - so muting doesn't need a color of its own,
+    // which could be the accent's.
+    property bool dashed: false
+    readonly property real dashHeight: Math.max(Math.round(Config.scaled(2, root.uiScale)), Math.round(root.barHeight / 5))
 
     readonly property real effectiveSegmentWidth: root.targetWidth >= 0
         ? Math.max(1, (root.targetWidth - (root.segmentCount - 1) * root.segmentSpacing) / root.segmentCount)
@@ -52,9 +57,15 @@ Item {
             Rectangle {
                 required property int index
                 width: root.effectiveSegmentWidth
-                height: root.barHeight
+                height: root.dashed ? root.dashHeight : root.barHeight
+                // The Row places them across; down, each is centered.
+                y: Math.round((root.barHeight - height) / 2)
                 radius: 0
                 color: index < root.litSegments ? root.litColor : root.unlitColor
+
+                Behavior on height {
+                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                }
             }
         }
     }

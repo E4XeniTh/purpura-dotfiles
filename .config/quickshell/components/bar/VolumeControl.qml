@@ -133,9 +133,9 @@ Rectangle {
                 uiScale: root.uiScale
                 value: root.volume
                 segmentCount: 18
-                // Same red-on-mute treatment as VolumeOsd.qml/DeviceSlider.qml.
-                litColor: root.muted ? Config.fgcolorred : (dragArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor)
-                unlitColor: root.muted ? Qt.darker(Config.fgcolorred, 2.5) : Theme.fgcolordark
+                // Muted: dashes instead of bars, as in VolumeOsd.qml.
+                dashed: root.muted
+                litColor: dragArea.containsMouse ? Theme.fgcolorlight : Theme.fgcolor
             }
 
             MouseArea {

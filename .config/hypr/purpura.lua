@@ -417,7 +417,7 @@ end)
 --## THE LIVE HIGHLIGHT COLOR                                                           #
 --#######################################################################################
 -- Hyprland's borders and the Qt apps' theme following a color picked in Settings >
--- General > Accent - in purpura-live.lua beside this file, which purpura.sh also runs on
+-- General > Style - in purpura-live.lua beside this file, which purpura.sh also runs on
 -- its own (hyprctl eval) once it's changed either, so it's kept apart from what can only
 -- run once, like the binds above. Loaded the way this file is, for the same reason.
 part("live highlight color", function()

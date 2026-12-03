@@ -41,7 +41,17 @@ theme-qt:
 		-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=$(CURDIR)/theme/qt/plugins/platformthemes >/dev/null
 	cmake --build theme/qt/build
 
-.PHONY: all clean theme theme-daemon theme-gtk3 theme-qt
+# The Purpura wallpaper's recolor (../wallpaper/recolor.frag), as the .qsb Qt
+# Quick loads - qsb is qt6-shadertools'. Without it the wallpaper makes do
+# with Qt5Compat's HueSaturation (see ../wallpaper/Recolored.qml). Not in
+# `all`, so the helpers above still build without qsb.
+QSB ?= $(firstword $(wildcard /usr/lib/qt6/bin/qsb) qsb)
+wallpaper: ../wallpaper/recolor.frag.qsb
+../wallpaper/recolor.frag.qsb: ../wallpaper/recolor.frag
+	$(QSB) --glsl "100 es,120,150" -o $@ $<
+
+.PHONY: all clean theme theme-daemon theme-gtk3 theme-qt wallpaper
 clean:
 	rm -f auth cava_bridge idle_inhibit theme/purpura-themed theme/libpurpura-gtk3-module.so
 	rm -f theme/qt/plugins/platformthemes/libpurpura.so theme/qt/plugins/qt-version
+	rm -f ../wallpaper/recolor.frag.qsb

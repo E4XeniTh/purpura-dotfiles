@@ -8,7 +8,7 @@
 // recolors this file along with every other config). The shell draws in
 // components/common/Theme.qml's instead - Theme.fgcolor, Theme.fgcolordark
 // and the other shades - which start from these and follow the color picked
-// in Settings > General > Shell, live.
+// in Settings > General > Style, live.
 
 var fillcolor = "#aa000000"
 // The installed highlight, and it at the alpha the shell's filled highlights
