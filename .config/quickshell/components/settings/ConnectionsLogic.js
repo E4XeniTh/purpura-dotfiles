@@ -36,11 +36,19 @@ function deviceState(enabled) {
     return enabled ? "on" : "off"
 }
 
-// Border colours: fgcolor, fgcolorlight, fgcolordark or red.
-var colorRoles = { on: "normal", connected: "normal", busy: "normal", saved: "light", remembered: "dark", found: "dark", off: "red" }
+// Border colours: fgcolor, fgcolorlight or fgcolordark. What's off is dark
+// with its border dashed (dashed()), not red - red could be the highlight
+// colour itself.
+var colorRoles = { on: "normal", connected: "normal", busy: "normal", saved: "light", remembered: "dark", found: "dark", off: "dark" }
 
 function colorRole(state) {
     return colorRoles[state] || "normal"
+}
+
+// Switched off (a device, a radio) or, for a wired connection, not
+// connected: drawn with a dashed border.
+function dashed(state) {
+    return state === "off"
 }
 
 // What a right click does to a node; empty for nothing. Devices switch on and

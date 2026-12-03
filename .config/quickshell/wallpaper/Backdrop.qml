@@ -25,6 +25,11 @@ Item {
 
     readonly property int crossfadeMs: 900
 
+    // An image has faded in, and is the one on screen now: its path, and
+    // "purpura" (default.png, recolored to the color picked - a Static or
+    // Dynamic one that won't load falls back to it), "static" or "dynamic".
+    signal shown(string file, string mode)
+
     // ---------------- what to show ----------------
     readonly property string entryKey: JSON.stringify(root.entry)
     onEntryKeyChanged: {
@@ -191,11 +196,12 @@ Item {
 
     // The slot faded in is the one shown now; the other lets its image go.
     function settle() {
-        const shown = root.back
+        const faded = root.back
         root.back = root.front
-        root.front = shown
+        root.front = faded
         root.back.opacity = 0
         root.back.file = ""
+        if (faded.file !== "") root.shown(faded.file, faded.recolored ? "purpura" : root.entry.mode)
     }
 
     function failed(slot) {

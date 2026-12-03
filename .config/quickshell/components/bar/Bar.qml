@@ -377,17 +377,31 @@ Scope {
                 Rectangle {
                     id: notificationButton
 
+                    // Notifications switched off (right click): the crossed
+                    // bell, and the border dashed - not red, which could be
+                    // the highlight color itself.
+                    readonly property bool muted: !!root.notification && root.notification.notificationsDisabled
+
                     anchors {
                         right: parent.right
                         verticalCenter: parent.verticalCenter
                         margins: Config.scaled(10, bar.uiScale)
                     }
 
-                    border.width: Config.scaled(2, bar.uiScale)
+                    border.width: notificationButton.muted ? 0 : Config.scaled(2, bar.uiScale)
                     border.color: Theme.fgcolor
                     width: bar.buttonHeight
                     height: bar.buttonHeight
                     color: notifmouseArea.containsMouse ? Theme.fgcolorhover : "transparent"
+
+                    DashedBorder {
+                        visible: notificationButton.muted
+                        color: Theme.fgcolor
+                        // As the workspace widget's dashed boxes.
+                        thickness: Config.scaled(2, bar.uiScale)
+                        dash: Config.scaled(6, bar.uiScale)
+                        gap: Config.scaled(4, bar.uiScale)
+                    }
 
                     MouseArea {
                         id: notifmouseArea
@@ -421,22 +435,15 @@ Scope {
                         // with itself.
                         anchors.fill: parent
                         anchors.margins: Config.scaled(3, bar.uiScale)
-                        source: Quickshell.iconPath(
-                            (root.notification && root.notification.notificationsDisabled)
-                                ? "notifications-disabled-symbolic"
-                                : "notifications-symbolic")
+                        source: Quickshell.iconPath(notificationButton.muted
+                            ? "notifications-disabled-symbolic"
+                            : "notifications-symbolic")
                     }
 
                     ColorOverlay {
                         anchors.fill: notifIcon
                         source: notifIcon
-                        // Red while muted - the same "this is off/blocked"
-                        // signal as the disabled-bell icon itself, layered
-                        // on top of it rather than replacing the icon
-                        // swap, per the request.
-                        color: (root.notification && root.notification.notificationsDisabled)
-                            ? Config.fgcolorred
-                            : Theme.fgcolor
+                        color: Theme.fgcolor
                     }
                 }
             }
