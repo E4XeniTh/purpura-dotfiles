@@ -325,7 +325,9 @@ works a whole Material palette out from the highlight color - every
   (`python-pywalfox`, from the AUR) and registers it with Firefox; add the
   [Pywalfox add-on](https://addons.mozilla.org/firefox/addon/pywalfox/) to
   Firefox once and press its "Fetch Pywal colors". Which of the colors goes
-  where is the add-on's own palette template, in its settings.
+  where is the add-on's own palette template, in its settings. **Theme
+  Firefox** (Settings > General > Style > Palette) turns it off: Firefox
+  then keeps the colors it has, until the add-on's "Disable theme".
 - **btop**: a `purpura` theme in `~/.config/btop/themes/`, once btop has a
   config folder - pick it in btop's options.
 - **Your own matugen config**: with a `~/.config/matugen/config.toml` of your

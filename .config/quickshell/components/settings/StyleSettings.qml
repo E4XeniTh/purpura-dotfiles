@@ -492,6 +492,22 @@ ColumnLayout {
     }
 
     CheckRow {
+        visible: Matugen.available
+        uiScale: root.uiScale
+        text: "Theme Firefox"
+        checked: Matugen.firefox
+        onToggled: Matugen.setFirefox(!Matugen.firefox)
+    }
+
+    SettingHint {
+        visible: Matugen.available
+        uiScale: root.uiScale
+        text: Matugen.hasPywalfox
+            ? "Firefox follows the accent through the Pywalfox add-on: add it from addons.mozilla.org and press its \"Fetch Pywal colors\" once. Turned off, Firefox keeps the colors it has - the add-on's \"Disable theme\" takes them away."
+            : "Needs the Pywalfox add-on from addons.mozilla.org, and its helper on this computer - python-pywalfox, which ./purpura.sh --install offers."
+    }
+
+    CheckRow {
         visible: Matugen.available && Matugen.hasUserConfig
         uiScale: root.uiScale
         text: "Run my own matugen config too"
