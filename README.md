@@ -305,10 +305,14 @@ accent color, where they use it.
 ### The rest of the palette: matugen
 
 Everything above keeps purpura's own look: black, and shades of the one
-color. For what needs more colors than that, [matugen](https://github.com/InioX/matugen)
-works a whole Material palette out from the highlight color - every
-`--recolor-live` runs it, right after the configs above, and so does
-`--install`. Its config and templates are `.config/purpura/matugen/`:
+color. [matugen](https://github.com/InioX/matugen) carries the color on to
+the apps below - every `--recolor-live` runs it, right after the configs
+above, and so does `--install`. Its configs and templates are
+`.config/purpura/matugen/`. With the **Purpura** palette style, the default
+(`purpura.toml`), they keep that look too: the color and lighter and darker
+shades of it on AMOLED black, kitty with its own theme and usual 16 colors,
+Firefox's text in the color. Any other style (`config.toml`) has matugen
+work out a whole Material palette from the color instead:
 
 - **kitty's 16 colors** (`kitty/purpura-colors.conf`, which `kitty.conf`
   takes in after its own theme): red, green, yellow, blue, magenta and cyan
@@ -355,7 +359,8 @@ Settings > General > Style has matugen's side under the sliders:
   the main monitor, which is drawn in the color already: then it's the next
   monitor that has an image of its own. Moving a slider or clicking a color
   turns Follow the wallpaper off.
-- **Palette**: matugen's style - Fidelity (the default) and Content stay
+- **Palette**: the style - Purpura (the default), the color on black as
+  above; then matugen's own: Fidelity and Content stay
   closest to the color, Tonal Spot is Material You's calmer look, Vibrant,
   Expressive, Rainbow and Fruit Salad wander further in hue, Neutral and
   Monochrome go grey - and a row of what it came out as. Changing it runs
