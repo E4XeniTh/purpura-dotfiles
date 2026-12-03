@@ -51,3 +51,8 @@
 
 # Python's bytecode caches, from running the install scripts.
 __pycache__/
+
+# matugen (Settings > General > Style > Palette): its settings, and what it
+# writes into folders --link links to this checkout.
+.config/kitty/purpura-colors.conf
+.config/mpv/purpura-colors.conf

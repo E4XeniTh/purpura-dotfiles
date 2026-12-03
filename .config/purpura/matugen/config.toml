@@ -1,0 +1,79 @@
+# purpura's matugen config: the Material palette matugen works out from the
+# accent color (Settings > General > Style), and the apps it's written out for.
+#
+# purpura.sh runs it every time the accent changes, once the shell's done
+# fading to it (--recolor-live), and after --install:
+#
+#   matugen color hex "#9600fa" -c ~/.config/purpura/matugen/config.toml \
+#       -m dark -t scheme-fidelity
+#
+# -t is the palette style picked in Settings > General > Style (kept in
+# ~/.config/quickshell/matugensettings.json). Then purpura.sh hands each app
+# its colors - see apply_matugen() there.
+#
+# This covers what purpura's own recolor (install/recolor.py, and the shell,
+# GTK and Qt following the accent live) doesn't: a whole palette worked out
+# from the accent - the terminal's 16 colors, the fish prompt and its syntax
+# colors, mpv's player controls, Firefox (through Pywalfox) and btop. The
+# shell, GTK, Qt, KDE apps, rofi and Hyprland's borders keep purpura's own
+# black-and-accent look and fade live; matugen leaves them alone.
+#
+# Your own ~/.config/matugen/config.toml, if you have one, is run with the
+# same color and palette style right after this one (unless that's turned off
+# in Settings > General > Style), so any app with a matugen template follows
+# the accent too.
+#
+# Generated files purpura keeps for itself go to ~/.local/state/purpura/matugen/
+# (always that path - matugen can't read $XDG_STATE_HOME here).
+
+[config]
+
+# The terminal's colors, nudged toward the accent's hue (blend: matugen's
+# Material "harmonize", at most 15 degrees), so red stays red but sits with
+# the accent. Each comes out as colors.<name> (light, for the dark scheme),
+# on_<name>, <name>_container, on_<name>_container and <name>_source (as
+# given here).
+[config.custom_colors]
+red = { color = "#ff5555", blend = true }
+green = { color = "#50fa7b", blend = true }
+yellow = { color = "#f1fa8c", blend = true }
+blue = { color = "#6c8cff", blend = true }
+magenta = { color = "#ff79c6", blend = true }
+cyan = { color = "#8be9fd", blend = true }
+
+# kitty's 16 colors. kitty.conf takes them in with `globinclude` after its own
+# theme block, so they win over its color7/color15; purpura.sh tells kitty to
+# reload (SIGUSR1).
+[templates.kitty]
+input_path = "./templates/kitty-colors.conf"
+output_path = "~/.config/kitty/purpura-colors.conf"
+
+# mpv's player controls (uosc): mpv.conf includes this.
+[templates.mpv]
+input_path = "./templates/mpv-colors.conf"
+output_path = "~/.config/mpv/purpura-colors.conf"
+
+# The fish prompt (tide) and fish's syntax colors, as universal variables:
+# purpura.sh runs it with fish, and every open fish takes them at once.
+[templates.fish]
+input_path = "./templates/fish-colors.fish"
+output_path = "~/.local/state/purpura/matugen/fish-colors.fish"
+
+# Firefox, through Pywalfox: purpura.sh copies it to ~/.cache/wal/colors.json
+# (where Pywalfox reads its colors) and runs `pywalfox update` - only when
+# Pywalfox is installed.
+[templates.pywalfox]
+input_path = "./templates/pywalfox.json"
+output_path = "~/.local/state/purpura/matugen/pywalfox.json"
+
+# btop: purpura.sh copies it to ~/.config/btop/themes/purpura.theme when btop
+# has a config folder. Pick "purpura" in btop's options (Esc, Options, Color
+# theme).
+[templates.btop]
+input_path = "./templates/btop.theme"
+output_path = "~/.local/state/purpura/matugen/btop.theme"
+
+# The whole palette, for the Style page's preview and for your own scripts.
+[templates.palette]
+input_path = "./templates/palette.json"
+output_path = "~/.local/state/purpura/matugen/palette.json"
