@@ -4,10 +4,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// matugen, as the shell sees it (Settings > General > Style). matugen works out
-// a whole Material palette from the accent - purpura.sh --recolor-live runs it
-// (.config/purpura/matugen) whenever the accent changes, for the terminal's 16
-// colors, fish and its prompt, mpv, Firefox (Pywalfox) and btop. Here:
+// matugen, as the shell sees it (Settings > General > Style). matugen colors
+// the terminal, fish and its prompt, mpv, Firefox (Pywalfox) and btop from the
+// accent - in Purpura's own style, the accent and its shades on black, or a
+// whole Material palette in one of matugen's - and purpura.sh --recolor-live
+// runs it (.config/purpura/matugen) whenever the accent changes. Here:
 //
 //  - the palette style it's run with, whether Firefox gets its colors
 //    (through Pywalfox) and whether your own ~/.config/matugen/config.toml
@@ -29,8 +30,11 @@ Singleton {
     id: root
 
     // ---------------- the palette style ----------------
-    // matugen's scheme types, closest to the accent first.
+    // Purpura's own - the accent and its shades on black, the default
+    // (.config/purpura/matugen/purpura.toml) - then matugen's scheme types,
+    // closest to the accent first.
     readonly property var types: [
+        { value: "purpura", label: "Purpura" },
         { value: "scheme-fidelity", label: "Fidelity" },
         { value: "scheme-content", label: "Content" },
         { value: "scheme-tonal-spot", label: "Tonal Spot" },
@@ -42,7 +46,7 @@ Singleton {
         { value: "scheme-monochrome", label: "Monochrome" }
     ]
 
-    property string type: "scheme-fidelity"
+    property string type: "purpura"
     property bool userConfig: true
     property bool followWallpaper: false
     // Firefox in the palette, through Pywalfox (purpura.sh's matugen_firefox).
