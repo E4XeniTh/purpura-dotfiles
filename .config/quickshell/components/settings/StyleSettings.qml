@@ -485,8 +485,9 @@ ColumnLayout {
         text: "Colors the terminal, fish, mpv, Firefox and btop from the accent."
     }
 
+    // Only with a browser Pywalfox can theme.
     CheckRow {
-        visible: Matugen.available
+        visible: Matugen.available && Matugen.hasBrowser
         uiScale: root.uiScale
         text: "Theme Firefox"
         checked: Matugen.firefox
@@ -494,11 +495,9 @@ ColumnLayout {
     }
 
     SettingHint {
-        visible: Matugen.available
+        visible: Matugen.available && Matugen.hasBrowser
         uiScale: root.uiScale
-        text: Matugen.hasPywalfox
-            ? "Needs the Pywalfox add-on; press its \"Fetch Pywal colors\" once."
-            : "Needs the Pywalfox add-on and python-pywalfox."
+        text: "Needs the Pywalfox add-on: restart Firefox once, then press its \"Fetch Pywal colors\"."
     }
 
     CheckRow {
