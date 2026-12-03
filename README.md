@@ -353,7 +353,7 @@ work out a whole Material palette from the color instead:
 Settings > General > Style has matugen's side under the sliders:
 
 - **Wallpaper**: the colors matugen finds in the main monitor's wallpaper,
-  best first, each lightened to at least 60% Lightness, as a wallpaper's
+  best first, each lightened to at least 65% Lightness, as a wallpaper's
   colors are often too dark for one - click one to make it the color. **Follow the wallpaper** does
   that by itself with the best one each time the wallpaper changes (a
   Dynamic wallpaper's next image, say). Not with Purpura's own wallpaper on

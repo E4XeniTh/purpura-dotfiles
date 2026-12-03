@@ -259,7 +259,7 @@ Singleton {
     // colors are often too dark to read as one, and otherwise kept inside
     // the sliders' range, like a hex typed in. "" for a grey, which has no
     // hue to go on, or for anything that isn't a color.
-    readonly property real wallpaperMinLightness: 0.6
+    readonly property real wallpaperMinLightness: 0.65
 
     function wallpaperAccent(hex) {
         if (hex === "") return ""
