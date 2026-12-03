@@ -28,6 +28,7 @@ out to be copied straight into place.
 | **Night light** | Settings > General > Night Light: a warm tint over every screen, through hyprsunset, with a strength and a daily schedule that fades it in and out. Disable During Fullscreen (on unless turned off): while an app is fullscreen on any screen, the tint fades out as if switched off, and comes back once nothing is - the setting and the schedule stay as they are |
 | **Highlight color** | Settings > General > Style > Accent Color: slide along the hue spectrum, then set how colorful and how light (never so grey, dark or pale that it stops reading on black), or click the hex under Accent and type one in, and keep up to three as presets beside it. The shell, Hyprland's borders and the Purpura wallpaper follow as you drag, and open GTK and Qt apps fade to it once you let go (see [The highlight color](#the-highlight-color)). Right after, the configs apps only read when they start (kitty, rofi...) are recolored too, without closing anything |
 | **Wallpaper** | Settings > General > Style > Wallpaper, for each monitor: **Purpura**, the default - the wallpaper purpura comes with, in the highlight color and changing with it - or one of your own: **Static** (one image) or **Dynamic** (a folder's images taking turns, every so many seconds, minutes or hours, shuffled or not). Drawn by purpura's own wallpaper, in place of hyprpaper (see [The wallpaper](#the-wallpaper)) |
+| **Wallpaper carousel** | Hold META + Y: the bar and windows fade out, and the wallpaper shrinks into a frame on the left, with the other wallpapers the shell knows above and below it and the accent's sliders and three switches on the right; let go and it plays back the other way. Up/Down picks a wallpaper, Left/Right moves to the sliders and switches, Enter flips a switch (see [The wallpaper carousel](#the-wallpaper-carousel)) |
 | **Avatar** | Settings > General > Style > Avatar: the image the lock screen, the dashboard and rofi show, `~/.face` unless you type another path, optionally following the highlight color (see [The avatar](#the-avatar)) |
 | **Mouse & input languages** | Settings > General > Input: mouse sensitivity and acceleration, and the keyboard languages you type in. With more than one, META + - switches to the next and shows which is on. Kept after Hyprland config reloads. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Shortcuts** | Settings tab with a clickable keyboard and mouse: bound keys and buttons are lit, and clicking one adds or removes its binds. The mouse has left, right and middle click, the wheel's up and down, and Forward and Back on its side; the + below the wheel opens the rest (a tilting wheel, extra buttons 6 - 16 and the F13 - F24 keys many-button mice send), where pressing a button finds it too. Mouse buttons can also drag or resize windows; left click needs a modifier. Saved to `hypr/shortcuts.lua`, which `hyprland.lua` loads with `dofile`. An existing `hyprland.lua` needs the `pcall(dofile, ...)` line from the `.example` added by hand, in place of an older `pcall(require, "shortcuts")`: Hyprland reloads its whole config whenever a file it `require`d changes, resetting the monitor layout on every save |
@@ -75,6 +76,7 @@ qs ipc call trayMenu hide              # no toggle/show - see Tray.qml
 qs ipc call clipboard toggle           # show / hide also work
 qs ipc call screenshot show            # toggle / hide also work, see Screenshot.qml
 qs ipc call updater check              # recheck now; toggle / show / hide work the dropdown
+qs ipc call carousel toggle            # the wallpaper carousel, without holding META + Y (Escape closes it)
 ```
 
 ## Install
@@ -427,6 +429,45 @@ color saved in `themesettings.json` by itself. The shader is built at
 install (`make wallpaper`, see below). Until it is, Qt5Compat's
 HueSaturation stands in, which turns the hue and scales the colorfulness,
 but leaves the lightness.
+
+## The wallpaper carousel
+
+Hold **META + Y** (Settings > Shortcuts' "Wallpaper carousel") and the
+monitor the cursor's on turns into a wallpaper picker until you let go:
+
+- The bar and the windows fade out, leaving the wallpaper, which shrinks
+  into a frame on the left, a third of the screen's size, over black. Above
+  and below it are the other wallpapers the shell knows: Purpura's own first,
+  then every image a monitor has shown and every one picked on the Style page
+  (a Static image, or the images picked from a Dynamic folder), folder by
+  folder.
+- **Up / Down** slides the next one into the frame, which stays put, its
+  border in that wallpaper's color. One that stays there for a moment is
+  the monitor's wallpaper.
+- **Left / Right** moves to the three sliders on the right - **Hue**,
+  **Saturation** and **Lightness**, the accent's, as on the Style page - where
+  Up / Down moves the one picked, and on to the switches, in two columns:
+  **Adaptive color** (Follow wallpaper color) over **Shuffle** (a Dynamic
+  wallpaper's), then **Mode** (Purpura, Static or Dynamic). There Up / Down
+  goes from switch to switch and **Enter** flips the one picked.
+- Picking Purpura's own is the Purpura mode; picking an image is Static, or
+  with Mode on Dynamic, that image's folder taking turns from that image on.
+  A slider turns Adaptive color off, as it does on the Style page.
+- Letting go of META or Y plays it all back the other way: the wallpaper in
+  the frame grows to fill the screen and the windows and bar fade back in.
+  Escape, or a click, closes it too.
+
+`hypr/purpura.lua` makes the bind (unless your config has META + Y bound to
+something else, or the carousel bound somewhere else) and holds a submap of
+its own while it's open, so the arrows and Enter reach the carousel rather
+than another bind.
+
+The wallpapers it shows are cached in `~/.cache/purpura/wallpapers/`
+(`$XDG_CACHE_HOME`): a thumbnail of each, made with ImageMagick, and the
+colors matugen finds in it, which Follow wallpaper color uses too, rather
+than asking matugen again for an image it's seen. They fill in in the
+background as images are shown or picked; an image that's gone is
+forgotten.
 
 ## The avatar
 

@@ -387,6 +387,154 @@ part("how apps open", function()
 end)
 
 --#######################################################################################
+--## THE WALLPAPER CAROUSEL                                                             #
+--#######################################################################################
+-- "Wallpaper carousel" (META + Y): held, the shell's carousel of wallpapers comes up on
+-- the monitor under the cursor (components/panels/WallpaperCarousel.qml); let go, it
+-- goes. It's hl.dsp.wallpaper.carousel(), so Settings > Shortcuts can put it on another
+-- combo. Pressing it posts "purpura-carousel,open,<monitor>" on Hyprland's event socket
+-- and switches to a submap of its own, where no other bind is - so the arrows and Enter
+-- go to the carousel, which takes the keyboard, rather than to a bind of META + Up, say.
+-- Letting go of the combo's key, or of every key of one of the modifiers it was pressed
+-- with, posts "purpura-carousel,close" and leaves the submap.
+--
+-- Which keys are down comes from input.keyboard.key, as for the workspace widget (see
+-- workspace.lua, Holding the modifier): every press and release, before any bind sees
+-- it, so the release is never lost to one. The combo's key is whichever was pressed
+-- last before the bind ran, so it's the right one wherever it's bound, and on any
+-- keyboard layout. Escape leaves too, should a release ever go astray (the session
+-- switched away, say), and so does any key let go once it's been up two minutes.
+--
+-- hyprland.lua.example binds it; a hyprland.lua from before doesn't, so it's bound here
+-- once the config has loaded - on META + Y, unless hyprland.lua or shortcuts.lua bound
+-- that combo to something (or unbound it), or bound the carousel somewhere else.
+
+part("wallpaper carousel", function()
+    local SUBMAP = "purpura-carousel"
+    local HOLD_S = 120
+    -- Each modifier's two keys, by keycode (xkb's, the evdev code + 8): left and right.
+    local SIDES = { META = { 133, 134 }, ALT = { 64, 108 }, CTRL = { 37, 105 }, SHIFT = { 50, 62 } }
+    local modOf = {}
+    for name, codes in pairs(SIDES) do
+        for _, code in ipairs(codes) do modOf[code] = name end
+    end
+
+    local down = {}     -- by keycode: held now
+    local lastKey       -- the last key pressed that isn't a modifier
+    local open = false
+    local heldKey, heldMods, openedAt
+
+    local function post(data)
+        hl.dispatch(hl.dsp.event("purpura-carousel," .. data))
+    end
+
+    local close
+    local hasSubmap = false
+    if type(hl.define_submap) == "function" and type(hl.dsp.submap) == "function" then
+        local ok, err = pcall(hl.define_submap, SUBMAP, function()
+            hl.bind("escape", function() close() end, { ignore_mods = true })
+        end)
+        hasSubmap = ok
+        if not ok then report("wallpaper carousel", err) end
+    end
+
+    close = function()
+        if not open then return end
+        open = false
+        if hasSubmap then pcall(hl.dispatch, hl.dsp.submap("reset")) end
+        post("close")
+    end
+
+    local function anyDown(name)
+        for _, code in ipairs(SIDES[name]) do
+            if down[code] then return true end
+        end
+        return false
+    end
+
+    local function openHere()
+        heldKey = lastKey
+        heldMods = {}
+        for name in pairs(SIDES) do
+            if anyDown(name) then heldMods[name] = true end
+        end
+        open, openedAt = true, os.time()
+        if hasSubmap then pcall(hl.dispatch, hl.dsp.submap(SUBMAP)) end
+        local monitor = hl.get_monitor_at_cursor()
+        post("open," .. (isObject(monitor) and monitor.name or ""))
+    end
+
+    hl.on("input.keyboard.key", function(code, _, state)
+        local ok, err = pcall(function()
+            local isDown = state ~= 0 -- 0 is a release
+            down[code] = isDown or nil
+            if isDown then
+                if not modOf[code] then lastKey = code end
+                return
+            end
+            if not open then return end
+            local mod = modOf[code]
+            if code == heldKey or (mod and heldMods[mod] and not anyDown(mod))
+                    or os.time() - openedAt > HOLD_S then
+                close()
+            end
+        end)
+        if not ok then report("wallpaper carousel", err) end
+    end)
+
+    if type(hl.dsp.wallpaper) ~= "table" then hl.dsp.wallpaper = {} end
+    local made = setmetatable({}, { __mode = "k" }) -- every action carousel() has made
+    hl.dsp.wallpaper.carousel = function()
+        local action = function()
+            -- Held, a key repeats: it's open already.
+            if open then return end
+            local ok, err = pcall(openHere)
+            if not ok then report("wallpaper carousel", err) end
+        end
+        made[action] = true
+        return action
+    end
+
+    -- The default bind, for a config with none (see above).
+    local MODIFIERS = {
+        SUPER = "SUPER", WIN = "SUPER", LOGO = "SUPER", MOD4 = "SUPER", META = "SUPER",
+        CTRL = "CTRL", CONTROL = "CTRL", ALT = "ALT", MOD1 = "ALT", SHIFT = "SHIFT",
+    }
+    local function comboOf(keys)
+        local mods, key = {}, ""
+        for token in keys:gmatch("[^+]+") do
+            local name = token:gsub("%s", ""):upper()
+            if MODIFIERS[name] then mods[#mods + 1] = MODIFIERS[name] elseif name ~= "" then key = name end
+        end
+        table.sort(mods)
+        return table.concat(mods, "+") .. "+" .. key
+    end
+    local DEFAULT_KEYS = mainMod .. " + Y"
+    local defaultCombo = comboOf(DEFAULT_KEYS)
+    local used, bound = false, false
+
+    local bind = hl.bind
+    hl.bind = function(keys, action, ...)
+        if action ~= nil and made[action] then bound = true end
+        if type(keys) == "string" and comboOf(keys) == defaultCombo then used = true end
+        return bind(keys, action, ...)
+    end
+    local unbind = hl.unbind
+    if unbind then
+        hl.unbind = function(keys, ...)
+            if type(keys) == "string" and comboOf(keys) == defaultCombo then used = true end
+            return unbind(keys, ...)
+        end
+    end
+
+    hl.on("config.reloaded", function()
+        if used or bound then return end
+        local ok, err = pcall(bind, DEFAULT_KEYS, hl.dsp.wallpaper.carousel(), { description = "Wallpaper carousel" })
+        if not ok then report("wallpaper carousel", err) end
+    end)
+end)
+
+--#######################################################################################
 --## THE SHELL'S LAYERS                                                                 #
 --#######################################################################################
 -- The lock screen is a real session lock rather than a layer, so no rule here: its
@@ -409,6 +557,13 @@ part("layer rules", function()
     -- around it (see components/panels/DropdownConsole.qml).
     hl.layer_rule({
         match   = { namespace = "dropdownconsole" },
+        no_anim = true,
+    })
+
+    -- The wallpaper carousel fades and shrinks the wallpaper itself (see
+    -- components/panels/WallpaperCarousel.qml): no fade of Hyprland's over that.
+    hl.layer_rule({
+        match   = { namespace = "purpura-carousel" },
         no_anim = true,
     })
 end)

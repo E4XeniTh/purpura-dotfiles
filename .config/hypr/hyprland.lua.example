@@ -226,6 +226,11 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
     hl.bind(mainMod .. " + grave", hl.dsp.global("quickshell:dropdownconsole"), { description = "Dropdown console" })
     hl.bind(mainMod .. " + BackSpace", hl.dsp.global("quickshell:manualdim"), { description = "Manual dim" })
     hl.bind(mainMod .. " + minus", hl.dsp.global("quickshell:inputlanguage"), { description = "Next input language" })
+    -- Held down: the wallpaper carousel, let go of to close it - purpura.lua's, so only
+    -- with that loaded.
+    if type(hl.dsp.wallpaper) == "table" and hl.dsp.wallpaper.carousel then
+        hl.bind(mainMod .. " + Y", hl.dsp.wallpaper.carousel(), { description = "Wallpaper carousel" })
+    end
 
     hl.bind(mainMod .. " + 1", hl.dsp.focus({ workspace = 1 }), { description = "Go to workspace 1" })
     hl.bind(mainMod .. " + 2", hl.dsp.focus({ workspace = 2 }), { description = "Go to workspace 2" })

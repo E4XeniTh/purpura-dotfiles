@@ -171,6 +171,8 @@ Item {
         { label: "Dropdown console", lua: "hl.dsp.global(\"quickshell:dropdownconsole\")" },
         { label: "Manual dim", lua: "hl.dsp.global(\"quickshell:manualdim\")" },
         { label: "Next input language", lua: "hl.dsp.global(\"quickshell:inputlanguage\")" },
+        // purpura.lua's: held, the wallpaper carousel (panels/WallpaperCarousel.qml).
+        { label: "Wallpaper carousel", lua: "hl.dsp.wallpaper.carousel()" },
         { label: "Global shortcuts", global: true }
     ]
     readonly property bool selectedIsButton: !!root.selectedKey && MouseLayout.isButton(root.selectedKey.sym)
@@ -260,7 +262,9 @@ Item {
         const mod = locals.mainMod || "SUPER"
         const defaults = [
             { combo: mod + " + Tab", lua: ["hl.dsp.workspace.next_on_hovered()"] },
-            { combo: mod + " + CTRL + Tab", lua: ["hl.dsp.workspace.send_to_empty()", "hl.dsp.workspace.new_on_hovered()"] }
+            { combo: mod + " + CTRL + Tab", lua: ["hl.dsp.workspace.send_to_empty()", "hl.dsp.workspace.new_on_hovered()"] },
+            // And the wallpaper carousel, purpura.lua's the same way.
+            { combo: mod + " + Y", lua: ["hl.dsp.wallpaper.carousel()"] }
         ]
         const bound = Object.keys(found).map(id => found[id])
         for (const d of defaults) {

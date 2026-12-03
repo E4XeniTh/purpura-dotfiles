@@ -15,6 +15,9 @@
 //     image: static's image,
 //     folder, excluded (the folder's images left out, by file name),
 //     interval (seconds), shuffle: dynamic's,
+//     first, firstAt: dynamic's image to show next, by file name - the
+//            wallpaper carousel (META + Y) picks one this way - once for
+//            each firstAt (when it was picked, in ms),
 //     fit: "fill" | "fit" | "stretch" - static's and dynamic's }
 // Every field stays when the mode changes, so going back to one finds it
 // as it was left.
@@ -74,6 +77,8 @@ function normalizeEntry(raw) {
         excluded: Array.isArray(e.excluded) ? e.excluded.filter(n => typeof n === "string") : [],
         interval: clampInterval(e.interval),
         shuffle: e.shuffle !== false,
+        first: typeof e.first === "string" ? e.first : "",
+        firstAt: Number(e.firstAt) > 0 ? Math.round(Number(e.firstAt)) : 0,
         fit: FITS.some(f => f.value === e.fit) ? e.fit : "fill"
     }
 }

@@ -62,6 +62,8 @@ Item {
     property int position: 0
     property string listedFolder: ""
     property bool advancePending: false
+    // The entry's firstAt last shown (see listed()).
+    property double firstDone: 0
 
     // { file, recolored, fit } - null while the folder's being looked at
     // (what's on screen stays till then).
@@ -149,6 +151,21 @@ Item {
         }
         root.position = Math.max(0, root.playlist.indexOf(showing))
         root.listedFolder = folder
+        // One picked to show next (the wallpaper carousel): shown now, in
+        // the place of the one showing, the turns carrying on from there.
+        if (e.firstAt > 0 && e.firstAt !== root.firstDone) {
+            root.firstDone = e.firstAt
+            const at = root.playlist.indexOf(e.first)
+            if (at >= 0 && e.first !== showing) {
+                const list = root.playlist.filter(n => n !== e.first)
+                const here = Math.min(root.position, list.length)
+                list.splice(here, 0, e.first)
+                root.playlist = list
+                root.position = here
+                root.advancePending = false
+                return
+            }
+        }
         if (root.advancePending) {
             root.advancePending = false
             root.advance()

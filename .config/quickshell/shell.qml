@@ -109,6 +109,10 @@ Scope {
 
   WorkspaceOsd { shellScale: uiScaleSetting.value }
 
+  // META + Y, held: the wallpapers the shell knows (WallpaperCache.qml), the
+  // accent's sliders, and Adaptive color, Mode and Shuffle.
+  WallpaperCarousel { shellScale: uiScaleSetting.value; locked: lockScreen.locked }
+
   // matugen (Settings > General > Style) takes the accent from the main
   // monitor's wallpaper - and with this, it's there from startup, so Follow the
   // wallpaper works with Settings closed.

@@ -229,6 +229,15 @@ Singleton {
             root.colorsFrom = ""
             return
         }
+        // Found before (WallpaperCache.qml keeps them): no need to ask again.
+        const cached = WallpaperCache.colorsOf(root.wallpaper)
+        if (cached) {
+            root.wallpaperColors = root.accentsOf(cached)
+            root.colorsFrom = root.wallpaper
+            root.known[root.wallpaper] = root.wallpaperColors
+            root.follow()
+            return
+        }
         // One at a time: a newer image waits for the one being read.
         if (finder.running) {
             finder.again = true
@@ -248,12 +257,9 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const found = []
-                for (const line of text.split("\n")) {
-                    const hex = root.wallpaperAccent(Theme.normalize(line))
-                    if (hex !== "" && !found.includes(hex)) found.push(hex)
-                }
-                root.wallpaperColors = found.slice(0, 4)
+                const raw = root.sourceColors(text)
+                WallpaperCache.remember(finder.image, raw)
+                root.wallpaperColors = root.accentsOf(raw)
                 root.colorsFrom = finder.image
                 root.known[finder.image] = root.wallpaperColors
                 root.follow()
@@ -275,6 +281,26 @@ Singleton {
     // the sliders' range, like a hex typed in. "" for a grey, which has no
     // hue to go on, or for anything that isn't a color.
     readonly property real wallpaperMinLightness: 0.65
+
+    // matugen's lines as the colors it found, best first.
+    function sourceColors(text) {
+        const found = []
+        for (const line of String(text).split("\n")) {
+            const hex = Theme.normalize(line)
+            if (hex !== "" && !found.includes(hex)) found.push(hex)
+        }
+        return found
+    }
+
+    // Those as accents (wallpaperAccent()), at most 4.
+    function accentsOf(raw) {
+        const found = []
+        for (const c of raw || []) {
+            const hex = root.wallpaperAccent(c)
+            if (hex !== "" && !found.includes(hex)) found.push(hex)
+        }
+        return found.slice(0, 4)
+    }
 
     function wallpaperAccent(hex) {
         if (hex === "") return ""
@@ -298,6 +324,8 @@ Singleton {
         const p = root.pending
         if (!root.followWallpaper || !p || typeof p.file !== "string" || p.file === "") return
         if (p.file === root.preparing) return
+        if (!root.known[p.file] && WallpaperCache.colorsOf(p.file))
+            root.known[p.file] = root.accentsOf(WallpaperCache.colorsOf(p.file))
         if (root.known[p.file]) {
             root.letGo(p.file, root.known[p.file])
             return
@@ -321,13 +349,10 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const found = []
-                for (const line of text.split("\n")) {
-                    const hex = root.wallpaperAccent(Theme.normalize(line))
-                    if (hex !== "" && !found.includes(hex)) found.push(hex)
-                }
                 const file = root.preparing
-                root.known[file] = found.slice(0, 4)
+                const raw = root.sourceColors(text)
+                WallpaperCache.remember(file, raw)
+                root.known[file] = root.accentsOf(raw)
                 if (root.followWallpaper) root.letGo(file, root.known[file])
                 else Theme.goWallpaper(file)
             }
