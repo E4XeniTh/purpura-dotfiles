@@ -97,8 +97,9 @@ The installer:
   are recolored (`install/recolor.py`)
 - installs the packages listed below from the Arch repos and the AUR
   (offering to set up `yay` if you have no AUR helper): rofi, Dolphin, fish
-  and fastfetch come along, and only Solaar and Pywalfox (Firefox following
-  the color) are asked about first
+  and fastfetch come along, and only Solaar is asked about first. With
+  Firefox, Waterfox or LibreWolf about, installed or as a Flatpak, Pywalfox
+  comes along too, from PyPI with pipx
 - has matugen work out the rest of the palette from the color, for kitty's
   16 colors, fish, mpv, Firefox and btop (see
   [The rest of the palette: matugen](#the-rest-of-the-palette-matugen))
@@ -319,15 +320,24 @@ works a whole Material palette out from the highlight color - every
   black (`mpv/purpura-colors.conf`, which `mpv.conf` includes).
 - **Firefox**, through [Pywalfox](https://github.com/Frewacom/pywalfox):
   matugen writes Pywalfox's colors (`~/.cache/wal/colors.json`) and
-  `pywalfox update` has every open Firefox take them at once - toolbar and
+  `pywalfox update` has every open browser take them at once - toolbar and
   tabs in near-black shades of the color, the color itself for icons and
-  highlights, a light shade of it for text. The installer offers Pywalfox
-  (`python-pywalfox`, from the AUR) and registers it with Firefox; add the
-  [Pywalfox add-on](https://addons.mozilla.org/firefox/addon/pywalfox/) to
-  Firefox once and press its "Fetch Pywal colors". Which of the colors goes
-  where is the add-on's own palette template, in its settings. **Theme
-  Firefox** (Settings > General > Style > Palette) turns it off: Firefox
-  then keeps the colors it has, until the add-on's "Disable theme".
+  highlights, a light shade of it for text. Waterfox and LibreWolf too.
+  With any of them installed or as a Flatpak, the installer gets Pywalfox
+  from PyPI (`pipx install pywalfox` - the AUR's `python-pywalfox` isn't
+  kept up) and registers it with each, the way `pywalfox install` would.
+  A Flatpak can't start Pywalfox from inside its sandbox, so it gets a
+  script in its own folder (`~/.var/app/<Flatpak>/pywalfox-host`) that has
+  `flatpak-spawn --host` start it outside, and is let talk to
+  `org.freedesktop.Flatpak` for that (`flatpak override --user`), as
+  Pywalfox's README has it - which lets the browser start other programs
+  outside its sandbox too. Restart the browser once after, add the
+  [Pywalfox add-on](https://addons.mozilla.org/firefox/addon/pywalfox/) and
+  press its "Fetch Pywal colors". Which of the colors goes where is the
+  add-on's own palette template, in its settings. **Theme Firefox**
+  (Settings > General > Style > Palette, there with one of the browsers
+  about) turns it off: the browsers then keep the colors they have, until
+  the add-on's "Disable theme".
 - **btop**: a `purpura` theme in `~/.config/btop/themes/`, once btop has a
   config folder - pick it in btop's options.
 - **Your own matugen config**: with a `~/.config/matugen/config.toml` of your
@@ -489,7 +499,7 @@ package lists are the exact set):
 - `breeze-gtk`, `breeze-icons`, `kde-gtk-config`, `noto-fonts`, `quintom-cursor-theme-git` (AUR) - the GTK theme, icons, font, cursor and GTK modules `gtk-3.0/settings.ini` names
 - `python` - `purpura.sh` uses it to apply the highlight color
 - `matugen` - works out the rest of the palette from the highlight color: kitty's 16 colors, fish and its prompt, mpv's controls, Firefox (with Pywalfox) and btop (see [The rest of the palette: matugen](#the-rest-of-the-palette-matugen)); also finds the colors in the wallpaper for Settings > General > Style
-- `python-pywalfox` (AUR, optional - the installer asks) - has Firefox follow the highlight color, with the Pywalfox add-on
+- `python-pipx`, for [Pywalfox](https://pypi.org/project/pywalfox/) from PyPI - only with Firefox, Waterfox or LibreWolf about (installed or Flatpak): has them follow the highlight color, with the Pywalfox add-on
 - A symbolic icon theme covering `weather-*`, `media-*`, `system-*`, `audio-volume-*`, `battery-000` through `battery-100` (in 10% increments, each with a `-charging` variant) (e.g. Papirus)
 
 **Keybind-launched apps** (swap freely — their `hl.bind` lines in `hyprland.lua`):
