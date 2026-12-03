@@ -417,7 +417,7 @@ ColumnLayout {
     SettingHint {
         visible: Matugen.available
         uiScale: root.uiScale
-        text: "The accent becomes the main monitor's wallpaper's best color each time the wallpaper changes - a Static or Dynamic one, as Purpura's own is drawn in the accent. Moving a slider or picking a swatch turns it off."
+        text: "The accent takes each new wallpaper's main color."
     }
 
     // ---------------- Palette ----------------
@@ -488,7 +488,7 @@ ColumnLayout {
         visible: Matugen.available
         uiScale: root.uiScale
         indented: false
-        text: "matugen works out a whole palette from the accent for the terminal's 16 colors, fish and its prompt, mpv, Firefox (with Pywalfox) and btop. Fidelity and Content stay closest to the accent, Tonal Spot is Material You's calmer look, Vibrant, Expressive, Rainbow and Fruit Salad wander further in hue, Neutral and Monochrome go grey. The shell, GTK, Qt and rofi keep Purpura's own black and accent."
+        text: "Colors the terminal, fish, mpv, Firefox and btop from the accent."
     }
 
     CheckRow {
@@ -503,8 +503,8 @@ ColumnLayout {
         visible: Matugen.available
         uiScale: root.uiScale
         text: Matugen.hasPywalfox
-            ? "Firefox follows the accent through the Pywalfox add-on: add it from addons.mozilla.org and press its \"Fetch Pywal colors\" once. Turned off, Firefox keeps the colors it has - the add-on's \"Disable theme\" takes them away."
-            : "Needs the Pywalfox add-on from addons.mozilla.org, and its helper on this computer - python-pywalfox, which ./purpura.sh --install offers."
+            ? "Needs the Pywalfox add-on; press its \"Fetch Pywal colors\" once."
+            : "Needs the Pywalfox add-on and python-pywalfox."
     }
 
     CheckRow {
@@ -516,16 +516,10 @@ ColumnLayout {
     }
 
     SettingHint {
-        visible: Matugen.available && Matugen.hasUserConfig
-        uiScale: root.uiScale
-        text: "~/.config/matugen/config.toml gets the accent and the style too, right after Purpura's - so whatever you've a matugen template for follows along."
-    }
-
-    SettingHint {
         visible: !Matugen.available
         uiScale: root.uiScale
         indented: false
-        text: "matugen isn't installed, so the terminal, fish, mpv, Firefox and btop keep their colors. ./purpura.sh --update adds it."
+        text: "Needs matugen: ./purpura.sh --update adds it."
     }
 
     // ---------------- Wallpaper ----------------
