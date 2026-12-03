@@ -24,6 +24,8 @@ HYPR_BORDERS=$STATE_DIR/hypr-borders.lua
 LIVE_THEME=$HOME/.config/quickshell/helpers/theme
 # The rest of the palette, worked out from the color by matugen (apply_matugen).
 MATUGEN_CONFIG=$HOME/.config/purpura/matugen/config.toml
+# ...and for the Purpura palette style, the accent and its shades on black.
+MATUGEN_PURPURA_CONFIG=$HOME/.config/purpura/matugen/purpura.toml
 # Where purpura's matugen config writes what purpura hands out itself - always
 # this path, as matugen's config can't read $XDG_STATE_HOME.
 MATUGEN_OUT=$HOME/.local/state/purpura/matugen
@@ -1363,17 +1365,18 @@ refresh_avatar() {
 }
 
 # ---------------- matugen ----------------
-# The rest of the palette: matugen works out a whole Material palette from the
-# color (.config/purpura/matugen/config.toml) and writes it out for what
-# purpura's own recolor doesn't cover - kitty's 16 colors, fish's syntax
-# colors and the tide prompt, mpv's controls (uosc), Firefox (through
-# Pywalfox) and btop - and here each gets its colors. Then your own
+# The rest of the palette: matugen carries the color - in the Purpura style,
+# the default, as shades of it on black (.config/purpura/matugen/purpura.toml);
+# in any of matugen's own, as a whole Material palette worked out from it
+# (config.toml) - on to what purpura's own recolor doesn't cover: kitty's 16
+# colors, fish's syntax colors and the tide prompt, mpv's controls (uosc),
+# Firefox (through Pywalfox) and btop. Here each gets its colors. Then your own
 # ~/.config/matugen/config.toml, if you have one, runs with the same color, so
 # whatever has a matugen template follows the color too. Run by --install and
 # by every --recolor-live: after a color's picked, and after the palette style
 # changes (Settings > General > Style), the color the same. Never fails the
 # run: an app it couldn't do keeps the colors it has.
-MATUGEN_TYPES=(scheme-fidelity scheme-content scheme-tonal-spot scheme-expressive
+MATUGEN_TYPES=(purpura scheme-fidelity scheme-content scheme-tonal-spot scheme-expressive
     scheme-vibrant scheme-rainbow scheme-fruit-salad scheme-neutral scheme-monochrome)
 
 # matugensettings.json's KEY (written by the Style page), or DEFAULT.
@@ -1394,7 +1397,7 @@ file_sum() {
 }
 
 apply_matugen() {
-    local type out kitty=$HOME/.config/kitty/purpura-colors.conf kitty_before
+    local type config scheme out kitty=$HOME/.config/kitty/purpura-colors.conf kitty_before
     ensure_mpv_colors
     if ! command -v matugen >/dev/null; then
         info "matugen isn't installed, so the terminal, fish, mpv, Firefox and btop keep the colors they have (it's in the package list - run without --no-packages, or install matugen)."
@@ -1404,15 +1407,25 @@ apply_matugen() {
         warn "${MATUGEN_CONFIG/#$HOME/\~} is missing, so the terminal, fish, mpv, Firefox and btop keep the colors they have - ./purpura.sh --install brings it back."
         return 0
     fi
-    type=$(matugen_setting type scheme-fidelity)
+    type=$(matugen_setting type purpura)
     if [[ " ${MATUGEN_TYPES[*]} " != *" $type "* ]]; then
-        warn "Unknown palette style \"$type\" in ${MATUGEN_SETTINGS/#$HOME/\~} - using scheme-fidelity."
-        type=scheme-fidelity
+        warn "Unknown palette style \"$type\" in ${MATUGEN_SETTINGS/#$HOME/\~} - using Purpura's."
+        type=purpura
+    fi
+    # The Purpura style is a config of its own, not one of matugen's styles -
+    # which then makes no difference to it, nor to your own config's run.
+    config=$MATUGEN_CONFIG scheme=$type
+    if [[ $type == purpura ]]; then
+        config=$MATUGEN_PURPURA_CONFIG scheme=scheme-fidelity
+        if [[ ! -f $config ]]; then
+            warn "${config/#$HOME/\~} is missing, so the terminal, fish, mpv, Firefox and btop keep the colors they have - ./purpura.sh --install brings it back."
+            return 0
+        fi
     fi
 
     kitty_before=$(file_sum "$kitty")
     # --continue-on-error: one template that fails leaves the others to go.
-    if out=$(matugen color hex "#$COLOR" -c "$MATUGEN_CONFIG" -m dark -t "$type" --continue-on-error 2>&1); then
+    if out=$(matugen color hex "#$COLOR" -c "$config" -m dark -t "$scheme" --continue-on-error 2>&1); then
         info "matugen: the #$COLOR palette ($type) for the terminal, fish, mpv, Firefox and btop."
     else
         warn "matugen couldn't write the #$COLOR palette - the terminal, fish, mpv, Firefox and btop keep the colors they have:"
@@ -1425,7 +1438,7 @@ apply_matugen() {
     matugen_fish
     matugen_firefox
     matugen_btop
-    matugen_user_config "$type"
+    matugen_user_config "$scheme"
 }
 
 # mpv.conf includes purpura-colors.conf, which matugen writes - but not
