@@ -17,6 +17,16 @@
  * Like KDE's colorreload-gtk-module, which reloads colors.css when it
  * changes, this sits above it, so the two can be listed together.
  */
+
+/* Loaded into every GTK 3 app - Steam's and other bundled runtimes' too,
+ * whose GLib can be years older than the one this is built against, and a
+ * symbol missing from it stops the app from starting at all. So nothing
+ * newer than GLib 2.32 (the oldest Steam runtime's), not even what newer
+ * headers turn a call into: without this, g_string_free(s, FALSE) becomes
+ * GLib 2.76's g_string_free_and_steal(). */
+#define GLIB_VERSION_MIN_REQUIRED GLIB_VERSION_2_32
+#define GLIB_VERSION_MAX_ALLOWED GLIB_VERSION_2_32
+
 #include <gio/gio.h>
 #include <gtk/gtk.h>
 #include <string.h>
@@ -126,7 +136,9 @@ static void apply(void)
     if (purpura_rgb_equal(current_color, installed_color)) {
         if (provider) {
             gtk_style_context_remove_provider_for_screen(screen, GTK_STYLE_PROVIDER(provider));
-            g_clear_object(&provider);
+            /* Not g_clear_object(): GLib 2.34's (see the top). */
+            g_object_unref(provider);
+            provider = NULL;
         }
         return;
     }
