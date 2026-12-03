@@ -1833,19 +1833,9 @@ final_notes() {
     fi
 }
 
-# install/__pycache__ got into git by mistake, and python3 rewrote it
-# whenever it ran the install scripts - an edit of the checkout's own, in
-# the way of the `git pull` that takes it out again. Put back as it was
-# (python3 runs with -B now, so it stays that way).
-tidy_checkout() {
-    git -C "$REPO" ls-files --error-unmatch install/__pycache__ >/dev/null 2>&1 || return 0
-    git -C "$REPO" checkout -q -- install/__pycache__ 2>/dev/null || true
-}
-
 main() {
     parse_args "$@"
     ((EUID != 0)) || die "Run this as your normal user, not root - it asks for sudo when it needs it."
-    tidy_checkout
     if ((TOGGLE_LINKS)); then
         toggle_links
         return
