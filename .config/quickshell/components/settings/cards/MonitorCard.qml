@@ -83,7 +83,7 @@ DashCard {
     // Selecting it only lights up the background; the text goes by its
     // state alone - primary, enabled, disabled - as in the arrangement view.
     // Disabled is the dark shade, not red: red could be the accent itself.
-    color: root.selected ? Theme.fgcolorhover : Config.fillcolor
+    color: root.selected ? Theme.fgcolorselected : Config.fillcolor
     readonly property color textColor: root.isPrimary ? Theme.fgcolorlight
         : (root.pendingEnabled ? Theme.fgcolor : Theme.fgcolordark)
     border.color: root.isPrimary ? Theme.fgcolorlight : (root.pendingEnabled ? Theme.fgcolor : Theme.fgcolordark)
