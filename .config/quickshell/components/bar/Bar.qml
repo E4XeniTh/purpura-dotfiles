@@ -143,6 +143,10 @@ Scope {
             // (or any platform theme) can change for text with no family
             // of its own, like the clock's.
             readonly property real buttonHeight: Config.scaled(34, bar.uiScale)
+            // How far the bar's first box (the tray) and last (the bell) sit
+            // from its ends: as far as every button sits from its top and
+            // bottom, so they're framed evenly.
+            readonly property real edgeInset: (bar.implicitHeight - bar.buttonHeight) / 2
 
             // Explicit (every other panel in this shell sets one too) so
             // Screenshot.qml can find this exact surface via `hyprctl
@@ -199,7 +203,7 @@ Scope {
                     border.color: Theme.fgcolor
                     width: trayWidth < 16 ? 0 : trayWidth + Config.scaled(16, bar.uiScale)
                     implicitHeight: bar.buttonHeight
-                    anchors.margins: Config.scaled(10, bar.uiScale)
+                    anchors.leftMargin: bar.edgeInset
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     screen: modelData
@@ -377,15 +381,15 @@ Scope {
                 Rectangle {
                     id: notificationButton
 
-                    // Notifications switched off (right click): the crossed
-                    // bell, and the border dashed - not red, which could be
-                    // the highlight color itself.
+                    // Notifications switched off (right click): the bell
+                    // struck through, and the border dashed - not red, which
+                    // could be the highlight color itself.
                     readonly property bool muted: !!root.notification && root.notification.notificationsDisabled
 
                     anchors {
                         right: parent.right
                         verticalCenter: parent.verticalCenter
-                        margins: Config.scaled(10, bar.uiScale)
+                        rightMargin: bar.edgeInset
                     }
 
                     border.width: notificationButton.muted ? 0 : Config.scaled(2, bar.uiScale)
@@ -421,6 +425,57 @@ Scope {
                         }
                     }
 
+                    // The one bell, on or off: the icon theme's crossed-out
+                    // bell sits elsewhere in its box than its plain one (one
+                    // can come from Breeze's 16px set and the other from its
+                    // 22px set, 1.5px apart here), so the bell jumped as it
+                    // was switched. Off, the strike's drawn over it here
+                    // instead, in a gap cut out of the bell.
+                    readonly property string bellIcon: Quickshell.iconPath("notifications-symbolic")
+
+                    // Where the theme draws the bell in its box, measured from
+                    // the icon itself: not always the middle - Breeze's 22px
+                    // bell sits a pixel right of and below it. The share of
+                    // the box it's off by, 0 until measured.
+                    Canvas {
+                        id: bellProbe
+
+                        property real offsetX: 0
+                        property real offsetY: 0
+
+                        width: 64
+                        height: 64
+                        // Never seen - only painted, to be read back.
+                        opacity: 0
+                        enabled: false
+
+                        Component.onCompleted: bellProbe.loadImage(notificationButton.bellIcon)
+                        onImageLoaded: bellProbe.requestPaint()
+                        onAvailableChanged: if (bellProbe.available) bellProbe.requestPaint()
+
+                        onPaint: {
+                            const icon = notificationButton.bellIcon
+                            if (!bellProbe.isImageLoaded(icon)) return
+                            const ctx = bellProbe.getContext("2d")
+                            ctx.clearRect(0, 0, bellProbe.width, bellProbe.height)
+                            ctx.drawImage(icon, 0, 0, bellProbe.width, bellProbe.height)
+                            const data = ctx.getImageData(0, 0, bellProbe.width, bellProbe.height).data
+                            let left = bellProbe.width, right = -1, top = bellProbe.height, bottom = -1
+                            for (let y = 0; y < bellProbe.height; ++y) {
+                                for (let x = 0; x < bellProbe.width; ++x) {
+                                    if (data[(y * bellProbe.width + x) * 4 + 3] < 128) continue
+                                    left = Math.min(left, x)
+                                    right = Math.max(right, x)
+                                    top = Math.min(top, y)
+                                    bottom = Math.max(bottom, y)
+                                }
+                            }
+                            if (right < 0) return
+                            bellProbe.offsetX = ((left + right + 1) / 2 - bellProbe.width / 2) / bellProbe.width
+                            bellProbe.offsetY = ((top + bottom + 1) / 2 - bellProbe.height / 2) / bellProbe.height
+                        }
+                    }
+
                     IconImage {
                         id: notifIcon
 
@@ -432,17 +487,87 @@ Scope {
                         // a pixel off-center on one side. Filling with a
                         // single shared margin computes the gap once, on
                         // all four sides at once, so it can't disagree
-                        // with itself.
+                        // with itself. The bell's then moved to the middle
+                        // by whole pixels (bellProbe), and the margins with it.
+                        readonly property real inset: Config.scaled(3, bar.uiScale)
+                        readonly property real boxSize: bar.buttonHeight - 2 * notifIcon.inset
+                        readonly property int shiftX: -Math.round(bellProbe.offsetX * notifIcon.boxSize)
+                        readonly property int shiftY: -Math.round(bellProbe.offsetY * notifIcon.boxSize)
+
                         anchors.fill: parent
-                        anchors.margins: Config.scaled(3, bar.uiScale)
-                        source: Quickshell.iconPath(notificationButton.muted
-                            ? "notifications-disabled-symbolic"
-                            : "notifications-symbolic")
+                        anchors.leftMargin: notifIcon.inset + notifIcon.shiftX
+                        anchors.rightMargin: notifIcon.inset - notifIcon.shiftX
+                        anchors.topMargin: notifIcon.inset + notifIcon.shiftY
+                        anchors.bottomMargin: notifIcon.inset - notifIcon.shiftY
+                        source: notificationButton.bellIcon
+                        // Drawn through bellColored (and, off, bellCut) below.
+                        visible: false
                     }
 
                     ColorOverlay {
+                        id: bellColored
+
                         anchors.fill: notifIcon
                         source: notifIcon
+                        color: Theme.fgcolor
+                        visible: !notificationButton.muted || !bellCut.cuts
+                    }
+
+                    // The strike's lane, cut out of the bell while it's off:
+                    // the strike and a gap either side of it.
+                    Item {
+                        id: strikeLane
+
+                        anchors.fill: notifIcon
+                        visible: false
+
+                        Rectangle {
+                            visible: notificationButton.muted
+                            // On the button's middle, which the icon's moved off by its shift.
+                            x: strikeLane.width / 2 - notifIcon.shiftX - width / 2
+                            y: strikeLane.height / 2 - notifIcon.shiftY - height / 2
+                            width: strike.width + 2 * strike.gap
+                            height: strike.height + 2 * strike.gap
+                            rotation: 45
+                            antialiasing: true
+                            color: "black"
+                        }
+                    }
+
+                    OpacityMask {
+                        id: bellCut
+
+                        // Its `invert` (everything but the lane) is set once
+                        // it's there rather than declared: a Qt5Compat without
+                        // it then only loses the gap, not the whole bar.
+                        property bool cuts: false
+
+                        anchors.fill: notifIcon
+                        visible: notificationButton.muted && bellCut.cuts
+                        source: bellColored
+                        maskSource: strikeLane
+
+                        Component.onCompleted: {
+                            if (!("invert" in bellCut)) return
+                            bellCut.invert = true
+                            bellCut.cuts = true
+                        }
+                    }
+
+                    // Top left to bottom right, as icon themes strike theirs,
+                    // as thick as the bell's own lines (a pixel in 22, which
+                    // symbolic icons are drawn for) and a gap as wide each side.
+                    Rectangle {
+                        id: strike
+
+                        readonly property real gap: strike.height
+
+                        visible: notificationButton.muted
+                        anchors.centerIn: parent
+                        width: Math.round(notifIcon.boxSize * 0.75 * Math.SQRT2)
+                        height: Math.max(1, Math.round(notifIcon.boxSize / 22))
+                        rotation: 45
+                        antialiasing: true
                         color: Theme.fgcolor
                     }
                 }
