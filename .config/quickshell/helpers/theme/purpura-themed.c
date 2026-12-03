@@ -4,7 +4,7 @@
  * A Settings portal backend (org.freedesktop.impl.portal.Settings) that
  * gives one setting, org.freedesktop.appearance accent-color - the
  * standard place apps look for the desktop's accent color - and keeps it on
- * the shell's highlight color: the one picked in Settings > General > Accent
+ * the shell's highlight color: the one picked in Settings > General > Style
  * (themesettings.json, see components/common/Theme.qml), or with none
  * picked, the one purpura.sh installed (Config.js's fgcolor).
  *

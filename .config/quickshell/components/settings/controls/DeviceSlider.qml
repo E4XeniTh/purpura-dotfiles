@@ -29,8 +29,9 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: root.trackHeight
-        // Same muted red/darkred swap as VolumeOsd.qml's slider.
-        color: root.muted ? "darkred" : Theme.fgcolordark
+        // Muted dims it all to the dark shade (red could be the accent);
+        // the volume bars turn to dashes for it instead (DigitalBar.qml).
+        color: root.muted ? Qt.darker(Theme.fgcolordark, 1.6) : Theme.fgcolordark
 
         Rectangle {
             anchors {
@@ -39,7 +40,7 @@ Item {
                 bottom: parent.bottom
             }
             width: parent.width * root.clampedValue
-            color: root.muted ? "red" : Theme.fgcolor
+            color: root.muted ? Theme.fgcolordark : Theme.fgcolor
         }
     }
 
@@ -48,9 +49,9 @@ Item {
         height: root.headSize
         anchors.verticalCenter: track.verticalCenter
         x: Math.max(0, Math.min(root.width - width, root.width * root.clampedValue - width / 2))
-        color: root.muted ? "red" : Theme.fgcolor
+        color: root.muted ? Theme.fgcolordark : Theme.fgcolor
         border.width: Config.scaled(1, root.uiScale)
-        border.color: root.muted ? "darkred" : Theme.fgcolordark
+        border.color: root.muted ? Qt.darker(Theme.fgcolordark, 1.6) : Theme.fgcolordark
     }
 
     MouseArea {

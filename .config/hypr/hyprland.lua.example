@@ -25,7 +25,7 @@ local mainMod = "SUPER" -- "META" key is main modifier
 hl.on("hyprland.start", function()
 -- Replays ~/.config/quickshell/monitors.json (DP-2/HDMI-A-1, saved by
 -- the Screen settings panel) on top of the static DP-1 definition above
--- - run first so hyprpaper/everything after sees the final monitor
+-- - run first so the wallpaper/everything after sees the final monitor
 -- layout, not just the primary display.
 hl.exec_cmd("~/.config/hypr/scripts/apply-monitors.sh")
 hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
@@ -34,7 +34,10 @@ hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
 -- (Solaar's launch used to be a bare, unconditional
 -- `hl.exec_cmd("solaar --window hide")` right here) - see that script.
 hl.exec_cmd("~/.config/hypr/scripts/apply-peripherals.sh")
-hl.exec_cmd("hyprpaper")
+-- The wallpaper (Settings > General > Style > Wallpaper): a small quickshell
+-- of its own, one per session - the shell starts it too, so this is only a
+-- head start.
+hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh")
 hl.exec_cmd("xembedsniproxy")
 -- No hypridle: the shell locks, dims, suspends and warns before locking itself
 -- (Settings > General > Power).
@@ -68,7 +71,7 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -- qt6ct (not a full Plasma/KDE session) picks the Qt6 style/palette -
 -- see ~/.config/qt6ct/qt6ct.conf: Breeze, in the PurpleBlack color scheme.
 -- purpura-live.lua swaps it for the purpura theme once that's built - qt6ct with
--- its palette following Settings > General > Accent live - building on
+-- its palette following Settings > General > Style live - building on
 -- whichever one is named here.
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("XDG_MENU_PREFIX", "arch-")

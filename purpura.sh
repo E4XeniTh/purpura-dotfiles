@@ -14,7 +14,7 @@ BASE_COLOR=9600fa
 STATE_FILE=${XDG_STATE_HOME:-$HOME/.local/state}/purpura/highlight
 STATE_DIR=${STATE_FILE%/*}
 RECOLOR=(python3 -I "$REPO/install/recolor.py")
-# The color picked in the shell (Settings > General > Accent), which the
+# The color picked in the shell (Settings > General > Style), which the
 # desktop follows live - see .config/quickshell/components/common/Theme.qml.
 THEME_SETTINGS=$HOME/.config/quickshell/themesettings.json
 # Hyprland's borders in a color picked there, until an install recolors
@@ -56,10 +56,11 @@ PRESETS=(
 
 CORE_PACKAGES=(
     # compositor + session
-    hyprland hyprpaper hyprpolkitagent hyprsunset hyprshutdown
+    hyprland hyprpolkitagent hyprsunset hyprshutdown
     xdg-desktop-portal xdg-desktop-portal-hyprland
-    # the shell
-    quickshell qt6-5compat kservice
+    # the shell (qt6-shadertools: qsb, which builds the Purpura wallpaper's
+    # recolor)
+    quickshell qt6-5compat qt6-shadertools kservice
     # audio, devices, network
     pipewire pipewire-pulse wireplumber libpulse libcava
     networkmanager bluez bluez-utils upower ddcutil playerctl
@@ -92,10 +93,11 @@ OPTIONAL_GROUPS=(
 # What a color change stops besides windows, which often have none open:
 # pgrep -x pattern : the command that brings it back, in autostart order.
 # hyprsunset is respawned by qs, and an orphaned one would make that fail.
+# The wallpaper's qs isn't stopped (see session_pids): it follows a new
+# color by itself.
 # Solaar is brought back by apply-peripherals.sh, if it's set to autostart.
 SESSION_PROGRAMS=(
     "hyprpolkitagent:/usr/lib/hyprpolkitagent/hyprpolkitagent"
-    "hyprpaper:hyprpaper"
     "qs|quickshell:qs"
     "hyprsunset:"
     "solaar:"
@@ -139,7 +141,7 @@ Anything it would overwrite is backed up first.
 
 Changing the color here inside Hyprland closes everything that's open when
 it finishes, so nothing stays in the old color. It warns and asks first.
-Picking it in the shell instead (Settings > General > Accent) closes
+Picking it in the shell instead (Settings > General > Style) closes
 nothing: open apps fade to it along with the shell.
 
       --install      install; --color, --yes and --no-packages need it
@@ -158,7 +160,7 @@ nothing: open apps fade to it along with the shell.
                      used. Takes no other options
       --recolor-live HEX
                      what the shell runs right after a color's picked in
-                     Settings > General > Accent: recolors the configs apps
+                     Settings > General > Style: recolors the configs apps
                      only read when they start (kitty, rofi, the GTK, Qt
                      and KDE colors, Hyprland's borders) from the version
                      installed, leaving the shell, the wallpaper and your
@@ -435,10 +437,6 @@ stage_dotfiles() {
             target=${f%.example}
             [[ -e $HOME/$target ]] && continue
             SEEDED+=("$target")
-        elif [[ $f == .config/hypr/wallpapers/* && -e $HOME/$f ]]; then
-            # The wallpaper's put in the highlight color on the first install
-            # only, and left as it is after that, whatever color's picked.
-            continue
         else
             target=$f
         fi
@@ -485,12 +483,14 @@ recolor_stage_text() {
     info "Recolored $summary"
 }
 
-# The wallpaper (staged on a first install only) and the fastfetch logo.
+# The fastfetch logo. Not the wallpaper: default.png stays in purpura's own
+# purple, and the Purpura wallpaper recolors it live, as the shell fades
+# (~/.config/quickshell/wallpaper).
 recolor_stage_images() {
     local -a images=()
     local args img
     [[ $COLOR == "$BASE_COLOR" ]] && return
-    mapfile -d '' -t images < <(find "$STAGE" -type f \( -path '*/.config/hypr/wallpapers/*.png' -o -path '*/.config/fastfetch/*.gif' \) -print0)
+    mapfile -d '' -t images < <(find "$STAGE" -type f -path '*/.config/fastfetch/*.gif' -print0)
     ((${#images[@]})) || return 0
     if ! command -v magick >/dev/null; then
         warn "ImageMagick isn't installed, so these stay purple: ${images[*]#"$STAGE"/}"
@@ -503,6 +503,24 @@ recolor_stage_images() {
             warn "Couldn't recolor ${img#"$STAGE"/} - it keeps its color."
         fi
     done
+}
+
+# An older hyprland.lua starts hyprpaper, whose place purpura's wallpaper
+# took (~/.config/hypr/scripts/wallpaper.sh - Settings > General > Style >
+# Wallpaper): that line starts the wallpaper instead. hyprland.lua being
+# personal, it's the one thing changed in it.
+move_off_hyprpaper() {
+    local live=$HOME/.config/hypr/hyprland.lua staged=$STAGE/.config/hypr/hyprland.lua
+    local pattern='hl\.exec_cmd\("hyprpaper"\)'
+    if [[ -f $staged ]]; then
+        grep -qE -- "$pattern" "$staged" || return 0
+    else
+        [[ -f $live ]] && grep -qE -- "$pattern" "$live" || return 0
+        mkdir -p -- "$(dirname -- "$staged")"
+        cp -p -- "$live" "$staged"
+    fi
+    sed -i -E 's#'"$pattern"'#hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh")#' "$staged"
+    info "hyprland.lua starts purpura's wallpaper now, in hyprpaper's place."
 }
 
 # hyprland.lua is personal, so its live copy is recolored from whatever
@@ -663,6 +681,7 @@ install_dotfiles() {
     stage_dotfiles
     recolor_stage
     recolor_live_hyprland
+    move_off_hyprpaper
     apply_live_gtk "$STAGE"
     lock_recolor
     # Before hyprland.lua's replaced: Hyprland reloads the moment it is, and
@@ -869,11 +888,16 @@ build_helpers() {
         info "Installing the lock screen's PAM config (needs sudo)."
         sudo install -Dm644 -- "$pam" /etc/pam.d/quickshell-auth
     fi
+    if make -C "$dir" wallpaper >/dev/null; then
+        info "Built the Purpura wallpaper's recolor (the default wallpaper, in the color picked)."
+    else
+        warn "Building the Purpura wallpaper's recolor failed (it needs qsb, from qt6-shadertools) - until it builds, the Purpura wallpaper takes the color's hue but not its lightness: make -C ${dir/#$HOME/\~} wallpaper"
+    fi
     build_live_theme
 }
 
 # ---------------- the live color ----------------
-# A color picked in Settings > General > Accent reaches open apps while the
+# A color picked in Settings > General > Style reaches open apps while the
 # shell fades to it: purpura-themed (helpers/theme) serves it as the
 # desktop's accent color - xdg-desktop-portal's "accent-color" setting -
 # which GTK 4 follows, and a GTK 3 module and a Qt platform theme beside it
@@ -889,7 +913,7 @@ build_live_theme() {
     if make -C "$dir" theme-daemon >/dev/null; then
         info "Built helpers/theme/purpura-themed (hands a color picked in the shell to open apps)."
     else
-        warn "Building helpers/theme/purpura-themed failed - open apps don't follow a color picked in Settings > General > Accent until it builds: make -C ${dir/#$HOME/\~} theme-daemon"
+        warn "Building helpers/theme/purpura-themed failed - open apps don't follow a color picked in Settings > General > Style until it builds: make -C ${dir/#$HOME/\~} theme-daemon"
     fi
     if pkg-config --exists gtk+-3.0 2>/dev/null; then
         if make -C "$dir" theme-gtk3 >/dev/null; then
@@ -1151,7 +1175,8 @@ lock_recolor() {
 #    and the colors aren't read from it (the palette is
 #    ~/.local/share/color-schemes/PurpleBlack.colors) - --install brings it
 #    along next time;
-#  - the wallpaper, which keeps the color it got on the first install.
+#  - the wallpapers: default.png stays in purpura's own color, and the
+#    wallpaper recolors it as it's shown.
 stage_for_live_recolor() {
     local commit="" head="" rel from_commit=0
     local -a files=() candidates=() keep=()
@@ -1195,7 +1220,7 @@ stage_for_live_recolor() {
 }
 
 # --recolor-live COLOR: what the shell runs right after a color's picked in
-# Settings > General > Accent (components/common/Theme.qml), once the shell,
+# Settings > General > Style (components/common/Theme.qml), once the shell,
 # Hyprland's borders and the open GTK and Qt apps have faded to it. Brings
 # along what apps only read when they start - recolored from the version
 # installed, the same way --install does it - and hands kitty and Breeze
@@ -1257,7 +1282,48 @@ recolor_live() {
 # as at login. Not while the screen's locked: the lock is the shell's, and a
 # session whose lock goes away stays locked with nothing to unlock it.
 shell_pids() {
-    pgrep -u "$EUID" -x 'qs|quickshell' || true
+    session_pids 'qs|quickshell'
+}
+
+# What pgrep -x PATTERN finds, but the wallpaper: a qs of its own
+# (~/.config/quickshell/wallpaper), which isn't the shell, never has to be
+# stopped for a new color (it follows it, live), and would only leave the
+# screen black meanwhile.
+session_pids() {
+    local pid
+    local -a pids=()
+    mapfile -t pids < <(pgrep -u "$EUID" -x "$1" || true)
+    for pid in "${pids[@]}"; do
+        is_wallpaper "$pid" || printf '%s\n' "$pid"
+    done
+}
+
+is_wallpaper() {
+    local cmd
+    cmd=$(tr '\0' ' ' <"/proc/$1/cmdline" 2>/dev/null) || return 1
+    [[ $cmd == *"/quickshell/wallpaper"* ]]
+}
+
+# The wallpaper doesn't reload itself as its files change - it would, halfway
+# through an update - so one that's running is started again once they're all
+# in place and its recolor's built, if any of it changed.
+wallpaper_sum() {
+    { cat -- "$HOME"/.config/quickshell/wallpaper/* 2>/dev/null || true; } | cksum
+}
+
+restart_wallpaper() {
+    local pid out
+    local -a pids=()
+    [[ $(wallpaper_sum) != "$WALLPAPER_SUM" ]] || return 0
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null || return 0
+    mapfile -t pids < <(pgrep -u "$EUID" -x 'qs|quickshell' || true)
+    for pid in "${pids[@]}"; do
+        if is_wallpaper "$pid"; then
+            stop_pids "$pid"
+        fi
+    done
+    out=$(hyprctl dispatch 'hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper.sh")' 2>&1) || true
+    [[ $out == *ok* ]] || warn "Couldn't start the wallpaper again (${out:-no answer from Hyprland}) - start it with: ~/.config/hypr/scripts/wallpaper.sh"
 }
 
 shell_locked() {
@@ -1328,7 +1394,7 @@ warn_about_closing_apps() {
     command -v hyprctl >/dev/null || return 0
     say "Open apps"
     warn "Changing the color closes EVERYTHING that's open when the install finishes: every window on every workspace, browsers and games included. Anything unsaved is lost, so save your work now."
-    info "This terminal stays open. The shell (qs), hyprpaper, the polkit agent and Solaar restart by themselves; everything else you reopen yourself."
+    info "This terminal stays open. The shell (qs), the polkit agent and Solaar restart by themselves, and the wallpaper changes color without restarting; everything else you reopen yourself."
     if ask "Close everything when the install finishes?" y; then
         CLOSE_APPS=1
     else
@@ -1388,7 +1454,7 @@ restart_apps() {
     for entry in "${SESSION_PROGRAMS[@]}"; do
         pattern=${entry%%:*}
         cmd=${entry#*:}
-        mapfile -t found < <(pgrep -u "$EUID" -x "$pattern")
+        mapfile -t found < <(session_pids "$pattern")
         ((${#found[@]})) || continue
         pids+=("${found[@]}")
         if [[ -n $cmd ]]; then
@@ -1445,11 +1511,13 @@ main() {
     if ((INSTALL_PACKAGES)); then
         install_packages
     fi
+    WALLPAPER_SUM=$(wallpaper_sum)
     # Not `if install_dotfiles`: bash turns set -e off inside anything
     # run as an if condition.
     install_dotfiles
     if ((DOTFILES_INSTALLED)); then
         build_helpers
+        restart_wallpaper
     fi
     if ((CLOSE_APPS && CONFIGS_CHANGED)); then
         restart_apps

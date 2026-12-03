@@ -29,15 +29,22 @@
 .config/hypr/windowrules.lua
 
 .config/ZapZap/ZapZap.conf
+# hyprpaper's, from before purpura's own wallpaper - read once, to carry its
+# wallpapers over.
 .config/hypr/hyprpaper.conf
 .config/hypr/hyprland.lua
 
 .claude/
 
 # The live highlight color: its builds (helpers/theme) and the color picked
-# (Settings > General > Accent).
+# (Settings > General > Style).
 .config/quickshell/helpers/theme/purpura-themed
 .config/quickshell/helpers/theme/*.so
 .config/quickshell/helpers/theme/qt/build/
 .config/quickshell/helpers/theme/qt/plugins/
 .config/quickshell/themesettings.json
+
+# The wallpaper (Settings > General > Style > Wallpaper): what each monitor
+# shows, and its recolor shader, built by `make wallpaper` in helpers.
+.config/quickshell/wallpapers.json
+.config/quickshell/wallpaper/recolor.frag.qsb

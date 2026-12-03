@@ -6,7 +6,7 @@ import Quickshell.Io
 import "../../Config.js" as Config
 
 // The shell's highlight color, live: the color picker in Settings > General >
-// Accent sets it, and every shade below follows as it fades there. Import the
+// Style sets it, and every shade below follows as it fades there. Import the
 // folder ("../common", "../../common") and use Theme.fgcolor and friends
 // wherever a color would have been Config.fgcolor.
 //
@@ -82,18 +82,45 @@ Singleton {
     readonly property color fgcolorhint: Qt.darker(root.fgcolorlight, 1.5)
 
     // ---------------- picking ----------------
-    // The presets purpura.sh offers, for the picker's swatches.
-    readonly property var presets: [
-        { name: "Purple", color: "#9600fa" },
-        { name: "Red", color: "#ff1f3d" },
-        { name: "Orange", color: "#ff6a00" },
-        { name: "Yellow", color: "#ffcc00" },
-        { name: "Green", color: "#00d062" },
-        { name: "Cyan", color: "#00c8ff" },
-        { name: "Blue", color: "#2f5bff" },
-        { name: "Pink", color: "#ff2fa0" },
-        { name: "White", color: "#e6e6e6" }
-    ]
+    // Settings > General > Style picks a color by hue, saturation and
+    // lightness - perceptual ones, OKLab's: a lightness looks as light in one
+    // hue as in the next, and saturation is how colorful the color is out of
+    // the most sRGB has at that hue and lightness. Both stay where the color
+    // reads on the shell's black, and dark text reads on it: never near-black,
+    // near-white or grey (a grey has no hue to recolor anything from).
+    readonly property real minLightness: 0.5
+    readonly property real maxLightness: 0.9
+    readonly property real minSaturation: 0.2
+
+    // The most colorful sRGB has at lightness L and hue h (degrees), as OKLab
+    // chroma.
+    function maxChroma(L, h) {
+        const rad = h * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad)
+        let lo = 0, hi = 0.5
+        for (let i = 0; i < 24; ++i) {
+            const mid = (lo + hi) / 2
+            const rgb = root.oklabToLinear(L, mid * ca, mid * sa)
+            if (rgb.every(v => v >= -0.00001 && v <= 1.00001)) lo = mid
+            else hi = mid
+        }
+        return lo
+    }
+
+    // The color at hue h (0-360), saturation s and lightness l (0-1).
+    function pickerColor(h, s, l) {
+        const rad = h * Math.PI / 180
+        const c = Math.max(0, Math.min(1, s)) * root.maxChroma(l, h)
+        return root.fromOklab(l, c * Math.cos(rad), c * Math.sin(rad), 1)
+    }
+
+    // A color's hue, saturation and lightness, as pickerColor() takes them.
+    function pickerOf(color) {
+        const lab = root.toOklab(color)
+        const c = Math.sqrt(lab[1] * lab[1] + lab[2] * lab[2])
+        const h = (Math.atan2(lab[2], lab[1]) * 180 / Math.PI + 360) % 360
+        const max = root.maxChroma(lab[0], h)
+        return { h: h, s: max > 0 ? Math.min(1, c / max) : 0, l: lab[0] }
+    }
 
     // "#rrggbb" for a "#rrggbb" / "rrggbb" string, or "" for anything else.
     function normalize(text) {
@@ -106,16 +133,37 @@ Singleton {
         return "#" + part(c.r) + part(c.g) + part(c.b)
     }
 
+    // What themesettings.json holds: the color set() last saved, or the one
+    // read from it.
+    property string savedHex: ""
+
     // Fades to a new color and saves it; the desktop follows. Returns false
     // for something that isn't a hex color.
     function set(text) {
         const hex = root.normalize(text)
         if (hex === "") return false
-        if (hex === root.hexOf(root.picked)) return true
-        root.fadeTowards(hex)
-        settingsFile.setText(JSON.stringify({ primary: hex, fadeMs: root.fadeMs }, null, 2) + "\n")
-        recolorTimer.restart()
+        if (hex !== root.hexOf(root.picked)) root.fadeTowards(hex)
+        if (hex !== root.savedHex) {
+            root.savedHex = hex
+            settingsFile.setText(JSON.stringify({ primary: hex, fadeMs: root.fadeMs }, null, 2) + "\n")
+            recolorTimer.restart()
+        }
         return true
+    }
+
+    // The shell in a color at once, without saving it - the picker's, while
+    // a slider's dragged - with Hyprland's borders following. set() saves it
+    // (and the rest of the desktop follows) once it's let go.
+    function preview(text) {
+        const hex = root.normalize(text)
+        if (hex === "" || hex === root.hexOf(root.picked)) return
+        fade.stop()
+        root.fadeFrom = hex
+        root.picked = hex
+        root.fadeProgress = 1
+        root.bordersFollow = true
+        if (!bordersTimer.running) bordersTimer.start()
+        fullscreenTimer.restart()
     }
 
     function fadeTowards(hex) {
@@ -147,6 +195,7 @@ Singleton {
                 hex = root.normalize(stored && stored.primary)
             } catch (e) {
             }
+            if (hex !== "") root.savedHex = hex
             // At startup, a picked color whose configs never got recolored
             // (the shell went away first) gets them now - purpura.sh does
             // nothing when they're in it already.
@@ -179,7 +228,10 @@ Singleton {
     property bool bordersFollow: false
     property string bordersPending: ""
 
-    onPrimaryChanged: if (root.bordersFollow && !bordersTimer.running) bordersTimer.start()
+    onPrimaryChanged: {
+        if (root.bordersFollow && !bordersTimer.running) bordersTimer.start()
+        root.handWallpaper()
+    }
 
     Timer {
         id: bordersTimer
@@ -299,6 +351,39 @@ Singleton {
             // the color picked - worked out from the ones it had before.
             // purpura.sh works them out again (and hands them over).
             recolorTimer.restart()
+        }
+    }
+
+    // ---------------- the wallpaper ----------------
+    // The Purpura wallpaper (~/.config/quickshell/wallpaper, a Quickshell
+    // instance of its own) is drawn in this color too: handed over the moment
+    // it changes - every frame of a fade, every step of a slider's drag - on
+    // the socket the wallpaper listens on. It reads themesettings.json itself
+    // as it starts, so it's never behind.
+    Socket {
+        id: wallpaperLink
+
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/purpura-wallpaper.sock"
+        onConnectedChanged: if (wallpaperLink.connected) root.handWallpaper()
+    }
+
+    // The first try a moment after the shell's up (it starts the wallpaper
+    // itself, see shell.qml), and again whenever there's a color to hand
+    // over and no wallpaper to hand it to - it may have started since.
+    Timer {
+        id: wallpaperRetry
+
+        interval: 2000
+        running: true
+        onTriggered: wallpaperLink.connected = true
+    }
+
+    function handWallpaper() {
+        if (wallpaperLink.connected) {
+            wallpaperLink.write(root.hexOf(root.primary) + "\n")
+            wallpaperLink.flush()
+        } else if (!wallpaperRetry.running) {
+            wallpaperRetry.start()
         }
     }
 

@@ -1,6 +1,6 @@
 /* purpura's highlight, live: the desktop's accent color, which GTK (4.24 and
  * later) has from xdg-desktop-portal and purpura-themed keeps on the shell's
- * color (Settings > General > Accent), fading along with it.
+ * color (Settings > General > Style), fading along with it.
  *
  * The two shades gtk.css names, and every color colors.css draws in them -
  * again, so they follow even once colors.css is rewritten (KDE's GTK
