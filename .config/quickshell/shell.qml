@@ -1,6 +1,8 @@
 //@ pragma UseQApplication
 // shell.qml
 import Quickshell
+// For Component.onCompleted below.
+import QtQuick
 import "components/bar"
 import "components/dashboard"
 import "components/lock"
