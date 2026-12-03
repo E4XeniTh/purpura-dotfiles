@@ -93,7 +93,7 @@ The installer:
   hex - or the one picked in Settings > General > Style, which it offers
   as the current one) and applies it across the configs: the shell,
   Hyprland's borders, GTK, Qt (Breeze, through qt6ct), KDE apps, kitty,
-  rofi, ZapZap and the fastfetch logo (the Purpura wallpaper follows the
+  rofi, ZapZap and fastfetch's OS logo (the Purpura wallpaper follows the
   color by itself). The repo itself stays purple - only the installed copies
   are recolored (`install/recolor.py`)
 - installs the packages listed below from the Arch repos and the AUR
@@ -444,8 +444,8 @@ the highlight color:
 The shell redraws it live, as the color fades. rofi reads
 `~/.local/state/purpura/avatar` instead: a copy `./purpura.sh` makes with
 ImageMagick, cut to the shape of rofi's picture so it fills it, and
-following the color the same way (Shift hue like the fastfetch logo: hue
-and colorfulness only). It's redone after every color change, and by
+following the color the same way (Shift hue: hue and colorfulness
+only). It's redone after every color change, and by
 `./purpura.sh --avatar`, which the shell runs when the avatar's changed.
 Both settings are kept in `~/.config/quickshell/avatarsettings.json`.
 

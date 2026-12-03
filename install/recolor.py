@@ -190,6 +190,9 @@ def rules_for(path):
         return [qt_hex]
     if suffix in (".css", ".svg", ".kvconfig", ".cts") or name == "kitty.conf":
         return [css_hex]
+    # fastfetch: the logo's colors
+    if path.parent.name == "fastfetch" and suffix == ".jsonc":
+        return [css_hex]
     if suffix == ".rasi":
         return [rofi_rgb, css_hex]
     if name == "kdeglobals" or suffix == ".colors":

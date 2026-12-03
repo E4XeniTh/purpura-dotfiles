@@ -522,11 +522,6 @@ fix_home_paths() {
     done
 }
 
-recolor_stage() {
-    recolor_stage_text
-    recolor_stage_images
-}
-
 recolor_stage_text() {
     local -a staged=()
     local summary
@@ -535,28 +530,6 @@ recolor_stage_text() {
     ((${#staged[@]})) || return 0
     summary=$("${RECOLOR[@]}" --from "$BASE_COLOR" --to "$COLOR" "${staged[@]}")
     info "Recolored $summary"
-}
-
-# The fastfetch logo. Not the wallpaper: default.png stays in purpura's own
-# purple, and the Purpura wallpaper recolors it live, as the shell fades
-# (~/.config/quickshell/wallpaper).
-recolor_stage_images() {
-    local -a images=()
-    local args img
-    [[ $COLOR == "$BASE_COLOR" ]] && return
-    mapfile -d '' -t images < <(find "$STAGE" -type f -path '*/.config/fastfetch/*.gif' -print0)
-    ((${#images[@]})) || return 0
-    if ! command -v magick >/dev/null; then
-        warn "ImageMagick isn't installed, so these stay purple: ${images[*]#"$STAGE"/}"
-        return
-    fi
-    args=$("${RECOLOR[@]}" --from "$BASE_COLOR" --to "$COLOR" --modulate)
-    for img in "${images[@]}"; do
-        if ! magick "$img" -modulate "$args" "$img"; then
-            rm -f -- "$img"
-            warn "Couldn't recolor ${img#"$STAGE"/} - it keeps its color."
-        fi
-    done
 }
 
 # An older hyprland.lua starts hyprpaper, whose place purpura's wallpaper
@@ -733,7 +706,7 @@ install_dotfiles() {
         return
     fi
     stage_dotfiles
-    recolor_stage
+    recolor_stage_text
     recolor_live_hyprland
     move_off_hyprpaper
     apply_live_gtk "$STAGE"
@@ -1222,8 +1195,8 @@ lock_recolor() {
 # the shell doesn't also bring in whatever the checkout's been pulled to
 # since - the working tree while that's still at the commit installed (as
 # --install took it, edits not committed yet included), else that commit.
-# Only what the color's in - the files recolor.py recolors, or with
-# "images", the fastfetch logo - and of that, not:
+# Only what the color's in - the files recolor.py recolors - and of that,
+# not:
 #  - the shell's own files: it's in the color already, and changing them
 #    would reload it;
 #  - personal files (from an .example): yours, and only seeded once;
@@ -1258,13 +1231,7 @@ stage_for_live_recolor() {
     done
     ((${#candidates[@]})) || return 0
 
-    if [[ ${1:-} == images ]]; then
-        for rel in "${candidates[@]}"; do
-            [[ $rel == .config/fastfetch/*.gif ]] && keep+=("$rel")
-        done
-    else
-        mapfile -d '' -t keep < <(cd "$REPO" && "${RECOLOR[@]}" --themed "${candidates[@]}")
-    fi
+    mapfile -d '' -t keep < <(cd "$REPO" && "${RECOLOR[@]}" --themed "${candidates[@]}")
     ((${#keep[@]})) || return 0
 
     if ((from_commit)); then
@@ -1320,14 +1287,6 @@ recolor_live() {
     apply_matugen
     pkill -USR1 -u "$EUID" -x kitty || true
     poke_kde_colors
-
-    # The fastfetch logo last: ImageMagick takes a moment over it. (Without
-    # ImageMagick, it keeps the color it has.)
-    if [[ $COLOR == "$BASE_COLOR" ]] || command -v magick >/dev/null; then
-        stage_for_live_recolor images
-        recolor_stage_images
-        sync_stage
-    fi
     refresh_avatar
     info "Done."
 }
@@ -1370,7 +1329,7 @@ avatar_mode() {
 #   |y|, as wallpaper/edges.frag has it), leveled to the color's: times
 #   it, so the sharpest edges are the color itself, not white.
 # - shift-hue: the hue and colorfulness moved from BASE_COLOR to COLOR, the
-#   way the fastfetch logo's are.
+#   way the Purpura wallpaper's are.
 avatar_for_rofi() {
     local src=$1 mode=$2 args hsl hue saturation lightness
     local color=()
