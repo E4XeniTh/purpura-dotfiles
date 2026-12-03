@@ -709,7 +709,11 @@ Scope {
 
             screen: win.modelData
             visible: root.shown && win.here
-            color: "transparent"
+            // Once it covers the desktop, the window itself is all but
+            // opaque black (still a see-through window, so nothing about it
+            // changes but the color): a frame with a part of it not drawn yet
+            // shows black, never the windows under it.
+            color: Qt.rgba(0, 0, 0, root.progress >= root.coverEnd ? 0.996 : 0)
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "purpura-carousel"
             // Kept the whole time it's on screen, closing included: handing it
@@ -1054,8 +1058,7 @@ Scope {
 
     // ---------------- the pieces ----------------
     // An option's name and value, on its left, turned on its side: read from
-    // the bottom up, its foot towards the option - the name at the bottom,
-    // the value at the top.
+    // the top down - the name at the top, the value at the bottom.
     component SideLabel: Item {
         id: side
 
@@ -1071,7 +1074,7 @@ Scope {
             anchors.centerIn: parent
             width: Math.max(side.height, nameText.implicitWidth + valueLabel.implicitWidth + Config.scaled(16, side.uiScale))
             height: side.width
-            rotation: -90
+            rotation: 90
 
             Text {
                 id: nameText
