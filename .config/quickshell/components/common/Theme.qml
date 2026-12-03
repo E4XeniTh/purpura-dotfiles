@@ -70,12 +70,11 @@ Singleton {
     // states that are still fgcolorlight-worthy but shouldn't compete with
     // something that's also currently active/selected.
     readonly property color fgcolordarklight: Qt.darker(root.fgcolorlight, 1.3)
-    // The border Hyprland gives a fullscreen window (hyprland.lua's
-    // "fullscreenrule" border_color, copied into Config.js by purpura.sh
-    // --install) - for the workspace widget's boxes holding one. Moved from
-    // the installed color to primary the way purpura.sh recolors it.
-    readonly property color installedFullscreen: Config.fgcolorfullscreen
-    readonly property color fgcolorfullscreen: root.recolor(root.installedFullscreen, root.installed, root.primary)
+    // The border Hyprland gives a maximized window (hyprland.lua's
+    // "fullscreenrule", handed over from here as the color fades - see
+    // handFullscreen()), and the workspace widget a box holding a maximized
+    // or fullscreen one: primary, lighter and less saturated (softer()).
+    readonly property color fgcolorfullscreen: root.softer(root.primary)
     readonly property color fgcolorhover: Qt.darker(root.fgfillcolor, 2.5)
     // Small secondary text - setting hints, notes, placeholders: a soft,
     // lighter shade that stays readable at 11-13px, where fgcolordark (kept for
@@ -124,6 +123,7 @@ Singleton {
         root.picked = hex
         root.bordersFollow = true
         fade.restart()
+        fullscreenTimer.restart()
     }
 
     // Written by set() and by purpura.sh --install (with the color installed);
@@ -227,6 +227,48 @@ Singleton {
         }
     }
 
+    // The border hyprland.lua's "fullscreenrule" gives a maximized window, in
+    // the color picked (fgcolorfullscreen's shade of it). Handed over once the
+    // picking settles, not with every frame: Hyprland adds the color to the
+    // rule's others rather than replacing it (see purpura.lua, How apps
+    // open), so this keeps their number down - its own border fade carries
+    // the window there, alongside the shell's. purpura-live.lua hands it over
+    // again after each of Hyprland's reloads. Without a "fullscreenrule" in
+    // hyprland.lua, the rule this names has nothing to match, and does
+    // nothing.
+    Timer {
+        id: fullscreenTimer
+        interval: 150
+        onTriggered: root.handFullscreen(root.picked)
+    }
+
+    function handFullscreen(c) {
+        if (!root.inHyprland) return
+        const lua = 'hl.window_rule({ name = "fullscreenrule", border_color = "rgb('
+            + root.hexOf(root.softer(c)).slice(1) + ')" })'
+        if (fullscreenProcess.running) {
+            root.fullscreenPending = lua
+            return
+        }
+        root.runFullscreen(lua)
+    }
+
+    property string fullscreenPending: ""
+
+    function runFullscreen(lua) {
+        fullscreenProcess.command = ["hyprctl", "eval", lua]
+        fullscreenProcess.running = true
+    }
+
+    Process {
+        id: fullscreenProcess
+        onExited: {
+            const lua = root.fullscreenPending
+            root.fullscreenPending = ""
+            if (lua !== "") Qt.callLater(root.runFullscreen, lua)
+        }
+    }
+
     // Read at startup, and again whenever hyprland.lua changes.
     Process {
         id: bordersReader
@@ -258,6 +300,32 @@ Singleton {
             // purpura.sh works them out again (and hands them over).
             recolorTimer.restart()
         }
+    }
+
+    // ---------------- icons ----------------
+    // Icon themes like Breeze draw their one-color icons in the app's palette
+    // (KDE's icon engine does, under qt6ct - which the purpura Qt theme builds
+    // on), and the shell's palette follows the color picked, live. QML keeps
+    // an image the way it first loaded it, though, so iconsRecolored() has
+    // each AppIcon load its own again: a few times a second while the palette
+    // fades, and once more after it's done.
+    signal iconsRecolored()
+
+    SystemPalette {
+        id: appPalette
+    }
+
+    Connections {
+        target: appPalette
+        function onPaletteChanged() {
+            if (!iconsTimer.running) iconsTimer.start()
+        }
+    }
+
+    Timer {
+        id: iconsTimer
+        interval: 100
+        onTriggered: root.iconsRecolored()
     }
 
     // ---------------- the configs read at startup ----------------
@@ -319,14 +387,34 @@ Singleton {
                 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]
     }
 
-    function fromOklab(L, a, b, alpha) {
+    // Linear RGB, unclamped: a color sRGB doesn't have goes outside 0-1.
+    function oklabToLinear(L, a, b) {
         const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3)
         const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3)
         const s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * b, 3)
-        return Qt.rgba(root.linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-                       root.linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-                       root.linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
-                       alpha)
+        return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
+    }
+
+    function fromOklab(L, a, b, alpha) {
+        const rgb = root.oklabToLinear(L, a, b)
+        return Qt.rgba(root.linearToSrgb(rgb[0]), root.linearToSrgb(rgb[1]), root.linearToSrgb(rgb[2]), alpha)
+    }
+
+    // c lighter and less saturated: 35% of the way to white in OKLab, at half
+    // the colorfulness (less, if sRGB has no such color - so the hue stays
+    // put). fgcolorfullscreen; ~/.config/hypr/purpura-live.lua works it out
+    // the same way, step for step.
+    function softer(c) {
+        const lab = root.toOklab(c)
+        const L = lab[0] + (1 - lab[0]) * 0.35
+        for (let k = 0.5; k > 0.01; k *= 0.95) {
+            const rgb = root.oklabToLinear(L, lab[1] * k, lab[2] * k)
+            if (rgb.every(v => v >= -0.0001 && v <= 1.0001))
+                return Qt.rgba(root.linearToSrgb(rgb[0]), root.linearToSrgb(rgb[1]), root.linearToSrgb(rgb[2]), c.a)
+        }
+        return root.fromOklab(L, 0, 0, c.a)
     }
 
     function mixOklab(from, to, t) {

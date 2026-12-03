@@ -251,9 +251,9 @@ ColumnLayout {
                 }
                 spacing: Config.scaled(10, root.uiScale)
 
-                IconImage {
+                AppIcon {
                     implicitSize: Config.scaled(22, root.uiScale)
-                    source: root.iconOf(appRow.modelData.app)
+                    icon: root.iconOf(appRow.modelData.app)
                 }
 
                 Text {

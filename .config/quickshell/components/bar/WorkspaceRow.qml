@@ -683,10 +683,10 @@ Row {
                         ? Theme.fgcolor
                         : Theme.fgcolordark
 
-                    IconImage {
+                    AppIcon {
                         anchors.centerIn: parent
                         implicitSize: Math.max(Config.scaled(4, root.uiScale), Math.min(winBox.width, winBox.height) * 0.6)
-                        source: root.iconSourceFor(winBox.winClass)
+                        icon: root.iconSourceFor(winBox.winClass)
                     }
                 }
             }

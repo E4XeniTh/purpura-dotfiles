@@ -103,9 +103,9 @@ Rectangle {
                 width: Config.scaled(26, root.uiScale)
                 height: width
 
-                Image {
+                AppIcon {
                     anchors.fill: parent
-                    source: trayItem.modelData.icon
+                    icon: trayItem.modelData.icon
                 }
 
                 MouseArea {

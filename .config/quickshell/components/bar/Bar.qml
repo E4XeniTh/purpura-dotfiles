@@ -476,11 +476,11 @@ Scope {
                     + dragIcon.size / 2 + Config.scaled(4, bar.uiScale)
                 color: "transparent"
 
-                IconImage {
+                AppIcon {
                     x: workspaceRow.dragPointer.x - width / 2
                     y: workspaceRow.dragPointer.y - height / 2
                     implicitSize: dragIcon.size
-                    source: workspaceRow.dragIconSource
+                    icon: workspaceRow.dragIconSource
                 }
             }
 
