@@ -62,19 +62,23 @@ Scope {
     property real progress: 0
     readonly property bool shown: root.active || root.progress > 0
 
-    readonly property int openMs: 700
-    readonly property int closeMs: 600
+    readonly property int openMs: 900
+    readonly property int closeMs: 800
 
     // The phases: first the wallpaper fades in over the windows and the bar
     // (cover), then it shrinks into the frame (shrink, the border growing round
     // it), then the rest fades in (extras).
     readonly property real coverEnd: 0.3
-    readonly property real cover: root.easeInOut(root.clamp01(root.progress / root.coverEnd))
+    readonly property real cover: root.easeSine(root.clamp01(root.progress / root.coverEnd))
     readonly property real shrink: root.easeInOut(root.clamp01((root.progress - root.coverEnd) / 0.45))
     readonly property real extras: root.clamp01((root.progress - 0.7) / 0.3)
 
     function clamp01(v) {
         return Math.max(0, Math.min(1, v))
+    }
+
+    function easeSine(t) {
+        return (1 - Math.cos(Math.PI * t)) / 2
     }
 
     function easeInOut(t) {
@@ -102,6 +106,31 @@ Scope {
         closeA.stop()
         closeB.stop()
         holdTimer.stop()
+        // From the desktop, only once the wallpaper's copy is there to fade
+        // in - fading in black first would flash the windows away and back.
+        if (root.progress === 0 && !root.heroReady) {
+            heroWait.restart()
+            return
+        }
+        root.startOpening()
+    }
+
+    // Set by the window it's on: its full-size copy of the wallpaper is loaded.
+    property bool heroReady: false
+    onHeroReadyChanged: if (root.heroReady && heroWait.running) {
+        heroWait.stop()
+        root.startOpening()
+    }
+
+    Timer {
+        id: heroWait
+
+        interval: 400
+        onTriggered: if (root.active) root.startOpening()
+    }
+
+    function startOpening() {
+        if (!root.active) return
         openAnim.from = root.progress
         openAnim.duration = Math.max(1, (1 - root.progress) * root.openMs)
         openAnim.start()
@@ -110,6 +139,8 @@ Scope {
     function close() {
         if (!root.active) return
         root.active = false
+        heroWait.stop()
+        root.stopHold()
         root.applyNow()
         root.commitAccent()
         openAnim.stop()
@@ -454,15 +485,18 @@ Scope {
 
     // One press: the slider's value a step up (+1) or down (-1). The accent
     // follows at once, and is saved once the keys rest.
-    function slide(which, dir) {
+    // A step is a 90th of the way (4° of hue): held, a slider crosses
+    // in about a second and a half, then twice as fast.
+    function slide(which, dir, times) {
         root.sliding = true
+        const d = dir * (times || 1)
         if (which === root.fHue) {
-            root.pickH = ((root.pickH + dir * 2) % 360 + 360) % 360
+            root.pickH = ((root.pickH + d * 4) % 360 + 360) % 360
         } else if (which === root.fSat) {
-            root.pickS = Math.max(Theme.minSaturation, Math.min(1, root.pickS + dir * (1 - Theme.minSaturation) / 40))
+            root.pickS = Math.max(Theme.minSaturation, Math.min(1, root.pickS + d * (1 - Theme.minSaturation) / 90))
         } else {
             root.pickL = Math.max(Theme.minLightness, Math.min(Theme.maxLightness,
-                root.pickL + dir * (Theme.maxLightness - Theme.minLightness) / 40))
+                root.pickL + d * (Theme.maxLightness - Theme.minLightness) / 90))
         }
         // A color of your own: the wallpaper's no longer followed.
         if (Matugen.followWallpaper) Matugen.setFollowWallpaper(false)
@@ -495,24 +529,70 @@ Scope {
     readonly property int fMode: 6
     property int focusAt: 0
 
+    // Up / Down held: repeated at once, rather than after the keyboard's own
+    // repeat delay - every frame for a slider, a few times a second for the
+    // carousel. The keyboard's own repeats are passed over.
+    property int holdDir: 0
+    property int holdTicks: 0
+
+    function step(dir) {
+        const f = root.focusAt
+        if (f === root.fCarousel) root.moveBy(dir)
+        else if (f <= root.fLight) root.slide(f, -dir, root.holdTicks > 30 ? 2 : 1)
+        // The switches, one by one: Adaptive color, Shuffle, Mode.
+        else root.focusAt = Math.max(root.fAdaptive, Math.min(root.fMode, f + dir))
+    }
+
+    function stopHold() {
+        root.holdDir = 0
+        holdRepeat.stop()
+    }
+
+    Timer {
+        id: holdRepeat
+
+        interval: root.focusAt === root.fCarousel ? 160 : 16
+        repeat: true
+        onTriggered: {
+            if (!root.active || root.holdDir === 0 || root.focusAt >= root.fAdaptive) {
+                root.stopHold()
+                return
+            }
+            root.holdTicks += 1
+            root.step(root.holdDir)
+        }
+    }
+
+    function handleRelease(event) {
+        if (event.isAutoRepeat) return false
+        if ((event.key === Qt.Key_Up && root.holdDir < 0) || (event.key === Qt.Key_Down && root.holdDir > 0)) {
+            root.stopHold()
+            return true
+        }
+        return false
+    }
+
     function handleKey(event) {
         if (!root.active) return false
         const k = event.key
         const f = root.focusAt
+        if (event.isAutoRepeat && (k === Qt.Key_Up || k === Qt.Key_Down)) return true
         if (k === Qt.Key_Escape) {
             root.close()
         } else if (k === Qt.Key_Left) {
+            root.stopHold()
             root.focusAt = f === root.fMode ? root.fAdaptive
                 : f === root.fShuffle ? root.fLight
                 : Math.max(0, f - 1)
         } else if (k === Qt.Key_Right) {
+            root.stopHold()
             root.focusAt = f >= root.fAdaptive ? root.fMode : f + 1
         } else if (k === Qt.Key_Up || k === Qt.Key_Down) {
             const dir = k === Qt.Key_Up ? -1 : 1
-            if (f === root.fCarousel) root.moveBy(dir)
-            else if (f <= root.fLight) root.slide(f, -dir)
-            // The switches, one by one: Adaptive color, Shuffle, Mode.
-            else root.focusAt = Math.max(root.fAdaptive, Math.min(root.fMode, f + dir))
+            root.holdTicks = 0
+            root.step(dir)
+            root.holdDir = dir
+            if (f < root.fAdaptive) holdRepeat.restart()
         } else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
             if (f === root.fAdaptive) root.toggleAdaptive()
             else if (f === root.fShuffle) root.toggleShuffle()
@@ -539,7 +619,9 @@ Scope {
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "purpura-carousel"
-            WlrLayershell.keyboardFocus: root.active && win.here ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // Kept the whole time it's on screen, closing included: handing it
+            // back mid-animation refocuses a window under it.
+            WlrLayershell.keyboardFocus: win.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             anchors {
                 top: true
@@ -549,6 +631,13 @@ Scope {
             }
 
             onVisibleChanged: if (win.visible) keys.forceActiveFocus()
+
+            Binding {
+                when: win.here
+                target: root
+                property: "heroReady"
+                value: heroImage.status === Image.Ready && heroImage.heroPath === root.heroFile
+            }
 
             // ---------------- layout ----------------
             readonly property real sw: Math.max(1, win.width)
@@ -591,6 +680,10 @@ Scope {
                 // Should the release of the shortcut's modifier get here (it
                 // usually goes to purpura.lua first), it closes it as well.
                 Keys.onReleased: (event) => {
+                    if (root.handleRelease(event)) {
+                        event.accepted = true
+                        return
+                    }
                     if (event.isAutoRepeat) return
                     if (event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R || event.key === Qt.Key_Meta) {
                         root.close()
