@@ -1357,10 +1357,11 @@ avatar_mode() {
 }
 
 # The avatar SRC as rofi draws it, written to $AVATAR.new with ImageMagick:
-# cut to the shape of rofi/purpura.rasi's picture (250 x 426, made twice
-# that for a HiDPI screen) so it fills it - rofi can only stretch an image or
-# tile it - and in COLOR the way MODE has it, as the shell's own avatars are
-# (wallpaper/Recolored.qml), live:
+# cut to a little wider than rofi/purpura.rasi's picture (442 x 426), made
+# twice that for a HiDPI screen - rofi scales it to the picture's height and
+# repeats it to fill any room left, so this leaves none - and in COLOR the
+# way MODE has it, as the shell's own avatars are (wallpaper/Recolored.qml),
+# live:
 # - colorize: every pixel given the color's HSL hue and saturation, keeping
 #   its own lightness; colorize-inverted: light and dark swapped first.
 # - shift-hue: the hue and colorfulness moved from BASE_COLOR to COLOR, the
@@ -1386,7 +1387,7 @@ avatar_for_rofi() {
             fi
             ;;
     esac
-    magick "$src[0]" -resize '500x852^' -gravity center -extent 500x852 +repage "${color[@]}" \
+    magick "$src[0]" -resize '900x852^' -gravity center -extent 900x852 +repage "${color[@]}" \
         "PNG:$AVATAR.new" 2>/dev/null
 }
 

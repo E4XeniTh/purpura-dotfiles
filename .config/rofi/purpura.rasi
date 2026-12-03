@@ -40,8 +40,10 @@ window {
     alternate-active-foreground: @active-foreground;
     active-background:           rgba ( 0, 43, 55, 25 % );
     selected-active-background:  rgba ( 0, 142, 212, 25 % );
-    /* purpura.sh cuts it to the picture's shape (refresh_avatar), so stretched it fills it. */
-    face:                        url("~/.local/state/purpura/avatar", both);
+    /* rofi scales it to the picture's height, then repeats it to fill any
+       room left - purpura.sh cuts it a little wider than the picture
+       (avatar_for_rofi), so there's none. */
+    face:                        url("~/.local/state/purpura/avatar", height);
 }
 configuration {
     kb-cancel: "Alt+Q,Escape,SUPER+Q";
@@ -64,10 +66,11 @@ mainbox {
 /* LEFT IMAGE */
 picture {
     opacity:                 0.5;
-    /* 426 high (the window's 440, less border and padding): purpura.sh's
-       avatar_for_rofi cuts the avatar to 250 x 426 - change both together. */
-    width:                   250;
-    height:                  250;
+    /* Half the room the window has (900 wide and 440 high, less border and
+       padding): 442 x 426. purpura.sh's avatar_for_rofi cuts the avatar to
+       450 x 426 - change both together. */
+    expand:                  false;
+    width:                   442;
     background-image:        @face;
 }
 
