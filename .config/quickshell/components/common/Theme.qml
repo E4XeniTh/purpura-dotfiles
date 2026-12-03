@@ -385,10 +385,30 @@ Singleton {
     function handWallpaper() {
         if (wallpaperLink.connected) {
             wallpaperLink.write(root.hexOf(root.primary) + "\n")
+            wallpaperLink.write("follow " + root.wallpaperFollowed + "\n")
             wallpaperLink.flush()
         } else if (!wallpaperRetry.running) {
             wallpaperRetry.start()
         }
+    }
+
+    // Follow wallpaper color (Matugen.qml sets this): the monitor whose next
+    // image the accent follows, "" for none. The wallpaper holds that
+    // monitor's next image back, once it's loaded, until goWallpaper()
+    // names it - the moment its color's been set here - so the image and
+    // the accent fade together. It lets go on its own after a few seconds,
+    // and forgets the monitor when this goes away.
+    property string wallpaperFollowed: ""
+    onWallpaperFollowedChanged: {
+        if (!wallpaperLink.connected) return
+        wallpaperLink.write("follow " + root.wallpaperFollowed + "\n")
+        wallpaperLink.flush()
+    }
+
+    function goWallpaper(file) {
+        if (!wallpaperLink.connected) return
+        wallpaperLink.write("go " + file + "\n")
+        wallpaperLink.flush()
     }
 
     // ---------------- icons ----------------

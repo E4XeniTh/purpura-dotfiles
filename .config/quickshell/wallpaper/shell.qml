@@ -135,13 +135,25 @@ ShellRoot {
         root.liveAt = Date.now()
     }
 
-    // The shell's Theme.qml connects as it starts, and sends "#rrggbb" lines.
+    // Follow wallpaper color: the monitor whose next image waits for the
+    // shell to set the accent from it (Backdrop.qml's gated), "" for none.
+    property string followed: ""
+    signal released(string file)
+
+    // The shell's Theme.qml connects as it starts, and sends lines: "#rrggbb",
+    // the color it's drawn in; "follow NAME" (or "follow " for none); and
+    // "go /path/to/image", the held image's color set.
     SocketServer {
         active: true
         path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/purpura-wallpaper.sock"
         handler: Socket {
+            onConnectedChanged: if (!connected) root.followed = ""
             parser: SplitParser {
-                onRead: (line) => root.live(line.trim())
+                onRead: (line) => {
+                    if (line.startsWith("follow ")) root.followed = line.slice(7).trim()
+                    else if (line.startsWith("go ")) root.released(line.slice(3))
+                    else root.live(line.trim())
+                }
             }
         }
     }
@@ -177,7 +189,10 @@ ShellRoot {
     // $XDG_RUNTIME_DIR/purpura-wallpaper.json as
     // {"monitors": {"DP-1": {"file": "/abs/path", "mode": "static"}}} -
     // mode "purpura" being default.png, drawn in the color picked.
+    // With "pending": {"monitor", "file"} too while a followed monitor holds
+    // its next image back for the shell (see Backdrop.qml's gated).
     property var shownImages: ({})
+    property var pending: null
 
     function report(monitor, file, mode) {
         const next = {}
@@ -186,7 +201,21 @@ ShellRoot {
             else if (root.shownImages[s.name]) next[s.name] = root.shownImages[s.name]
         }
         root.shownImages = next
+        if (root.pending && root.pending.monitor === monitor) root.pending = null
         shownWrite.restart()
+    }
+
+    // Written at once: the shell's waited on.
+    function announce(monitor, file) {
+        root.pending = { monitor: monitor, file: file }
+        shownWrite.stop()
+        root.writeShown()
+    }
+
+    function writeShown() {
+        const state = { monitors: root.shownImages }
+        if (root.pending) state.pending = root.pending
+        shownFile.setText(JSON.stringify(state, null, 2) + "\n")
     }
 
     // One write for monitors that change together.
@@ -194,7 +223,7 @@ ShellRoot {
         id: shownWrite
 
         interval: 100
-        onTriggered: shownFile.setText(JSON.stringify({ monitors: root.shownImages }, null, 2) + "\n")
+        onTriggered: root.writeShown()
     }
 
     FileView {
@@ -229,7 +258,11 @@ ShellRoot {
             color: "black"
 
             Backdrop {
+                id: backdrop
+
                 anchors.fill: parent
+                gated: root.followed !== "" && root.followed === window.modelData.name
+                onUpcoming: (file) => root.announce(window.modelData.name, file)
                 entry: Logic.entryFor(root.wallpapers, window.modelData.name)
                 defaultImage: root.defaultImage
                 accent: root.accent
@@ -237,6 +270,14 @@ ShellRoot {
                 pixelSize: Qt.size(Math.round(window.modelData.width * window.modelData.devicePixelRatio),
                                    Math.round(window.modelData.height * window.modelData.devicePixelRatio))
                 onShown: (file, mode) => root.report(window.modelData.name, file, mode)
+            }
+
+            Connections {
+                target: root
+
+                function onReleased(file) {
+                    backdrop.release(file)
+                }
             }
         }
     }

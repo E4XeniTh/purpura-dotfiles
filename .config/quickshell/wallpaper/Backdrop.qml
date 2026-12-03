@@ -25,6 +25,16 @@ Item {
 
     readonly property int crossfadeMs: 900
 
+    // Follow wallpaper color is on for this monitor (shell.qml): a new image,
+    // once loaded, waits - upcoming() - till release() names it, the moment
+    // the shell's set the accent from it, so the two fade in together. Never
+    // longer than holdMs. Not Purpura's own, which is drawn in the accent.
+    property bool gated: false
+    readonly property int holdMs: 3000
+    signal upcoming(string file)
+    // Turned off while one's held: no more waiting for it.
+    onGatedChanged: if (!root.gated) root.release(root.heldFile)
+
     // An image has faded in, and is the one on screen now: its path, and
     // "purpura" (default.png, recolored to the color picked - a Static or
     // Dynamic one that won't load falls back to it), "static" or "dynamic".
@@ -179,6 +189,8 @@ Item {
             root.back.file = ""
             return
         }
+        hold.stop()
+        root.heldFile = ""
         root.front.z = 0
         root.back.z = 1
         root.back.opacity = 0
@@ -189,9 +201,31 @@ Item {
     }
 
     function fadeIn(slot) {
-        if (slot !== root.back || crossfade.running) return
+        if (slot !== root.back || crossfade.running || hold.running) return
+        if (root.gated && !slot.recolored && root.heldFile !== slot.file) {
+            root.heldFile = slot.file
+            hold.restart()
+            root.upcoming(slot.file)
+            return
+        }
         crossfade.target = slot
         crossfade.start()
+    }
+
+    // The image held back, once its color's set or it's waited long enough.
+    property string heldFile: ""
+
+    function release(file) {
+        if (!hold.running || file !== root.heldFile) return
+        hold.stop()
+        root.fadeIn(root.back)
+    }
+
+    Timer {
+        id: hold
+
+        interval: root.holdMs
+        onTriggered: root.fadeIn(root.back)
     }
 
     // The slot faded in is the one shown now; the other lets its image go.

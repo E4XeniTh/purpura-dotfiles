@@ -18,7 +18,7 @@ import "controls"
 // past where the sliders go is moved to the nearest color they reach.
 //
 // From Wallpaper offers the colors matugen finds in the main monitor's
-// wallpaper, and Follow the wallpaper takes the best of them each time it
+// wallpaper, and Follow wallpaper color takes the best of them each time it
 // changes (common/Matugen.qml). Palette is the rest of the palette matugen
 // works out from the accent - for the terminal, fish, mpv, Firefox and btop -
 // in the style picked there, and a look at it.
@@ -411,7 +411,7 @@ ColumnLayout {
     CheckRow {
         visible: Matugen.available
         uiScale: root.uiScale
-        text: "Follow the wallpaper"
+        text: "Follow wallpaper color"
         checked: Matugen.followWallpaper
         onToggled: Matugen.setFollowWallpaper(!Matugen.followWallpaper)
     }

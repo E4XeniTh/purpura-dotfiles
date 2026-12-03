@@ -354,12 +354,14 @@ Settings > General > Style has matugen's side under the sliders:
 
 - **Wallpaper**: the colors matugen finds in the main monitor's wallpaper,
   best first, each lightened to at least 65% Lightness, as a wallpaper's
-  colors are often too dark for one - click one to make it the color. **Follow the wallpaper** does
+  colors are often too dark for one - click one to make it the color. **Follow wallpaper color** does
   that by itself with the best one each time the wallpaper changes (a
   Dynamic wallpaper's next image, say). Not with Purpura's own wallpaper on
   the main monitor, which is drawn in the color already: then it's the next
   monitor that has an image of its own. Moving a slider or clicking a color
-  turns Follow the wallpaper off.
+  turns Follow wallpaper color off. While it's on, the main monitor's next image
+  waits once it's loaded until its color is worked out, then the image and
+  the color fade in together.
 - **Palette**: the style - Purpura (the default), the color on black as
   above; then matugen's own: Fidelity and Content stay
   closest to the color, Tonal Spot is Material You's calmer look, Vibrant,

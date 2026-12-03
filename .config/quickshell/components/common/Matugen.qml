@@ -18,14 +18,14 @@ import Quickshell.Io
 //    for the Style page to show;
 //  - the accent from the wallpaper: the colors matugen finds in the main
 //    monitor's (`matugen image --show-source-colors`), best first, for the
-//    Style page to offer - and with Follow the wallpaper on, the best one
+//    Style page to offer - and with Follow wallpaper color on, the best one
 //    becomes the accent each time the wallpaper changes. What each monitor
 //    shows comes from the wallpaper ($XDG_RUNTIME_DIR/purpura-wallpaper.json,
 //    see wallpaper/shell.qml). A monitor showing Purpura's own wallpaper is
 //    passed over: that's drawn in the accent already.
 //
 // shell.qml hands it the main monitor's name (primaryName), which also has it
-// made at startup, so Follow the wallpaper works with Settings closed.
+// made at startup, so Follow wallpaper color works with Settings closed.
 Singleton {
     id: root
 
@@ -167,6 +167,9 @@ Singleton {
 
     // What each monitor shows: name -> { file, mode }.
     property var shown: ({})
+    // The image the followed monitor is holding back for its color (see
+    // Theme.wallpaperFollowed): { monitor, file }, or null.
+    property var pending: null
 
     FileView {
         id: shownFile
@@ -178,27 +181,38 @@ Singleton {
             try {
                 const written = JSON.parse(shownFile.text())
                 root.shown = (written && written.monitors) || {}
+                root.pending = (written && written.pending) || null
             } catch (e) {
             }
+            root.prepare()
         }
     }
 
-    // The main monitor's image - or, while that shows Purpura's own, the
-    // first other monitor's (by name) that doesn't. "" with none.
-    readonly property string wallpaper: {
+    // The main monitor - or, while that shows Purpura's own, the first other
+    // monitor (by name) that doesn't - and its image. "" with none.
+    readonly property string wallpaperMonitor: {
         const usable = name => {
             const entry = root.shown[name]
             return entry && entry.mode !== "purpura" && typeof entry.file === "string" && entry.file !== ""
         }
-        if (root.primaryName !== "" && usable(root.primaryName)) return root.shown[root.primaryName].file
-        const other = Object.keys(root.shown).sort().find(usable)
-        return other ? root.shown[other].file : ""
+        if (root.primaryName !== "" && usable(root.primaryName)) return root.primaryName
+        return Object.keys(root.shown).sort().find(usable) || ""
+    }
+    readonly property string wallpaper: root.wallpaperMonitor !== "" ? root.shown[root.wallpaperMonitor].file : ""
+
+    // The wallpaper holds that monitor's next image back for its color - the
+    // main monitor's while nothing shows yet.
+    Binding {
+        target: Theme
+        property: "wallpaperFollowed"
+        value: root.available && root.followWallpaper
+            ? (root.wallpaperMonitor !== "" ? root.wallpaperMonitor : root.primaryName) : ""
     }
 
     // The colors matugen finds in it, best first (at most 4), and the image
     // they're from - each as the accent it makes (wallpaperAccent()). Only
     // worked out while something wants them: the Style page (styleShown, set
-    // while it's open) or Follow the wallpaper.
+    // while it's open) or Follow wallpaper color.
     property var wallpaperColors: []
     property string colorsFrom: ""
     property bool styleShown: false
@@ -241,6 +255,7 @@ Singleton {
                 }
                 root.wallpaperColors = found.slice(0, 4)
                 root.colorsFrom = finder.image
+                root.known[finder.image] = root.wallpaperColors
                 root.follow()
             }
         }
@@ -271,7 +286,63 @@ Singleton {
         return s === p.s && l === p.l ? hex : Theme.hexOf(Theme.pickerColor(p.h, s, l))
     }
 
-    // With Follow the wallpaper on, the best color in it is the accent. A
+    // ---------------- the next image ----------------
+    // The colors of images already looked at, by file: a Dynamic wallpaper's
+    // come round again.
+    property var known: ({})
+    property string preparing: ""
+
+    // The followed monitor's holding its next image back: its colors, then
+    // the accent and the image fading in together.
+    function prepare() {
+        const p = root.pending
+        if (!root.followWallpaper || !p || typeof p.file !== "string" || p.file === "") return
+        if (p.file === root.preparing) return
+        if (root.known[p.file]) {
+            root.letGo(p.file, root.known[p.file])
+            return
+        }
+        if (preparer.running) return
+        root.preparing = p.file
+        preparer.command = ["matugen", "image", p.file, "--show-source-colors",
+            "-c", Quickshell.env("HOME") + "/.config/purpura/matugen/config.toml"]
+        preparer.running = true
+    }
+
+    function letGo(file, colors) {
+        root.wallpaperColors = colors
+        root.colorsFrom = file
+        if (colors.length > 0) Theme.set(colors[0])
+        Theme.goWallpaper(file)
+    }
+
+    Process {
+        id: preparer
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = []
+                for (const line of text.split("\n")) {
+                    const hex = root.wallpaperAccent(Theme.normalize(line))
+                    if (hex !== "" && !found.includes(hex)) found.push(hex)
+                }
+                const file = root.preparing
+                root.known[file] = found.slice(0, 4)
+                if (root.followWallpaper) root.letGo(file, root.known[file])
+                else Theme.goWallpaper(file)
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim() !== "") console.warn("matugen image: " + text.trim())
+        }
+        onExited: {
+            root.preparing = ""
+            // A newer image may have come up meanwhile.
+            Qt.callLater(root.prepare)
+        }
+    }
+
+    // With Follow wallpaper color on, the best color in it is the accent. A
     // pick that's the accent already does nothing (Theme.set()).
     function follow() {
         if (!root.followWallpaper) return
