@@ -156,6 +156,34 @@ function tildePath(path, home) {
     return path
 }
 
+// The absolute path meant by one typed or pasted in: quotes round it and a
+// file:// in front taken off, ~ and $HOME the home folder, and one that
+// doesn't start at / taken from the home folder. "." and ".." are worked
+// out, and extra slashes dropped. "" for nothing typed.
+function expandPath(text, home) {
+    let p = String(text || "").trim()
+    const quoted = p.match(/^(['"])(.*)\1$/)
+    if (quoted) p = quoted[2].trim()
+    if (/^file:\/\//i.test(p)) {
+        p = p.replace(/^file:\/\/(localhost)?/i, "")
+        try {
+            p = decodeURIComponent(p)
+        } catch (e) {
+        }
+    }
+    if (p === "") return ""
+    const homeAt = p.match(/^(~|\$HOME|\$\{HOME\})(\/|$)/)
+    if (homeAt) p = home + "/" + p.slice(homeAt[0].length)
+    else if (!p.startsWith("/")) p = home + "/" + p
+    const parts = []
+    for (const part of p.split("/")) {
+        if (part === "" || part === ".") continue
+        if (part === "..") parts.pop()
+        else parts.push(part)
+    }
+    return "/" + parts.join("/")
+}
+
 // ---------------- dynamic ----------------
 // Names in the order a file manager lists them: case aside, and numbers by
 // their value ("2.png" before "10.png").

@@ -301,13 +301,18 @@ more than one monitor, pick which at the top: each one remembers its own.
 - **Purpura**, marked as the default: the wallpaper purpura comes with
   (`hypr/wallpapers/default.png`), drawn in the highlight color and changing
   along with it.
-- **Static**, one image of your own, chosen in a small file browser.
-- **Dynamic**, images of your own from a folder. Choosing the folder picks
+- **Static**, one image of your own.
+- **Dynamic**, images of your own from a folder. Setting the folder picks
   every image in it; click one to leave it out, or back in (the last one
   stays). They take turns every so many seconds, minutes or hours (5 seconds
   to a day), shuffled so each comes round once before any comes again, or in
   name order. The folder's looked in again at each turn, so images added to
   it join in.
+
+For either, type or paste the path to the image or folder and press Enter
+(`~` is your home folder; quotes round it, or a `file://` in front, are fine).
+It has to be there, and an image has to be a `.png`, `.jpg`, `.webp` or
+`.bmp`; if not, what's wrong shows under the box.
 
 A custom one can fill the screen (cropping what doesn't fit), show all of the
 image (black bars where it doesn't fill), or stretch to fit. **Use on Every
