@@ -1377,10 +1377,12 @@ matugen_fish() {
 # has the add-on in every open Firefox fetch it again. With Firefox closed,
 # the add-on fetches it when Firefox starts - once it's been fetched the
 # first time ("Fetch Pywal colors" in the add-on, or the first update with
-# Firefox open).
+# Firefox open). Not with Theme Firefox turned off (Settings > General >
+# Style > Palette): Firefox keeps the colors it has.
 matugen_firefox() {
     local file=$MATUGEN_OUT/pywalfox.json wal=${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json
     [[ -f $file ]] && command -v pywalfox >/dev/null || return 0
+    [[ $(matugen_setting firefox true) == true ]] || return 0
     # The add-on talks to Pywalfox through a native messaging host, which
     # `pywalfox install` registers with Firefox (the AUR package doesn't).
     if [[ ! -f /usr/lib/mozilla/native-messaging-hosts/pywalfox.json &&
