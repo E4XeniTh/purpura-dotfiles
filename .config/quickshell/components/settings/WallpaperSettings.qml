@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../../Config.js" as Config
-import "../../wallpaper"
 import "../../wallpaper/WallpaperLogic.js" as Logic
 import "../common"
 import "controls"
@@ -28,7 +27,6 @@ ColumnLayout {
     spacing: Config.scaled(10, root.uiScale)
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string defaultImage: root.home + "/.config/hypr/wallpapers/default.png"
     readonly property real labelWidth: Config.scaled(96, root.uiScale)
 
     onActiveChanged: {
@@ -154,17 +152,6 @@ ColumnLayout {
         }
     }
 
-    // recolor.frag built, for the Purpura preview (HueSaturation stands in
-    // until it is - see Recolored.qml).
-    FileView {
-        id: shaderFile
-
-        path: Quickshell.shellPath("wallpaper/recolor.frag.qsb")
-        printErrors: false
-    }
-
-    readonly property string shader: shaderFile.loaded ? Logic.fileUrl(shaderFile.path) : ""
-
     // ---------------- Wallpaper ----------------
     SectionHeader {
         Layout.topMargin: Config.scaled(14, root.uiScale)
@@ -203,7 +190,8 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
     }
 
-    // The three kinds: purpura's own first, as the default, then yours.
+    // The three kinds: purpura's own first, as the default, then - a gap
+    // apart - yours.
     RowLayout {
         Layout.fillWidth: true
         spacing: Config.scaled(8, root.uiScale)
@@ -222,11 +210,6 @@ ColumnLayout {
             text: "Purpura"
             lit: root.entry.mode === "purpura"
             onClicked: root.pickMode("purpura")
-        }
-
-        Tag {
-            uiScale: root.uiScale
-            label: "Default"
         }
 
         Text {
@@ -254,40 +237,15 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
     }
 
-    SettingHint {
-        Layout.topMargin: -Config.scaled(4, root.uiScale)
-        Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
-        uiScale: root.uiScale
-        indented: false
-        text: root.entry.mode === "static" ? "One image of your own."
-            : root.entry.mode === "dynamic" ? "Images of your own from a folder, taking turns."
-            : "The wallpaper purpura comes with, drawn in the accent color above - it changes along with it."
-    }
-
-    // ---------------- Purpura / Static: how it looks ----------------
+    // ---------------- Static: how it looks ----------------
     Rectangle {
         Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
         Layout.preferredWidth: Config.scaled(320, root.uiScale)
         Layout.preferredHeight: Math.round(Config.scaled(320, root.uiScale) * root.aspect)
-        visible: root.entry.mode !== "dynamic"
+        visible: root.entry.mode === "static"
         color: "black"
         border.width: Config.scaled(2, root.uiScale)
         border.color: Theme.fgcolor
-
-        Recolored {
-            anchors {
-                fill: parent
-                margins: parent.border.width
-            }
-            visible: root.entry.mode === "purpura"
-            source: root.entry.mode === "purpura" ? Logic.fileUrl(root.defaultImage) : ""
-            asynchronous: true
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
-            smooth: true
-            accent: Theme.hexOf(Theme.primary)
-            shader: root.shader
-        }
 
         Image {
             id: staticPreview
@@ -296,7 +254,6 @@ ColumnLayout {
                 fill: parent
                 margins: parent.border.width
             }
-            visible: root.entry.mode === "static"
             source: root.entry.mode === "static" ? Logic.fileUrl(root.entry.image) : ""
             asynchronous: true
             fillMode: root.entry.fit === "fit" ? Image.PreserveAspectFit
@@ -309,10 +266,10 @@ ColumnLayout {
         Text {
             anchors.centerIn: parent
             width: parent.width - Config.scaled(24, root.uiScale)
-            visible: root.entry.mode === "static" && (root.entry.image === "" || staticPreview.status === Image.Error)
+            visible: root.entry.image === "" || staticPreview.status === Image.Error
             text: root.entry.image === ""
-                ? "No image picked yet - the Purpura wallpaper shows until one is."
-                : "This image can't be opened - the Purpura wallpaper shows in its place."
+                ? "No image yet."
+                : "This image can't be opened."
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
             color: Theme.fgcolorhint
@@ -407,8 +364,8 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 text: root.listedFolder !== root.entry.folder ? "Looking in the folder..."
-                    : root.folderImages.length === 0 ? "There are no images in this folder - the Purpura wallpaper shows until there are."
-                    : root.pickedImages.length + " of " + root.folderImages.length + " images picked. Click one to leave it out, or put it back."
+                    : root.folderImages.length === 0 ? "There are no images in this folder."
+                    : root.pickedImages.length + " of " + root.folderImages.length + " images picked."
                 wrapMode: Text.WordWrap
                 color: Theme.fgcolorhint
                 font.family: Config.fontfamily
@@ -553,15 +510,6 @@ ColumnLayout {
         }
     }
 
-    SettingHint {
-        Layout.topMargin: -Config.scaled(6, root.uiScale)
-        Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
-        visible: root.entry.mode === "dynamic"
-        uiScale: root.uiScale
-        indented: false
-        text: "From " + Logic.MIN_INTERVAL + " seconds to a day. Shuffled, every image comes round once before any comes again; images added to the folder join in."
-    }
-
     // ---------------- Static / Dynamic: fit ----------------
     RowLayout {
         Layout.fillWidth: true
@@ -588,15 +536,6 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
     }
 
-    SettingHint {
-        Layout.topMargin: -Config.scaled(6, root.uiScale)
-        Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
-        visible: root.entry.mode !== "purpura"
-        uiScale: root.uiScale
-        indented: false
-        text: "Fill the screen crops what doesn't fit; Show all of it leaves black bars instead; Stretch to fit squeezes it."
-    }
-
     // ---------------- every monitor ----------------
     RowLayout {
         Layout.fillWidth: true
@@ -608,12 +547,6 @@ ColumnLayout {
             uiScale: root.uiScale
             text: "Use on Every Monitor"
             onClicked: root.save(Logic.everywhere(root.wallpapers, root.monitorList, root.entry))
-        }
-
-        SettingHint {
-            uiScale: root.uiScale
-            indented: false
-            text: "Gives every monitor - and any plugged in later - what " + monitorNames.name(root.monitor, root.monitor) + " shows."
         }
     }
 }
