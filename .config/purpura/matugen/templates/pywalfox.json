@@ -1,0 +1,27 @@
+{
+  "wallpaper": "",
+  "alpha": "100",
+  "special": {
+    "background": "{{ colors.source_color.default.hex | set_lightness: 3.0 }}",
+    "foreground": "{{ colors.primary.default.hex }}",
+    "cursor": "{{ colors.source_color.default.hex }}"
+  },
+  "colors": {
+    "color0": "{{ colors.source_color.default.hex | set_lightness: 3.0 }}",
+    "color1": "{{ colors.source_color.default.hex }}",
+    "color2": "{{ colors.primary.default.hex }}",
+    "color3": "{{ colors.secondary.default.hex }}",
+    "color4": "{{ colors.tertiary.default.hex }}",
+    "color5": "{{ colors.source_color.default.hex | set_lightness: 19.0 }}",
+    "color6": "{{ colors.source_color.default.hex | set_lightness: 26.0 }}",
+    "color7": "{{ colors.on_surface_variant.default.hex }}",
+    "color8": "{{ colors.outline.default.hex }}",
+    "color9": "{{ colors.source_color.default.hex | set_lightness: 15.0 }}",
+    "color10": "{{ colors.source_color.default.hex }}",
+    "color11": "{{ colors.primary_container.default.hex }}",
+    "color12": "{{ colors.secondary.default.hex }}",
+    "color13": "{{ colors.primary.default.hex }}",
+    "color14": "{{ colors.tertiary.default.hex }}",
+    "color15": "{{ colors.primary.default.hex }}"
+  }
+}
