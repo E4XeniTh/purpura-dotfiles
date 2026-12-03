@@ -28,7 +28,7 @@ out to be copied straight into place.
 | **Night light** | Settings > General > Night Light: a warm tint over every screen, through hyprsunset, with a strength and a daily schedule that fades it in and out. Disable During Fullscreen (on unless turned off): while an app is fullscreen on any screen, the tint fades out as if switched off, and comes back once nothing is - the setting and the schedule stay as they are |
 | **Highlight color** | Settings > General > Style > Accent Color: slide along the hue spectrum, then set how colorful and how light (never so grey, dark or pale that it stops reading on black), or click the hex under Accent and type one in, and keep up to three as presets beside it. The shell, Hyprland's borders and the Purpura wallpaper follow as you drag, and open GTK and Qt apps fade to it once you let go (see [The highlight color](#the-highlight-color)). Right after, the configs apps only read when they start (kitty, rofi...) are recolored too, without closing anything |
 | **Wallpaper** | Settings > General > Style > Wallpaper, for each monitor: **Purpura**, the default - the wallpaper purpura comes with, in the highlight color and changing with it - or one of your own: **Static** (one image) or **Dynamic** (a folder's images taking turns, every so many seconds, minutes or hours, shuffled or not). Drawn by purpura's own wallpaper, in place of hyprpaper (see [The wallpaper](#the-wallpaper)) |
-| **Wallpaper carousel** | Hold META + Y: the bar and windows fade out, and the wallpaper shrinks into a frame on the left, with the other wallpapers the shell knows above and below it and the accent's sliders and three switches on the right; let go and it plays back the other way. Up/Down picks a wallpaper, Left/Right moves to the sliders and switches, Enter flips a switch (see [The wallpaper carousel](#the-wallpaper-carousel)) |
+| **Wallpaper carousel** | Hold META + Y: the bar and windows fade out, and the wallpaper shrinks into a frame on the left, with the other wallpapers the shell knows above and below it and the accent's sliders and three switches on the right; let go and it plays back the other way. Up/Down picks a wallpaper, Left/Right moves to the sliders and switches, where Up/Down moves the slider or flips the switch (see [The wallpaper carousel](#the-wallpaper-carousel)) |
 | **Avatar** | Settings > General > Style > Avatar: the image the lock screen, the dashboard and rofi show, `~/.face` unless you type another path, optionally following the highlight color (see [The avatar](#the-avatar)) |
 | **Mouse & input languages** | Settings > General > Input: mouse sensitivity and acceleration, and the keyboard languages you type in. With more than one, META + - switches to the next and shows which is on. Kept after Hyprland config reloads. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Shortcuts** | Settings tab with a clickable keyboard and mouse: bound keys and buttons are lit, and clicking one adds or removes its binds. The mouse has left, right and middle click, the wheel's up and down, and Forward and Back on its side; the + below the wheel opens the rest (a tilting wheel, extra buttons 6 - 16 and the F13 - F24 keys many-button mice send), where pressing a button finds it too. Mouse buttons can also drag or resize windows; left click needs a modifier. Saved to `hypr/shortcuts.lua`, which `hyprland.lua` loads with `dofile`. An existing `hyprland.lua` needs the `pcall(dofile, ...)` line from the `.example` added by hand, in place of an older `pcall(require, "shortcuts")`: Hyprland reloads its whole config whenever a file it `require`d changes, resetting the monitor layout on every save |
@@ -444,12 +444,14 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
 - **Up / Down** slides the next one into the frame, which stays put, its
   border in that wallpaper's color. One that stays there for a moment is
   the monitor's wallpaper.
-- **Left / Right** moves to the three sliders on the right - **Hue**,
-  **Saturation** and **Lightness**, the accent's, as on the Style page - where
-  Up / Down moves the one picked, and on to the switches, in two columns:
-  **Adaptive color** (Follow wallpaper color) over **Shuffle** (a Dynamic
-  wallpaper's), then **Mode** (Purpura, Static or Dynamic). There Up / Down
-  goes from switch to switch and **Enter** flips the one picked.
+- **Left / Right** moves along six columns on the right, each named
+  sideways on its left: the sliders **Hue**, **Saturation** and
+  **Lightness** (the accent's, as on the Style page), where Up / Down moves
+  the slider at one steady speed while held; then the switches **Adaptive
+  color** (Follow wallpaper color), **Shuffle** (only there with Mode on
+  Dynamic) and **Mode** (Purpura, Static or Dynamic), where Up turns one on
+  and Down off (Mode: a place up or down). Left from the carousel goes round
+  to Mode, and Right from Mode back to the carousel.
 - Picking Purpura's own is the Purpura mode; picking an image is Static, or
   with Mode on Dynamic, that image's folder taking turns from that image on.
   A slider turns Adaptive color off, as it does on the Style page.

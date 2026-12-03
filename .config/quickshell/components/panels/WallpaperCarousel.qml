@@ -16,19 +16,19 @@ import "../common"
 // shrinks into a frame on the left - a third of the screen's size - over black.
 // Above and below it are the other wallpapers the shell knows (WallpaperCache.qml:
 // every image shown at least once, and every one picked in Settings > General >
-// Style > Wallpaper), Purpura's own first. To the right, three sliders - Hue,
-// Saturation and Lightness, the accent color's, as on the Style page - and three
-// switches: Adaptive color (Follow wallpaper color), Mode (Purpura, Static or
-// Dynamic, the monitor's) and Shuffle (Dynamic's).
+// Style > Wallpaper), Purpura's own first. To the right, six columns, each
+// named sideways on its left: three sliders - Hue, Saturation and Lightness,
+// the accent color's, as on the Style page - and three switches: Adaptive color
+// (Follow wallpaper color), Shuffle (Dynamic's) and Mode (Purpura, Static or
+// Dynamic, the monitor's).
 //
 // While it's held:
-//   Left / Right   move between the carousel, each slider, and the switches
-//                  (two columns: Adaptive color over Shuffle, then Mode)
+//   Left / Right   move between the carousel and the six columns, round
+//                  from one end to the other (Shuffle only with Dynamic)
 //   Up / Down      the carousel: the wallpaper above or below slides into the
 //                  frame, which stays put, its border in that wallpaper's color
-//                  a slider: its value up or down
-//                  the switches: the one above or below
-//   Enter          the switch picked: flipped (Mode: on to the next)
+//                  a slider: its value up or down, steadily while it's held
+//                  a switch: Up on, Down off (Mode: a place up or down)
 //   Escape         closes it, as letting go does
 // Letting go of the shortcut closes it: the same animation, backwards - the
 // wallpaper in the frame grows back to fill the screen, and the bar and the
@@ -419,16 +419,26 @@ Scope {
     // ---------------- the switches ----------------
     readonly property var modes: ["purpura", "static", "dynamic"]
 
-    function toggleAdaptive() {
-        if (!Matugen.available) return
-        Matugen.setFollowWallpaper(!Matugen.followWallpaper)
+    // Up is on (the knob's top place), Down off.
+    function setAdaptive(on) {
+        if (!Matugen.available || on === Matugen.followWallpaper) return
+        Matugen.setFollowWallpaper(on)
         root.glideToSelected()
     }
 
-    // Purpura, Static, Dynamic, round again. Off Purpura's own, onto the image
-    // the monitor had (or the first there is); with no image at all, it stays.
-    function nextMode() {
-        const next = root.modes[(root.modes.indexOf(root.mode) + 1) % root.modes.length]
+    function setShuffle(on) {
+        if (on === root.shuffle) return
+        root.shuffle = on
+        applyTimer.restart()
+    }
+
+    // Mode, a place up (towards Purpura) or down (towards Dynamic). Off
+    // Purpura's own, onto the image the monitor had (or the first there is);
+    // with no image at all, it stays on Purpura.
+    function stepMode(dir) {
+        const at = root.modes.indexOf(root.mode) + dir
+        if (at < 0 || at >= root.modes.length) return
+        const next = root.modes[at]
         if (next === "purpura") {
             root.mode = "purpura"
             root.selected = 0
@@ -437,28 +447,20 @@ Scope {
             applyTimer.restart()
             return
         }
-        if (root.items.length < 2) {
-            root.mode = "purpura"
-            return
-        }
+        if (root.items.length < 2) return
         if (root.selectedItem.purpura) {
             const e = root.entry
-            let at = root.items.findIndex(i => !i.purpura && i.file === e.image)
-            if (next === "dynamic" || at < 0) {
+            let found = root.items.findIndex(i => !i.purpura && i.file === e.image)
+            if (next === "dynamic") {
                 const inFolder = root.items.findIndex(i => !i.purpura && e.folder !== "" && Logic.parentOf(i.file) === e.folder)
-                if (next === "dynamic" && inFolder >= 0) at = inFolder
+                if (inFolder >= 0) found = inFolder
             }
-            if (at < 0) at = 1
-            root.selected = at
-            root.pos = at
+            if (found < 0) found = 1
+            root.selected = found
+            root.pos = found
         }
         root.mode = next
         root.glideToSelected()
-        applyTimer.restart()
-    }
-
-    function toggleShuffle() {
-        root.shuffle = !root.shuffle
         applyTimer.restart()
     }
 
@@ -551,26 +553,34 @@ Scope {
         }
     }
 
-    // One press: the slider's value a step up (+1) or down (-1). The accent
-    // follows at once, and is saved once the keys rest.
-    // A step is a 90th of the way (4° of hue): held, a slider crosses
-    // in about a second and a half, then twice as fast.
-    function slide(which, dir, times) {
+    // The slider's value moved by `amount` of its whole way (+ up, - down).
+    // The shell follows a few times a second while it moves (every frame
+    // would hold the keys up behind it), and the accent's saved once it rests.
+    function slide(which, amount) {
         glide.stop()
         root.sliding = true
-        const d = dir * (times || 1)
         if (which === root.fHue) {
-            root.pickH = ((root.pickH + d * 4) % 360 + 360) % 360
+            root.pickH = ((root.pickH + amount * 360) % 360 + 360) % 360
         } else if (which === root.fSat) {
-            root.pickS = Math.max(Theme.minSaturation, Math.min(1, root.pickS + d * (1 - Theme.minSaturation) / 90))
+            root.pickS = Math.max(Theme.minSaturation, Math.min(1, root.pickS + amount * (1 - Theme.minSaturation)))
         } else {
             root.pickL = Math.max(Theme.minLightness, Math.min(Theme.maxLightness,
-                root.pickL + d * (Theme.maxLightness - Theme.minLightness) / 90))
+                root.pickL + amount * (Theme.maxLightness - Theme.minLightness)))
         }
         // A color of your own: the wallpaper's no longer followed.
         if (Matugen.followWallpaper) Matugen.setFollowWallpaper(false)
-        Theme.preview(Theme.hexOf(root.sliderColor))
+        if (!previewTimer.running) {
+            Theme.preview(Theme.hexOf(root.sliderColor))
+            previewTimer.start()
+        }
         accentTimer.restart()
+    }
+
+    Timer {
+        id: previewTimer
+
+        interval: 80
+        onTriggered: if (root.sliding) Theme.preview(Theme.hexOf(root.sliderColor))
     }
 
     Timer {
@@ -598,22 +608,20 @@ Scope {
     readonly property int fMode: 6
     property int focusAt: 0
 
-    // Up / Down held: repeated at once, rather than after the keyboard's own
-    // repeat delay - every frame for a slider, a few times a second for the
-    // carousel. The keyboard's own repeats are passed over.
+    // Up / Down held on a slider: it moves at one steady speed, from the
+    // moment it's pressed till it's let go - the whole way in a second and a
+    // half, by the clock rather than by the keyboard's repeats, which are
+    // passed over (as is any press of the key already held). On the
+    // carousel, the next wallpaper every 160ms.
+    readonly property real slideStep: 1 / 90
+    readonly property real slidePerMs: 1 / 1500
     property int holdDir: 0
-    property int holdTicks: 0
-
-    function step(dir) {
-        const f = root.focusAt
-        if (f === root.fCarousel) root.moveBy(dir)
-        else if (f <= root.fLight) root.slide(f, -dir, root.holdTicks > 30 ? 2 : 1)
-        // The switches, one by one: Adaptive color, Shuffle, Mode.
-        else root.focusAt = Math.max(root.fAdaptive, Math.min(root.fMode, f + dir))
-    }
+    property int holdKey: 0
+    property double holdLast: 0
 
     function stopHold() {
         root.holdDir = 0
+        root.holdKey = 0
         holdRepeat.stop()
     }
 
@@ -627,14 +635,20 @@ Scope {
                 root.stopHold()
                 return
             }
-            root.holdTicks += 1
-            root.step(root.holdDir)
+            const now = Date.now()
+            if (root.focusAt === root.fCarousel) {
+                root.moveBy(root.holdDir)
+            } else {
+                // Up (-1) raises the value.
+                root.slide(root.focusAt, -root.holdDir * (now - root.holdLast) * root.slidePerMs)
+            }
+            root.holdLast = now
         }
     }
 
     function handleRelease(event) {
         if (event.isAutoRepeat) return false
-        if ((event.key === Qt.Key_Up && root.holdDir < 0) || (event.key === Qt.Key_Down && root.holdDir > 0)) {
+        if (root.holdKey !== 0 && event.key === root.holdKey) {
             root.stopHold()
             return true
         }
@@ -645,27 +659,37 @@ Scope {
         if (!root.active) return false
         const k = event.key
         const f = root.focusAt
-        if (event.isAutoRepeat && (k === Qt.Key_Up || k === Qt.Key_Down)) return true
         if (k === Qt.Key_Escape) {
             root.close()
-        } else if (k === Qt.Key_Left) {
+        } else if (k === Qt.Key_Left || k === Qt.Key_Right) {
+            if (event.isAutoRepeat) return true
             root.stopHold()
-            root.focusAt = f === root.fMode ? root.fAdaptive
-                : f === root.fShuffle ? root.fLight
-                : Math.max(0, f - 1)
-        } else if (k === Qt.Key_Right) {
-            root.stopHold()
-            root.focusAt = f >= root.fAdaptive ? root.fMode : f + 1
+            // Round from one end to the other; Shuffle only with Dynamic.
+            const stops = [root.fCarousel, root.fHue, root.fSat, root.fLight, root.fAdaptive]
+                .concat(root.mode === "dynamic" ? [root.fShuffle] : []).concat([root.fMode])
+            const at = Math.max(0, stops.indexOf(f))
+            root.focusAt = stops[(at + (k === Qt.Key_Left ? -1 : 1) + stops.length) % stops.length]
         } else if (k === Qt.Key_Up || k === Qt.Key_Down) {
+            // Held already: the keyboard's repeats count for nothing.
+            if (event.isAutoRepeat || root.holdKey === k) return true
             const dir = k === Qt.Key_Up ? -1 : 1
-            root.holdTicks = 0
-            root.step(dir)
-            root.holdDir = dir
-            if (f < root.fAdaptive) holdRepeat.restart()
-        } else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
-            if (f === root.fAdaptive) root.toggleAdaptive()
-            else if (f === root.fShuffle) root.toggleShuffle()
-            else if (f === root.fMode) root.nextMode()
+            if (f === root.fAdaptive) {
+                root.setAdaptive(dir < 0)
+            } else if (f === root.fShuffle) {
+                if (root.mode === "dynamic") root.setShuffle(dir < 0)
+            } else if (f === root.fMode) {
+                root.stepMode(dir)
+            } else {
+                // One step at once, so a tap moves it too; then steadily.
+                if (f === root.fCarousel) root.moveBy(dir)
+                else root.slide(f, -dir * root.slideStep)
+                root.holdLast = Date.now()
+                root.holdDir = dir
+                root.holdKey = k
+                holdRepeat.restart()
+                return true
+            }
+            root.holdKey = k
         } else {
             return false
         }
@@ -912,6 +936,9 @@ Scope {
                 }
 
                 // ---------------- the sliders and switches ----------------
+                // Six columns, left to right as Left / Right goes: the three
+                // sliders, then Adaptive color, Shuffle and Mode - each named
+                // sideways on its left.
                 Item {
                     id: panel
 
@@ -920,16 +947,17 @@ Scope {
                     height: win.sh
                     opacity: root.extras
 
-                    readonly property real trackW: Config.scaled(64, win.uiScale)
+                    readonly property real trackW: Config.scaled(56, win.uiScale)
                     readonly property real sliderH: Math.round(win.sh * 0.42)
-                    readonly property real switchH: Math.round(win.sh * 0.15)
-                    readonly property real columnGap: Config.scaled(36, win.uiScale)
+                    readonly property real switchH: Math.round(win.sh * 0.08)
+                    readonly property real modeH: Math.round(win.sh * 0.3)
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: panel.columnGap
+                        spacing: Config.scaled(30, win.uiScale)
 
                         CarouselSlider {
+                            anchors.verticalCenter: parent.verticalCenter
                             uiScale: win.uiScale
                             trackW: panel.trackW
                             trackH: panel.sliderH
@@ -942,6 +970,7 @@ Scope {
                         }
 
                         CarouselSlider {
+                            anchors.verticalCenter: parent.verticalCenter
                             uiScale: win.uiScale
                             trackW: panel.trackW
                             trackH: panel.sliderH
@@ -954,6 +983,7 @@ Scope {
                         }
 
                         CarouselSlider {
+                            anchors.verticalCenter: parent.verticalCenter
                             uiScale: win.uiScale
                             trackW: panel.trackW
                             trackH: panel.sliderH
@@ -966,47 +996,36 @@ Scope {
                             focused: root.focusAt === root.fLight
                         }
 
-                        // A gap, then the switches: two columns.
-                        Item {
-                            width: Config.scaled(12, win.uiScale)
-                            height: 1
-                        }
-
-                        Column {
+                        CarouselSwitch {
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: Config.scaled(28, win.uiScale)
-
-                            CarouselSwitch {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                uiScale: win.uiScale
-                                trackW: panel.trackW
-                                trackH: panel.switchH
-                                label: "ADAPTIVE COLOR"
-                                choices: ["On", "Off"]
-                                at: Matugen.followWallpaper ? 0 : 1
-                                dimmed: !Matugen.available
-                                focused: root.focusAt === root.fAdaptive
-                            }
-
-                            CarouselSwitch {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                uiScale: win.uiScale
-                                trackW: panel.trackW
-                                trackH: panel.switchH
-                                label: "SHUFFLE"
-                                choices: ["On", "Off"]
-                                at: root.shuffle ? 0 : 1
-                                // Dynamic's: it means nothing to the others.
-                                dimmed: root.mode !== "dynamic"
-                                focused: root.focusAt === root.fShuffle
-                            }
+                            uiScale: win.uiScale
+                            trackW: panel.trackW
+                            trackH: panel.switchH
+                            label: "ADAPTIVE COLOR"
+                            choices: ["On", "Off"]
+                            at: Matugen.followWallpaper ? 0 : 1
+                            dimmed: !Matugen.available
+                            focused: root.focusAt === root.fAdaptive
                         }
 
                         CarouselSwitch {
                             anchors.verticalCenter: parent.verticalCenter
                             uiScale: win.uiScale
                             trackW: panel.trackW
-                            trackH: panel.sliderH
+                            trackH: panel.switchH
+                            label: "SHUFFLE"
+                            // Only with Dynamic, whose it is.
+                            visible: root.mode === "dynamic"
+                            choices: ["On", "Off"]
+                            at: root.shuffle ? 0 : 1
+                            focused: root.focusAt === root.fShuffle
+                        }
+
+                        CarouselSwitch {
+                            anchors.verticalCenter: parent.verticalCenter
+                            uiScale: win.uiScale
+                            trackW: panel.trackW
+                            trackH: panel.modeH
                             label: "MODE"
                             choices: ["Purpura", "Static", "Dynamic"]
                             at: Math.max(0, root.modes.indexOf(root.mode))
@@ -1034,13 +1053,63 @@ Scope {
     }
 
     // ---------------- the pieces ----------------
+    // An option's name and value, on its left, turned on its side: read from
+    // the bottom up, its foot towards the option - the name at the bottom,
+    // the value at the top.
+    component SideLabel: Item {
+        id: side
+
+        property real uiScale: 1.0
+        property string label: ""
+        property string valueText: ""
+        property bool focused: false
+
+        width: Config.scaled(20, side.uiScale)
+
+        // Longer than a short switch, it reaches past its ends, centered.
+        Item {
+            anchors.centerIn: parent
+            width: Math.max(side.height, nameText.implicitWidth + valueLabel.implicitWidth + Config.scaled(16, side.uiScale))
+            height: side.width
+            rotation: -90
+
+            Text {
+                id: nameText
+
+                anchors {
+                    left: parent.left
+                    verticalCenter: parent.verticalCenter
+                }
+                text: side.label
+                color: side.focused ? Theme.fgcolorlight : Theme.fgcolor
+                font.family: Config.fontfamily
+                font.pixelSize: Config.scaled(14, side.uiScale)
+                font.bold: true
+            }
+
+            Text {
+                id: valueLabel
+
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                }
+                text: side.valueText
+                color: side.focused ? Theme.fgcolorlight : Theme.fgcolorhint
+                font.family: Config.fontfamily
+                font.pixelSize: Config.scaled(13, side.uiScale)
+                font.bold: true
+            }
+        }
+    }
+
     // A tall slider: its track the colors it goes through, bottom (0) to top
     // (1), with a head on it filled with the color picked.
-    component CarouselSlider: Column {
+    component CarouselSlider: Row {
         id: slider
 
         property real uiScale: 1.0
-        property real trackW: 64
+        property real trackW: 56
         property real trackH: 400
         property string label: ""
         property string valueText: ""
@@ -1050,21 +1119,19 @@ Scope {
         property bool focused: false
         readonly property int segments: 24
 
-        spacing: Config.scaled(10, slider.uiScale)
+        spacing: Config.scaled(8, slider.uiScale)
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: slider.label
-            color: slider.focused ? Theme.fgcolorlight : Theme.fgcolor
-            font.family: Config.fontfamily
-            font.pixelSize: Config.scaled(14, slider.uiScale)
-            font.bold: true
+        SideLabel {
+            height: slider.trackH
+            uiScale: slider.uiScale
+            label: slider.label
+            valueText: slider.valueText
+            focused: slider.focused
         }
 
         Rectangle {
             id: track
 
-            anchors.horizontalCenter: parent.horizontalCenter
             width: slider.trackW
             height: slider.trackH
             color: Config.fillcolor
@@ -1114,23 +1181,15 @@ Scope {
                 }
             }
         }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: slider.valueText
-            color: slider.focused ? Theme.fgcolorlight : Theme.fgcolorhint
-            font.family: Config.fontfamily
-            font.pixelSize: Config.scaled(13, slider.uiScale)
-            font.bold: true
-        }
     }
 
-    // A tall switch: its knob on one of `choices` (top first), named under it.
-    component CarouselSwitch: Column {
+    // A tall switch: its knob on one of `choices` (top first). Up / Down move
+    // it while it's picked.
+    component CarouselSwitch: Row {
         id: toggle
 
         property real uiScale: 1.0
-        property real trackW: 64
+        property real trackW: 56
         property real trackH: 160
         property string label: ""
         property var choices: ["On", "Off"]
@@ -1138,22 +1197,20 @@ Scope {
         property bool focused: false
         property bool dimmed: false
 
-        spacing: Config.scaled(10, toggle.uiScale)
+        spacing: Config.scaled(8, toggle.uiScale)
         opacity: toggle.dimmed && !toggle.focused ? 0.45 : 1
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: toggle.label
-            color: toggle.focused ? Theme.fgcolorlight : Theme.fgcolor
-            font.family: Config.fontfamily
-            font.pixelSize: Config.scaled(14, toggle.uiScale)
-            font.bold: true
+        SideLabel {
+            height: toggle.trackH
+            uiScale: toggle.uiScale
+            label: toggle.label
+            valueText: toggle.choices[Math.max(0, Math.min(toggle.choices.length - 1, toggle.at))]
+            focused: toggle.focused
         }
 
         Rectangle {
             id: switchTrack
 
-            anchors.horizontalCenter: parent.horizontalCenter
             width: toggle.trackW
             height: toggle.trackH
             color: Config.fillcolor
@@ -1200,15 +1257,6 @@ Scope {
                     }
                 }
             }
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: toggle.choices[Math.max(0, Math.min(toggle.choices.length - 1, toggle.at))]
-            color: toggle.focused ? Theme.fgcolorlight : Theme.fgcolorhint
-            font.family: Config.fontfamily
-            font.pixelSize: Config.scaled(13, toggle.uiScale)
-            font.bold: true
         }
     }
 }
