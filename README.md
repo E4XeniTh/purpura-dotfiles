@@ -434,7 +434,8 @@ the highlight color:
 - **Colorize inverted** swaps light and dark first, so a drawing's white
   background turns black (and its black lines white).
 - **Colorize edges** keeps only its edges, on black, colorized the same
-  way: a drawing's lines, or a photo's outlines, glow in the color. It
+  way and no lighter than the color itself: a drawing's lines, or a
+  photo's outlines, glow in it. It
   needs `make wallpaper` (below); until then it's only colorized.
 - **Shift hue** moves the hue the way the Purpura wallpaper's is, which
   suits an avatar in purpura's own purple.

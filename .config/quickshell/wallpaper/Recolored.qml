@@ -14,8 +14,10 @@ import "WallpaperLogic.js" as Logic
 //   in any colors.
 // - "colorize-inverted": the same with light and dark swapped first, so a
 //   drawing's white background turns black.
-// - "colorize-edges": only its edges, colorized on black (edges.frag, built
-//   into `edgesShader`) - just colorized until that's built.
+// - "colorize-edges": only its edges, colorized on black and leveled - no
+//   lighter than the accent itself, so the sharpest are the accent, not
+//   white (edges.frag, built into `edgesShader`). Just colorized until
+//   that's built.
 // The avatar (components/common/AvatarImage.qml) can be any of them.
 Image {
     id: root
@@ -127,6 +129,7 @@ Image {
             property var source
             property real tintHue: root.colorizing.hue
             property real tintSaturation: root.colorizing.saturation
+            property real maxLightness: root.colorizing.lightness
             property point texel: Qt.point(1 / Math.max(1, edges.width), 1 / Math.max(1, edges.height))
 
             fragmentShader: root.edgesShader

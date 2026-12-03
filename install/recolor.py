@@ -19,9 +19,10 @@ usage:
       print ImageMagick -modulate arguments making the same hue and
       saturation move on an image (lightness can't be anchored there)
   recolor.py --to 00c8ff --colorize
-      print the color's HSL hue and saturation, as percentages, for
-      colorizing an image with ImageMagick: every pixel given them,
-      keeping its own lightness
+      print the color's HSL hue, saturation and lightness, as
+      percentages, for colorizing an image with ImageMagick: every pixel
+      given the hue and saturation, keeping its own lightness (Colorize
+      edges levels it: times the color's)
 """
 
 import argparse
@@ -217,7 +218,7 @@ def main():
     parser.add_argument("--to", dest="target", help="new highlight")
     parser.add_argument("--modulate", action="store_true", help="print ImageMagick -modulate args instead")
     parser.add_argument("--colorize", action="store_true",
-                        help="print the new highlight's HSL hue and saturation (%%) instead")
+                        help="print the new highlight's HSL hue, saturation and lightness (%%) instead")
     parser.add_argument("--themed", action="store_true",
                         help="print which of the files it recolors (each followed by a NUL) instead")
     parser.add_argument("files", nargs="*", type=Path)
@@ -232,11 +233,11 @@ def main():
         if not args.target:
             parser.error("--to is required")
         try:
-            hue, saturation, _ = to_hsl(parse_hex(args.target))
+            hue, saturation, lightness = to_hsl(parse_hex(args.target))
         except ValueError as error:
             print(f"recolor: {error}", file=sys.stderr)
             return 2
-        print(f"{hue / 3.6:.2f} {saturation * 100:.2f}")
+        print(f"{hue / 3.6:.2f} {saturation * 100:.2f} {lightness * 100:.2f}")
         return 0
     if not args.source or not args.target:
         parser.error("--from and --to are required")

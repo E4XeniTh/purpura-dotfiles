@@ -3,8 +3,9 @@
 // The avatar's "Colorize edges" (Settings > General > Style > Avatar): its
 // edges, drawn in the color picked on black. Each pixel's lightness becomes
 // how sharply the picture's lightness (HSL's, over black) changes there - a
-// Sobel filter, |x| + |y|, up to 1 - and it's given the color's HSL hue and
-// saturation, the way Qt5Compat's Colorize gives them. purpura.sh does the
+// Sobel filter, |x| + |y|, up to 1 - leveled to the color's (times it, so
+// the sharpest edges are the color itself, not white), and it's given the
+// color's HSL hue and saturation, the way Qt5Compat's Colorize gives them. purpura.sh does the
 // same for rofi's copy with ImageMagick (avatar_for_rofi).
 //
 // Built into edges.frag.qsb by `make -C ~/.config/quickshell/helpers
@@ -20,6 +21,8 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float tintHue;
     float tintSaturation;
+    // The most lightness an edge gets: the color's own.
+    float maxLightness;
     // One pixel, in texture coordinates.
     vec2 texel;
 };
@@ -59,5 +62,5 @@ void main()
     float x = (tr + 2.0 * r + br) - (tl + 2.0 * l + bl);
     float y = (bl + 2.0 * b + br) - (tl + 2.0 * t + tr);
     float edge = clamp(abs(x) + abs(y), 0.0, 1.0);
-    fragColor = vec4(hslToRgb(tintHue, tintSaturation, edge), 1.0) * qt_Opacity;
+    fragColor = vec4(hslToRgb(tintHue, tintSaturation, edge * maxLightness), 1.0) * qt_Opacity;
 }

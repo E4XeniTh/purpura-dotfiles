@@ -1367,17 +1367,18 @@ avatar_mode() {
 #   its own lightness; colorize-inverted: light and dark swapped first;
 #   colorize-edges: only its edges, on black - each pixel's lightness how
 #   sharply the picture's lightness changes there (a Sobel filter, |x| +
-#   |y|, as wallpaper/edges.frag has it).
+#   |y|, as wallpaper/edges.frag has it), leveled to the color's: times
+#   it, so the sharpest edges are the color itself, not white.
 # - shift-hue: the hue and colorfulness moved from BASE_COLOR to COLOR, the
 #   way the fastfetch logo's are.
 avatar_for_rofi() {
-    local src=$1 mode=$2 args hsl hue saturation
+    local src=$1 mode=$2 args hsl hue saturation lightness
     local color=()
     command -v magick >/dev/null || return
     case $mode in
         colorize | colorize-inverted)
             hsl=$("${RECOLOR[@]}" --to "$COLOR" --colorize 2>/dev/null) || return
-            read -r hue saturation <<<"$hsl"
+            read -r hue saturation _ <<<"$hsl"
             if [[ $mode == colorize-inverted ]]; then
                 color=(-channel RGB -negate +channel)
             fi
@@ -1386,7 +1387,7 @@ avatar_for_rofi() {
             ;;
         colorize-edges)
             hsl=$("${RECOLOR[@]}" --to "$COLOR" --colorize 2>/dev/null) || return
-            read -r hue saturation <<<"$hsl"
+            read -r hue saturation lightness <<<"$hsl"
             # Lightness over black; each Sobel direction's half clamped, so
             # the four add up to |x| + |y| with or without HDRI.
             color=(-background black -alpha remove -alpha off -colorspace HSL -channel B -separate +channel
@@ -1395,7 +1396,8 @@ avatar_for_rofi() {
                 '(' mpr:light -morphology Convolve Sobel:90 -clamp ')'
                 '(' mpr:light -morphology Convolve Sobel:180 -clamp ')'
                 '(' mpr:light -morphology Convolve Sobel:270 -clamp ')'
-                -evaluate-sequence Add -clamp -write mpr:edges +delete
+                -evaluate-sequence Add -clamp -evaluate multiply "$(awk -v l="$lightness" 'BEGIN { print l / 100 }')"
+                -write mpr:edges +delete
                 '(' mpr:edges -evaluate set "$hue%" ')' '(' mpr:edges -evaluate set "$saturation%" ')' mpr:edges
                 -set colorspace HSL -combine -colorspace sRGB)
             ;;
