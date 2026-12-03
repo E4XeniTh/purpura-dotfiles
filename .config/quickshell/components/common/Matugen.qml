@@ -9,9 +9,10 @@ import Quickshell.Io
 // (.config/purpura/matugen) whenever the accent changes, for the terminal's 16
 // colors, fish and its prompt, mpv, Firefox (Pywalfox) and btop. Here:
 //
-//  - the palette style it's run with, and whether your own
-//    ~/.config/matugen/config.toml runs too - kept in matugensettings.json,
-//    which purpura.sh reads; changing either runs it again (Theme.recolorFiles());
+//  - the palette style it's run with, whether Firefox gets its colors
+//    (through Pywalfox) and whether your own ~/.config/matugen/config.toml
+//    runs too - kept in matugensettings.json, which purpura.sh reads; changing
+//    one runs it again (Theme.recolorFiles());
 //  - the palette it last wrote (~/.local/state/purpura/matugen/palette.json),
 //    for the Style page to show;
 //  - the accent from the wallpaper: the colors matugen finds in the main
@@ -44,6 +45,8 @@ Singleton {
     property string type: "scheme-fidelity"
     property bool userConfig: true
     property bool followWallpaper: false
+    // Firefox in the palette, through Pywalfox (purpura.sh's matugen_firefox).
+    property bool firefox: true
 
     readonly property int typeIndex: Math.max(0, root.types.findIndex(t => t.value === root.type))
 
@@ -61,6 +64,14 @@ Singleton {
         Theme.recolorFiles()
     }
 
+    function setFirefox(on) {
+        if (on === root.firefox) return
+        root.firefox = on
+        root.save()
+        // Turned off, Firefox keeps the colors it has.
+        if (on) Theme.recolorFiles()
+    }
+
     function setFollowWallpaper(on) {
         if (on === root.followWallpaper) return
         root.followWallpaper = on
@@ -72,7 +83,8 @@ Singleton {
         settingsFile.setText(JSON.stringify({
             type: root.type,
             userConfig: root.userConfig,
-            followWallpaper: root.followWallpaper
+            followWallpaper: root.followWallpaper,
+            firefox: root.firefox
         }, null, 2) + "\n")
     }
 
@@ -92,24 +104,28 @@ Singleton {
             if (root.types.some(t => t.value === stored.type)) root.type = stored.type
             if (typeof stored.userConfig === "boolean") root.userConfig = stored.userConfig
             if (typeof stored.followWallpaper === "boolean") root.followWallpaper = stored.followWallpaper
+            if (typeof stored.firefox === "boolean") root.firefox = stored.firefox
         }
     }
 
     // ---------------- what's there ----------------
-    // Whether matugen is installed, and whether you've a matugen config of
-    // your own - asked once, at startup.
+    // Whether matugen and Pywalfox are installed, and whether you've a
+    // matugen config of your own - asked once, at startup.
     property bool available: false
+    property bool hasPywalfox: false
     property bool hasUserConfig: false
 
     Process {
         running: true
         command: ["sh", "-c",
             'command -v matugen >/dev/null && echo matugen; '
+            + 'command -v pywalfox >/dev/null && echo pywalfox; '
             + '[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml" ] && echo user; true']
         stdout: StdioCollector {
             onStreamFinished: {
                 const found = text.split("\n")
                 root.hasUserConfig = found.includes("user")
+                root.hasPywalfox = found.includes("pywalfox")
                 root.available = found.includes("matugen")
             }
         }
