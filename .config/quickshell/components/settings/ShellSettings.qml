@@ -852,7 +852,7 @@ Item {
                         // Close under the setting it's for, like the Power category's.
                         Layout.topMargin: -Config.scaled(6, root.uiScale)
                         uiScale: root.uiScale
-                        text: "A monitor with workspaces pinned to it in Display settings always shows its unmanaged ones (an app's own, new ones - any not pinned) in the bar's workspace list. This is for a monitor with none pinned: on, it shows them even when it has just one; off, only once it has two or more."
+                        text: "For a monitor with no pinned workspaces: list its workspace even when it has only one."
                     }
 
                     // ---------------- show empty workspaces (widget) ----------------
@@ -892,13 +892,6 @@ Item {
                         }
 
                         Item { Layout.fillWidth: true }
-                    }
-
-                    SettingHint {
-                        // Close under the setting it's for, like the Power category's.
-                        Layout.topMargin: -Config.scaled(6, root.uiScale)
-                        uiScale: root.uiScale
-                        text: "Pinned workspaces with nothing on them still get a box in the bar's workspace list, to click straight to."
                     }
 
                     // ---------------- workspaces for fullscreen apps ----------------
@@ -944,7 +937,7 @@ Item {
                         // Close under the setting it's for, like the Power category's.
                         Layout.topMargin: -Config.scaled(6, root.uiScale)
                         uiScale: root.uiScale
-                        text: "An app that starts in fullscreen - as it opens, or within its first five seconds, as games do; maximized doesn't count, nor fullscreen by hand with META + F11 - is moved to an empty workspace of its own on its monitor, which the workspace OSD then shows. Off, it stays on the workspace it opened on."
+                        text: "Apps that open fullscreen, like games, get an empty workspace of their own."
                     }
 
                     Item {}
@@ -985,13 +978,6 @@ Item {
                         }
 
                         Item { Layout.fillWidth: true }
-                    }
-
-                    SettingHint {
-                        // Close under the setting it's for, like the Power category's.
-                        Layout.topMargin: -Config.scaled(6, root.uiScale)
-                        uiScale: root.uiScale
-                        text: "The brightness control on the bar."
                     }
 
                     // ---------------- fullscreen hint ----------------
@@ -1037,7 +1023,7 @@ Item {
                         // Close under the setting it's for, like the Power category's.
                         Layout.topMargin: -Config.scaled(6, root.uiScale)
                         uiScale: root.uiScale
-                        text: "A moment's reminder, when a window goes fullscreen on the main monitor, that META + D still opens the dashboard behind it."
+                        text: "When a window goes fullscreen, a moment's reminder that META + D opens the dashboard."
                     }
 
                     // ---------------- OSD ----------------
@@ -1082,12 +1068,6 @@ Item {
                             uiScale: root.uiScale
                             value: (root.osdSize - 0.5) / 0.7
                             onMoved: (newValue) => root.setOsdSize(0.5 + newValue * 0.7)
-                        }
-
-                        SettingHint {
-                            uiScale: root.uiScale
-                            indented: false
-                            text: "How big the volume, brightness and input language popups are."
                         }
                     }
 
@@ -1142,12 +1122,6 @@ Item {
                                 }
                             }
                         }
-
-                        SettingHint {
-                            uiScale: root.uiScale
-                            indented: false
-                            text: "Where they show, on the bar's monitor. Along the top they sit under the bar."
-                        }
                     }
 
                     ColumnLayout {
@@ -1201,14 +1175,6 @@ Item {
                                 }
                             }
                         }
-
-                        SettingHint {
-                            uiScale: root.uiScale
-                            indented: false
-                            text: root.osdInCorner
-                                ? "How they line up when more than one shows at once - always one above the other in a corner."
-                                : "How they line up when more than one shows at once: one above the other, or side by side."
-                        }
                     }
 
 
@@ -1256,12 +1222,6 @@ Item {
                             value: (root.workspaceOsdSize - 0.5) / 0.7
                             onMoved: (newValue) => root.setWorkspaceOsdSize(0.5 + newValue * 0.7)
                         }
-
-                        SettingHint {
-                            uiScale: root.uiScale
-                            indented: false
-                            text: "How big the row of workspaces is that shows for a moment when you switch workspace."
-                        }
                     }
 
                     ColumnLayout {
@@ -1275,11 +1235,6 @@ Item {
                             checked: root.showWorkspaceOsdOnSwitch
                             onToggled: root.toggleShowWorkspaceOsdOnSwitch()
                         }
-
-                        SettingHint {
-                            uiScale: root.uiScale
-                            text: "It shows for a moment whenever a monitor with more than one workspace switches workspace - every one it has, an app's own included, with a fullscreen window's in the fullscreen color (dashed for real fullscreen, solid for maximized). A fullscreen app given a workspace of its own (Create Workspace For Fullscreen Apps, under Main Bar) shows it either way."
-                        }
                     }
 
                     ColumnLayout {
@@ -1292,11 +1247,6 @@ Item {
                             text: "Show Empty Workspaces In OSD"
                             checked: root.showEmptyOsd
                             onToggled: root.toggleShowEmptyOsd()
-                        }
-
-                        SettingHint {
-                            uiScale: root.uiScale
-                            text: "Pinned workspaces with nothing on them still get a box in it."
                         }
                     }
 
@@ -1370,12 +1320,6 @@ Item {
                                     sensitivityApplyTimer.restart()
                                 }
                             }
-
-                            SettingHint {
-                                uiScale: root.uiScale
-                                indented: false
-                                text: "How far the cursor goes for the same mouse movement, from -1 (slowest) to 1 (fastest). At 0 with acceleration off, it goes exactly as far as the mouse reports."
-                            }
                         }
 
                         ColumnLayout {
@@ -1392,7 +1336,7 @@ Item {
 
                             SettingHint {
                                 uiScale: root.uiScale
-                                text: "Moving the mouse faster takes the cursor further than the same distance moved slowly. Off, the cursor always goes the same distance - best for aiming."
+                                text: "Moving the mouse faster takes the cursor further."
                             }
 
                             SettingHint {
@@ -1600,7 +1544,7 @@ Item {
                         SettingHint {
                             uiScale: root.uiScale
                             indented: false
-                            text: "Tick the languages you type in. With more than one, META + - switches to the next and shows which is on; the first (lit) is the one in use after login - click another to put it first."
+                            text: "META + - switches between the ticked ones. The lit one is used after login; click another to change it."
                         }
 
                         // ---------------- the rest ----------------
@@ -1622,7 +1566,7 @@ Item {
 
                             SettingHint {
                                 uiScale: root.uiScale
-                                text: "Starts Solaar, for Logitech wireless devices, in the background at login. Turning it on or off starts or stops it now as well."
+                                text: "Runs Solaar, for Logitech wireless devices, from login."
                             }
                         }
                     }
@@ -1679,7 +1623,7 @@ Item {
                             // Close under the setting it's for, like the Power category's.
                             Layout.topMargin: -Config.scaled(6, root.uiScale)
                             uiScale: root.uiScale
-                            text: "The updates button on the bar: left-click lists what's waiting, right-click updates everything."
+                            text: "Left-click lists the updates; right-click installs them all."
                         }
 
                         // ---------------- highlight on updates ----------------
@@ -1719,13 +1663,6 @@ Item {
                             }
 
                             Item { Layout.fillWidth: true }
-                        }
-
-                        SettingHint {
-                            // Close under the setting it's for, like the Power category's.
-                            Layout.topMargin: -Config.scaled(6, root.uiScale)
-                            uiScale: root.uiScale
-                            text: "The updates button on the bar lights up while anything is waiting to update."
                         }
 
                         // ---------------- follow purpura ----------------
@@ -1777,9 +1714,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
-                                text: "Checks the checkout purpura was installed from for new commits: a notification for each new version, "
-                                    + "its state under the updater's list, and right-clicking the updater installs it just before the firmware updates. "
-                                    + "Off, the updater leaves purpura out altogether."
+                                text: "Checks purpura's own checkout for new versions too, and updates it with everything else."
                                 color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
@@ -1872,14 +1807,6 @@ Item {
 
                             Item { Layout.fillWidth: true }
                         }
-
-                        SettingHint {
-                            // Close under the setting it's for, like the Power category's.
-                            Layout.topMargin: -Config.scaled(6, root.uiScale)
-                            uiScale: root.uiScale
-                            indented: false
-                            text: "How often pacman, the AUR and flatpak are checked for updates - and purpura, when it's followed."
-                        }
                     }
 
                     // ---------------- Night Light category ----------------
@@ -1958,13 +1885,6 @@ Item {
                                 Item { Layout.fillWidth: true }
                             }
 
-                            SettingHint {
-                                // Close under the setting it's for, like the Power category's.
-                                Layout.topMargin: -Config.scaled(6, root.uiScale)
-                                uiScale: root.uiScale
-                                text: "Tints every screen warm, which is easier on the eyes at night."
-                            }
-
                             // ---------------- strength ----------------
                             ColumnLayout {
                                 Layout.topMargin: Config.scaled(4, root.uiScale)
@@ -1999,12 +1919,6 @@ Item {
                                     uiScale: root.uiScale
                                     value: root.nlStrength
                                     onMoved: (newValue) => root.nightLight.setStrength(newValue)
-                                }
-
-                                SettingHint {
-                                    uiScale: root.uiScale
-                                    indented: false
-                                    text: "How warm the tint gets - further right is warmer."
                                 }
                             }
 
@@ -2056,13 +1970,6 @@ Item {
                                 Item { Layout.fillWidth: true }
                             }
 
-                            SettingHint {
-                                // Close under the setting it's for, like the Power category's.
-                                Layout.topMargin: -Config.scaled(6, root.uiScale)
-                                uiScale: root.uiScale
-                                text: "While an app is fullscreen on any screen, night light fades out as if switched off, and comes back once nothing is."
-                            }
-
                             // ---------------- scheduled ----------------
                             RowLayout {
                                 Layout.fillWidth: true
@@ -2101,13 +2008,6 @@ Item {
                                 }
 
                                 Item { Layout.fillWidth: true }
-                            }
-
-                            SettingHint {
-                                // Close under the setting it's for, like the Power category's.
-                                Layout.topMargin: -Config.scaled(6, root.uiScale)
-                                uiScale: root.uiScale
-                                text: "Turns night light on and off by itself every day, between the two times below."
                             }
 
                             // Only interactable while scheduling is on.
@@ -2192,12 +2092,6 @@ Item {
                                     value: root.nlFadeIndex / (stops - 1)
                                     onMoved: (newValue) => root.nightLight.setFadeIndex(newValue * (stops - 1))
                                 }
-
-                                SettingHint {
-                                    uiScale: root.uiScale
-                                    indented: false
-                                    text: "How gradually the schedule brings the tint in and takes it away. Switched by hand above, it changes at once."
-                                }
                             }
                         }
                     }
@@ -2245,12 +2139,6 @@ Item {
                                 value: root.dropdownConsole ? root.dropdownConsole.widthPercent / 100 : 0
                                 onMoved: (newValue) => root.dropdownConsole.setWidthPercent(newValue * 100)
                             }
-
-                            SettingHint {
-                                uiScale: root.uiScale
-                                indented: false
-                                text: "How much of the screen's width the console takes."
-                            }
                         }
 
                         ColumnLayout {
@@ -2286,12 +2174,6 @@ Item {
                                 uiScale: root.uiScale
                                 value: root.dropdownConsole ? root.dropdownConsole.heightPercent / 100 : 0
                                 onMoved: (newValue) => root.dropdownConsole.setHeightPercent(newValue * 100)
-                            }
-
-                            SettingHint {
-                                uiScale: root.uiScale
-                                indented: false
-                                text: "How far down the screen the console reaches."
                             }
                         }
 
@@ -2334,12 +2216,6 @@ Item {
                                 value: root.dropdownConsole ? (root.dropdownConsole.fontSize - minimum) / (maximum - minimum) : 0
                                 onMoved: (newValue) => root.dropdownConsole.setFontSize(minimum + newValue * (maximum - minimum))
                             }
-
-                            SettingHint {
-                                uiScale: root.uiScale
-                                indented: false
-                                text: "The terminal's text size."
-                            }
                         }
 
                         ColumnLayout {
@@ -2375,12 +2251,6 @@ Item {
                                 uiScale: root.uiScale
                                 value: root.dropdownConsole ? root.dropdownConsole.opacityPercent / 100 : 0
                                 onMoved: (newValue) => root.dropdownConsole.setOpacityPercent(newValue * 100)
-                            }
-
-                            SettingHint {
-                                uiScale: root.uiScale
-                                indented: false
-                                text: "How solid the console's background is - lower shows more of what's behind it."
                             }
                         }
 
@@ -2426,13 +2296,6 @@ Item {
                             }
 
                             Item { Layout.fillWidth: true }
-                        }
-
-                        SettingHint {
-                            // Close under the setting it's for, like the Power category's.
-                            Layout.topMargin: -Config.scaled(6, root.uiScale)
-                            uiScale: root.uiScale
-                            text: "Closes the console as soon as you click away from it."
                         }
 
                         RowLayout {
@@ -2541,7 +2404,7 @@ Item {
                             Layout.topMargin: -Config.scaled(6, root.uiScale)
                             uiScale: root.uiScale
                             indented: false
-                            text: "While the console is closed, ends its terminal once it has sat at a prompt for this long. A command still running keeps it."
+                            text: "Only while it's closed and sitting at a prompt."
                         }
 
                         RowLayout {
@@ -2589,13 +2452,6 @@ Item {
                             }
 
                             Item { Layout.fillWidth: true }
-                        }
-
-                        SettingHint {
-                            // Close under the setting it's for, like the Power category's.
-                            Layout.topMargin: -Config.scaled(6, root.uiScale)
-                            uiScale: root.uiScale
-                            text: "A notification when the terminal is ended that way."
                         }
 
                         ColumnLayout {
@@ -2648,7 +2504,7 @@ Item {
                             SettingHint {
                                 uiScale: root.uiScale
                                 indented: false
-                                text: "Typed into every new terminal as it starts, e.g. cd ~/project && claude. A new one starts the first time the console opens, and after the last one ended."
+                                text: "Run in each new terminal, e.g. cd ~/project && claude."
                             }
                         }
                     }
@@ -2817,7 +2673,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
-                                text: "Never a monitor showing something fullscreen - a video, a game - while the screen's unlocked, even when the app doesn't ask to keep it awake."
+                                text: "Never dims a monitor showing something fullscreen."
                                 color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
@@ -2852,7 +2708,7 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.leftMargin: Config.scaled(28, root.uiScale)
                                     wrapMode: Text.WordWrap
-                                    text: "Every monitor dims after its own inactivity, without waiting for the lock - input while it has focus, or a window on it keeping the computer awake, counts."
+                                    text: "Each monitor dims after its own inactivity."
                                     color: Theme.fgcolorhint
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(12, root.uiScale)
@@ -2910,7 +2766,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
-                                text: "Names the monitors still in use on the dimmed ones - with Per monitor, or after a Manual dim."
+                                text: "Names the monitors still in use on the dimmed ones."
                                 color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
@@ -2994,7 +2850,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: Config.scaled(28, root.uiScale)
                                 wrapMode: Text.WordWrap
-                                text: "Counts down on the main monitor before suspending - once every monitor is dimmed, or for the last 30 seconds without auto-dim, with the other monitors black. Any input calls it off."
+                                text: "Counts down first; any input calls it off."
                                 color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
@@ -3060,7 +2916,7 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.leftMargin: Config.scaled(28, root.uiScale)
                                     wrapMode: Text.WordWrap
-                                    text: "Locks the screen before suspending, so the computer wakes up locked. Always on while auto-lock is."
+                                    text: "Always on while auto-lock is."
                                     color: Theme.fgcolorhint
                                     font.family: Config.fontfamily
                                     font.pixelSize: Config.scaled(12, root.uiScale)

@@ -328,12 +328,6 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
     }
 
-    SettingHint {
-        uiScale: root.uiScale
-        indented: false
-        text: "The color the shell is drawn in, and the Purpura wallpaper with it. Open GTK and Qt apps fade along once a slider's let go; kitty, Hyprland's borders and rofi switch over a few seconds after."
-    }
-
     // ---------------- Wallpaper ----------------
     WallpaperSettings {
         Layout.fillWidth: true
