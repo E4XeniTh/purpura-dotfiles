@@ -26,15 +26,15 @@ import "ConnectionsLogic.js" as Logic
 // A box's border says its state (ConnectionsLogic.js): fgcolor for a device
 // that's on or a plain connection, fgcolorlight for a connection that's
 // remembered too (disconnecting it leaves it forgettable), fgcolordark for one
-// that's only remembered, red for anything disabled. Something with a battery
+// that's only remembered and for anything disabled. Something with a battery
 // - a laptop, a Solaar peripheral, a controller - has a segmented bar and its
 // percentage beside its row, red when it's low.
 //
 // Left click picks a box for the details panel (right). Middle click renames
 // it - for this shell only (AliasStore.qml, connectionaliases.json): nothing
 // changes for the system, not even BlueZ's own alias. Right click disables or
-// enables a device, disconnects a connection, and forgets one that's only
-// remembered; a wired connection, which can't be forgotten, connects again.
+// enables a device and disconnects a connection; a wired connection connects
+// again. One that's only remembered is forgotten from the details panel.
 //
 // Backed by Quickshell.Networking (Wi-Fi and Ethernet through
 // NetworkManager), Quickshell.Bluetooth (BlueZ), UPower (the laptop battery)
@@ -641,7 +641,6 @@ Item {
                             icons: treeNode.info ? treeNode.info.icons : []
                             loading: treeNode.info ? !!treeNode.info.loading : false
                             stateColor: root.stateColor(treeNode.info ? treeNode.info.state : "on")
-                            dashed: treeNode.info ? Logic.dashed(treeNode.info.state) : false
                             battery: treeNode.info ? treeNode.info.battery : -1
                             charging: treeNode.info ? treeNode.info.charging : false
                             selected: root.selectedKey === treeNode.modelData
@@ -723,14 +722,6 @@ Item {
                 separated: true
                 iconSource: Quickshell.iconPath("input-mouse-click-right-symbolic")
                 label: "Disable / Disconnect"
-            }
-
-            HintItem {
-                uiScale: root.uiScale
-                separated: true
-                iconSource: Quickshell.iconPath("input-mouse-click-right-symbolic")
-                label: "Forget (remembered)"
-                tint: Config.fgcolorred
             }
 
             Item { Layout.fillWidth: true }

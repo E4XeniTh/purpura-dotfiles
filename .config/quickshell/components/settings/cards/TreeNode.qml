@@ -9,8 +9,7 @@ import "../ConnectionsLogic.js" as Logic
 
 // One row of Settings > Connections' directory tree: a box with an icon and
 // the name on the left and what state it's in on the right, border, icon and
-// name in that state's colour, and the border dashed for one that's off -
-// selecting it only lights the background.
+// name in that state's colour - selecting it only lights the background.
 // Something with a battery also has a segmented bar and its percentage just
 // past the box's right edge, red when it's low and not charging.
 //
@@ -29,8 +28,6 @@ Rectangle {
     // at the right, in place of the subtitle.
     property bool loading: false
     property color stateColor: Theme.fgcolor
-    // Off: the border's dashed (and the battery box's with it).
-    property bool dashed: false
     property bool selected: false
     // Its charge, 0 - 1, or below 0 for no battery.
     property real battery: -1
@@ -62,16 +59,8 @@ Rectangle {
     readonly property bool hasBattery: root.battery >= 0
 
     color: nodeMouse.containsMouse || root.selected ? Theme.fgcolorhover : Config.fillcolor
-    border.width: root.dashed ? 0 : Config.scaled(2, root.uiScale)
+    border.width: Config.scaled(2, root.uiScale)
     border.color: root.stateColor
-
-    DashedBorder {
-        visible: root.dashed
-        color: root.stateColor
-        thickness: Config.scaled(2, root.uiScale)
-        dash: Config.scaled(6, root.uiScale)
-        gap: Config.scaled(4, root.uiScale)
-    }
 
     RowLayout {
         anchors {
@@ -233,16 +222,8 @@ Rectangle {
         width: root.batteryBoxWidth
         height: root.height
         color: Config.fillcolor
-        border.width: root.dashed ? 0 : Config.scaled(2, root.uiScale)
+        border.width: Config.scaled(2, root.uiScale)
         border.color: root.batteryColor
-
-        DashedBorder {
-            visible: root.dashed
-            color: root.batteryColor
-            thickness: Config.scaled(2, root.uiScale)
-            dash: Config.scaled(6, root.uiScale)
-            gap: Config.scaled(4, root.uiScale)
-        }
 
         // The charging sweep: one more segment lit every 0.33 s up to the
         // last, then straight back to the charge and on again - every step

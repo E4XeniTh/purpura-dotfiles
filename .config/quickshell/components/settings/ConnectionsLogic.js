@@ -10,7 +10,7 @@
 // on          a device that's enabled, or a node that's simply there (the host)
 // connected   a live connection with nothing remembered about it
 // saved       connected and remembered: disconnecting leaves it forgettable
-// remembered  known but not connected - a right click forgets it
+// remembered  known but not connected - forgotten from the details panel
 // found       in range, never connected (search lists only, not the tree)
 // busy        connecting or disconnecting
 // off         a disabled device, or a disconnected connection that can't be
@@ -36,24 +36,17 @@ function deviceState(enabled) {
     return enabled ? "on" : "off"
 }
 
-// Border colours: fgcolor, fgcolorlight or fgcolordark. What's off is dark
-// with its border dashed (dashed()), not red - red could be the highlight
-// colour itself.
+// Border colours: fgcolor, fgcolorlight or fgcolordark. What's off is dark,
+// not red - red could be the highlight colour itself.
 var colorRoles = { on: "normal", connected: "normal", busy: "normal", saved: "light", remembered: "dark", found: "dark", off: "dark" }
 
 function colorRole(state) {
     return colorRoles[state] || "normal"
 }
 
-// Switched off (a device, a radio) or, for a wired connection, not
-// connected: drawn with a dashed border.
-function dashed(state) {
-    return state === "off"
-}
-
 // What a right click does to a node; empty for nothing. Devices switch on and
-// off; connections disconnect, and what's left remembered is forgotten; a
-// wired connection, which can't be forgotten, connects again instead.
+// off; connections disconnect, and a wired one connects again. Something
+// only remembered is left alone - it's forgotten from the details panel.
 function rightClickAction(kind, state) {
     if (state === "busy") return ""
     switch (kind) {
@@ -65,7 +58,7 @@ function rightClickAction(kind, state) {
     case "wifiNetwork":
     case "btDevice":
         if (state === "connected" || state === "saved") return "disconnect"
-        if (state === "remembered") return "forget"
+        if (state === "remembered") return ""
         return "connect"
     case "wiredNetwork":
         return state === "off" ? "connect" : "disconnect"
