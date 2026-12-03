@@ -333,7 +333,7 @@ Singleton {
             'state="${XDG_STATE_HOME:-$HOME/.local/state}/purpura"; '
             + 'dir=$(cat "$state/checkout" 2>/dev/null); '
             + '[ -n "$dir" ] && [ -f "$dir/install/hypr-borders.py" ] || exit 3; '
-            + 'exec python3 -I "$dir/install/hypr-borders.py" --as-is "$HOME/.config/hypr/hyprland.lua"']
+            + 'exec python3 -I -B "$dir/install/hypr-borders.py" --as-is "$HOME/.config/hypr/hyprland.lua"']
         stdout: StdioCollector {
             onStreamFinished: {
                 const fields = text.trim()
