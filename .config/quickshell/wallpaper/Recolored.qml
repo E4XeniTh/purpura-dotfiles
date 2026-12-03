@@ -2,12 +2,19 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import "WallpaperLogic.js" as Logic
 
-// An image drawn the way the Purpura wallpaper is: moved from purpura's own
-// purple to `accent` (recolor.frag, built into `shader` - see there). Until
-// that's built, Qt5Compat's HueSaturation stands in: the hue turned and the
-// saturation scaled the same way, the lightness left as it is. The wallpaper
-// (Backdrop.qml) draws default.png with it, and Settings > General > Style
-// its preview.
+// An image drawn in the accent color, one of three ways (`recolorMode`):
+// - "shift-hue", the Purpura wallpaper's: moved from purpura's own purple
+//   to `accent` (recolor.frag, built into `shader` - see there). Until
+//   that's built, Qt5Compat's HueSaturation stands in: the hue turned and
+//   the saturation scaled the same way, the lightness left as it is. The
+//   wallpaper (Backdrop.qml) draws default.png with it, and Settings >
+//   General > Style its preview.
+// - "colorize": every pixel given the accent's hue and saturation, keeping
+//   its own lightness (Qt5Compat's Colorize, like GIMP's) - for a picture
+//   in any colors.
+// - "colorize-inverted": the same with light and dark swapped first, so a
+//   drawing's white background turns black.
+// The avatar (components/common/AvatarImage.qml) can be any of them.
 Image {
     id: root
 
@@ -15,15 +22,19 @@ Image {
     property string accent: Logic.BASE_COLOR
     // Off draws the image as it is.
     property bool recolored: true
+    property string recolorMode: "shift-hue"
     // recolor.frag.qsb's file:// URL, or "" while it isn't built.
     property string shader: ""
 
     // A .qsb that's there but won't load (built by another Qt's qsb, say).
     property bool shaderFailed: false
     readonly property var recolor: Logic.recolorOf(root.accent)
+    readonly property var colorizing: Logic.colorizeOf(root.accent)
 
     layer.enabled: root.recolored
-    layer.effect: root.shader !== "" && !root.shaderFailed ? recolorEffect : standIn
+    layer.effect: root.recolorMode === "colorize" ? colorizeEffect
+        : root.recolorMode === "colorize-inverted" ? colorizeInvertedEffect
+        : root.shader !== "" && !root.shaderFailed ? recolorEffect : standIn
 
     Component {
         id: recolorEffect
@@ -54,6 +65,48 @@ Image {
         HueSaturation {
             hue: root.recolor.hue
             saturation: root.recolor.saturation
+        }
+    }
+
+    Component {
+        id: colorizeEffect
+
+        Colorize {
+            hue: root.colorizing.hue
+            saturation: root.colorizing.saturation
+            lightness: 0
+        }
+    }
+
+    // Inverted (LevelAdjust, its output range turned round: every channel
+    // 1 - itself, the alpha as it was), then colorized.
+    Component {
+        id: colorizeInvertedEffect
+
+        Item {
+            id: twoPasses
+
+            // The layer's texture.
+            property var source
+
+            LevelAdjust {
+                id: inverted
+
+                anchors.fill: parent
+                // Drawn only through the Colorize.
+                visible: false
+                source: twoPasses.source
+                minimumOutput: Qt.rgba(1, 1, 1, 0)
+                maximumOutput: Qt.rgba(0, 0, 0, 1)
+            }
+
+            Colorize {
+                anchors.fill: parent
+                source: inverted
+                hue: root.colorizing.hue
+                saturation: root.colorizing.saturation
+                lightness: 0
+            }
         }
     }
 }

@@ -32,7 +32,9 @@ ColumnLayout {
 
     spacing: Config.scaled(10, root.uiScale)
 
-    readonly property real labelWidth: Config.scaled(96, root.uiScale)
+    // Room for the page's longest label, Avatar's "Follow accent:" - the
+    // Wallpaper and Avatar sections' are the same, so every box lines up.
+    readonly property real labelWidth: Config.scaled(120, root.uiScale)
 
     // ---------------- the color picked ----------------
     // Where the sliders are: the color picked, unless one's being dragged -

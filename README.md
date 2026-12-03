@@ -28,7 +28,7 @@ out to be copied straight into place.
 | **Night light** | Settings > General > Night Light: a warm tint over every screen, through hyprsunset, with a strength and a daily schedule that fades it in and out. Disable During Fullscreen (on unless turned off): while an app is fullscreen on any screen, the tint fades out as if switched off, and comes back once nothing is - the setting and the schedule stay as they are |
 | **Highlight color** | Settings > General > Style > Accent Color: slide along the hue spectrum, then set how colorful and how light (never so grey, dark or pale that it stops reading on black), or click the hex under Accent and type one in. The shell, Hyprland's borders and the Purpura wallpaper follow as you drag, and open GTK and Qt apps fade to it once you let go (see [The highlight color](#the-highlight-color)). Right after, the configs apps only read when they start (kitty, rofi...) are recolored too, without closing anything |
 | **Wallpaper** | Settings > General > Style > Wallpaper, for each monitor: **Purpura**, the default - the wallpaper purpura comes with, in the highlight color and changing with it - or one of your own: **Static** (one image) or **Dynamic** (a folder's images taking turns, every so many seconds, minutes or hours, shuffled or not). Drawn by purpura's own wallpaper, in place of hyprpaper (see [The wallpaper](#the-wallpaper)) |
-| **Avatar** | Settings > General > Style > Avatar: the image the lock screen, the dashboard and rofi show, `~/.face` unless you type another path, optionally recolored to the highlight color (see [The avatar](#the-avatar)) |
+| **Avatar** | Settings > General > Style > Avatar: the image the lock screen, the dashboard and rofi show, `~/.face` unless you type another path, optionally following the highlight color (see [The avatar](#the-avatar)) |
 | **Mouse & input languages** | Settings > General > Input: mouse sensitivity and acceleration, and the keyboard languages you type in. With more than one, META + - switches to the next and shows which is on. Kept after Hyprland config reloads. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Shortcuts** | Settings tab with a clickable keyboard and mouse: bound keys and buttons are lit, and clicking one adds or removes its binds. The mouse has left, right and middle click, the wheel's up and down, and Forward and Back on its side; the + below the wheel opens the rest (a tilting wheel, extra buttons 6 - 16 and the F13 - F24 keys many-button mice send), where pressing a button finds it too. Mouse buttons can also drag or resize windows; left click needs a modifier. Saved to `hypr/shortcuts.lua`, which `hyprland.lua` loads with `dofile`. An existing `hyprland.lua` needs the `pcall(dofile, ...)` line from the `.example` added by hand, in place of an older `pcall(require, "shortcuts")`: Hyprland reloads its whole config whenever a file it `require`d changes, resetting the monitor layout on every save |
 | **Display** | Settings tab with every monitor, laid out where it sits: resolution, refresh rate, scale, rotation, position and workspaces for the one picked, right click to switch one on or off, double click to make it primary. Middle click renames a display for the shell only - the bar's brightness menu, Identify and the dim screen's active monitors use the name too, and Hyprland still goes by the port |
@@ -426,15 +426,23 @@ but leaves the lightness.
 
 Settings > General > Style > Avatar sets the image the lock screen, the
 dashboard and rofi show: `~/.face`, unless you type or paste the path to
-another (left blank, it's `~/.face` again). **Recolor with the accent**
-draws it in the highlight color the way the Purpura wallpaper is, so it
-suits an avatar in purpura's own purple. The shell recolors it live, as the
-color fades. rofi reads `~/.local/state/purpura/avatar` instead, which
-`./purpura.sh` keeps pointing at the image, or with recoloring on, a copy
-recolored with ImageMagick like the fastfetch logo (hue and colorfulness
-only). It's redone after every color change, and by `./purpura.sh --avatar`,
-which the shell runs when the avatar's changed. Both settings are kept in
-`~/.config/quickshell/avatarsettings.json`.
+another (left blank, it's `~/.face` again). **Follow accent** draws it in
+the highlight color:
+
+- **Colorize** gives every pixel the color's hue and saturation, keeping
+  its own lightness, so a picture in any colors comes out in shades of it.
+- **Colorize inverted** swaps light and dark first, so a drawing's white
+  background turns black (and its black lines white).
+- **Shift hue** moves the hue the way the Purpura wallpaper's is, which
+  suits an avatar in purpura's own purple.
+
+The shell redraws it live, as the color fades. rofi reads
+`~/.local/state/purpura/avatar` instead: a copy `./purpura.sh` makes with
+ImageMagick, cut to the shape of rofi's picture so it fills it, and
+following the color the same way (Shift hue like the fastfetch logo: hue
+and colorfulness only). It's redone after every color change, and by
+`./purpura.sh --avatar`, which the shell runs when the avatar's changed.
+Both settings are kept in `~/.config/quickshell/avatarsettings.json`.
 
 ## Build the helper binaries
 

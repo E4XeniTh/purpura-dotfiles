@@ -5,7 +5,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../../Config.js" as Config
-import "../../wallpaper"
 import "../common"
 import "../power"
 
@@ -408,8 +407,8 @@ Scope {
                         spacing: Config.scaled(20, prompt.uiScale)
 
                         // The avatar (Settings > General > Style > Avatar:
-                        // ~/.face unless another's picked), in the accent
-                        // color when that's on. The border's beside the
+                        // ~/.face unless another's picked), following the
+                        // accent the way it says. The border's beside the
                         // image, not in it, so recoloring leaves it be.
                         Item {
                             id: avatar
@@ -419,10 +418,9 @@ Scope {
 
                             anchors.horizontalCenter: parent.horizontalCenter
 
-                            Recolored {
+                            AvatarImage {
                                 anchors.fill: parent
 
-                                source: Avatar.imageUrl
                                 // Decoded at twice that size (for a HiDPI
                                 // screen), not the picture's own.
                                 sourceSize: Qt.size(avatar.width * 2, avatar.height * 2)
@@ -430,10 +428,6 @@ Scope {
                                 fillMode: Image.PreserveAspectCrop
 
                                 clip: true
-
-                                recolored: Avatar.recolor
-                                accent: Theme.hexOf(Theme.primary)
-                                shader: Avatar.shader
                             }
 
                             Rectangle {

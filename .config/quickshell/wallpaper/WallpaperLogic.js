@@ -403,3 +403,12 @@ function recolorOf(to) {
         saturation: Math.max(-1, Math.min(1, targetHsl[1] / hsl[1] - 1))
     }
 }
+
+// What Qt5Compat's Colorize takes to draw an image in `to` ("#rrggbb"): its
+// HSL hue (0-1) and saturation, which every pixel's given, keeping its own
+// lightness. purpura.sh colorizes rofi's avatar the same way
+// (recolor.py --colorize).
+function colorizeOf(to) {
+    const hsl = toHsl(rgbOf(to) || rgbOf(BASE_COLOR))
+    return { hue: hsl[0] / 360, saturation: hsl[1] }
+}

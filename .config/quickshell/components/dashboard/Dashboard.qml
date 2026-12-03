@@ -6,7 +6,6 @@ import Quickshell.Hyprland
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import "../../Config.js" as Config
-import "../../wallpaper"
 import "../common"
 import "../power"
 import "SolaarParse.js" as SolaarParse
@@ -961,9 +960,9 @@ Scope {
 
                                     // The avatar (Settings > General >
                                     // Style > Avatar: ~/.face unless
-                                    // another's picked), in the accent color
-                                    // when that's on.
-                                    Recolored {
+                                    // another's picked), following the
+                                    // accent the way it says.
+                                    AvatarImage {
                                         anchors.fill: parent
                                         anchors.margins: Config.scaled(2, dashWindow.uiScale)
 
@@ -977,9 +976,6 @@ Scope {
                                         asynchronous: true
                                         fillMode: Image.PreserveAspectCrop
                                         clip: true
-                                        recolored: Avatar.recolor
-                                        accent: Theme.hexOf(Theme.primary)
-                                        shader: Avatar.shader
                                     }
                                 }
                             }

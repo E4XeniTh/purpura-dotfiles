@@ -40,7 +40,8 @@ window {
     alternate-active-foreground: @active-foreground;
     active-background:           rgba ( 0, 43, 55, 25 % );
     selected-active-background:  rgba ( 0, 142, 212, 25 % );
-    face:                        url("~/.local/state/purpura/avatar", width);
+    /* purpura.sh cuts it to the picture's shape (refresh_avatar), so stretched it fills it. */
+    face:                        url("~/.local/state/purpura/avatar", both);
 }
 configuration {
     kb-cancel: "Alt+Q,Escape,SUPER+Q";
@@ -63,6 +64,8 @@ mainbox {
 /* LEFT IMAGE */
 picture {
     opacity:                 0.5;
+    /* 426 high (the window's 440, less border and padding): purpura.sh's
+       avatar_for_rofi cuts the avatar to 250 x 426 - change both together. */
     width:                   250;
     height:                  250;
     background-image:        @face;

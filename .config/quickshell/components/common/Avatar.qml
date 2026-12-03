@@ -6,11 +6,11 @@ import Quickshell.Io
 import "../../wallpaper/WallpaperLogic.js" as Logic
 
 // The avatar the lock screen, the dashboard and rofi show: ~/.face, unless
-// Settings > General > Style > Avatar has another image - and drawn in the
-// accent color, the way the Purpura wallpaper is (wallpaper/Recolored.qml),
-// with "Recolor with the accent" on. Kept in avatarsettings.json, which
-// purpura.sh reads too: a change here runs `purpura.sh --avatar`, so rofi
-// (~/.local/state/purpura/avatar) shows it as well.
+// Settings > General > Style > Avatar has another image - and how it follows
+// the accent ("Follow accent": AvatarImage.qml draws it). Kept in
+// avatarsettings.json, which purpura.sh reads too: a change here runs
+// `purpura.sh --avatar`, so rofi (~/.local/state/purpura/avatar) shows it as
+// well.
 Singleton {
     id: root
 
@@ -19,7 +19,17 @@ Singleton {
 
     // The image picked - "" for ~/.face.
     property string picked: ""
-    property bool recolor: false
+
+    // How it follows the accent, in the order "Follow accent" lists them
+    // (wallpaper/Recolored.qml has what each does).
+    readonly property var modes: [
+        { value: "off", label: "Off" },
+        { value: "colorize", label: "Colorize" },
+        { value: "colorize-inverted", label: "Colorize inverted" },
+        { value: "shift-hue", label: "Shift hue" }
+    ]
+    property string mode: "off"
+    readonly property int modeIndex: Math.max(0, root.modes.findIndex(m => m.value === root.mode))
 
     // Not "path"/"source": names a base type could have, and Qt 6.12
     // won't let one be declared again.
@@ -37,14 +47,14 @@ Singleton {
         root.save()
     }
 
-    function setRecolor(on) {
-        if (on === root.recolor) return
-        root.recolor = on
+    function setMode(mode) {
+        if (mode === root.mode) return
+        root.mode = mode
         root.save()
     }
 
     function save() {
-        settingsFile.setText(JSON.stringify({ path: root.picked, recolor: root.recolor }, null, 2) + "\n")
+        settingsFile.setText(JSON.stringify({ path: root.picked, mode: root.mode }, null, 2) + "\n")
         rofiTimer.restart()
     }
 
@@ -64,7 +74,9 @@ Singleton {
             }
             if (!stored || typeof stored !== "object") return
             if (typeof stored.path === "string") root.picked = stored.path.startsWith("/") ? stored.path : ""
-            if (typeof stored.recolor === "boolean") root.recolor = stored.recolor
+            if (root.modes.some(m => m.value === stored.mode)) root.mode = stored.mode
+            // Saved before there were modes: recoloring was Shift hue.
+            else if (typeof stored.recolor === "boolean") root.mode = stored.recolor ? "shift-hue" : "off"
         }
     }
 
