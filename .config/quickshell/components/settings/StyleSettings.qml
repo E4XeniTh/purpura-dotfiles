@@ -414,12 +414,6 @@ ColumnLayout {
         onToggled: Matugen.setFollowWallpaper(!Matugen.followWallpaper)
     }
 
-    SettingHint {
-        visible: Matugen.available
-        uiScale: root.uiScale
-        text: "The accent takes each new wallpaper's main color."
-    }
-
     // ---------------- Palette ----------------
     // The rest of the palette, matugen's (.config/purpura/matugen): its
     // style, and what it came out as.
