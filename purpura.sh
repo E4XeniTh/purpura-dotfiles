@@ -22,6 +22,13 @@ THEME_SETTINGS=$HOME/.config/quickshell/themesettings.json
 HYPR_BORDERS=$STATE_DIR/hypr-borders.lua
 # What carries a picked color to open apps, built from source by build_live_theme.
 LIVE_THEME=$HOME/.config/quickshell/helpers/theme
+# The rest of the palette, worked out from the color by matugen (apply_matugen).
+MATUGEN_CONFIG=$HOME/.config/purpura/matugen/config.toml
+# Where purpura's matugen config writes what purpura hands out itself - always
+# this path, as matugen's config can't read $XDG_STATE_HOME.
+MATUGEN_OUT=$HOME/.local/state/purpura/matugen
+# The palette style and the rest of Settings > General > Style's matugen settings.
+MATUGEN_SETTINGS=$HOME/.config/quickshell/matugensettings.json
 
 ASSUME_YES=0
 INSTALL=0
@@ -68,6 +75,8 @@ CORE_PACKAGES=(
     wl-clipboard cliphist grim imagemagick libnotify
     # tools the shell and scripts call
     jq curl python xembedsniproxy
+    # the palette worked out from the color (terminal, fish, mpv, Firefox...)
+    matugen
     # terminal + GTK/Qt theming
     kitty qt6ct-kde breeze breeze-gtk breeze-icons kde-gtk-config
     papirus-icon-theme ttf-hack noto-fonts quintom-cursor-theme-git
@@ -88,6 +97,7 @@ OPTIONAL_GROUPS=(
     "y|Apps the keybinds open: rofi, Dolphin|rofi dolphin"
     "y|fish shell + fastfetch (the terminal greeting)|fish fastfetch"
     "n|Solaar (Logitech mice/keyboards: battery list, sensitivity setting)|solaar"
+    "n|Pywalfox, so Firefox follows the highlight color too (add its Firefox add-on afterwards)|python-pywalfox"
 )
 
 # What a color change stops besides windows, which often have none open:
@@ -164,7 +174,9 @@ nothing: open apps fade to it along with the shell.
                      only read when they start (kitty, rofi, the GTK, Qt
                      and KDE colors, Hyprland's borders) from the version
                      installed, leaving the shell, the wallpaper and your
-                     personal files alone. Takes no other options
+                     personal files alone, then has matugen work out the
+                     rest of the palette (the terminal's 16 colors, fish,
+                     mpv, Firefox, btop). Takes no other options
   -h, --help         show this help
 EOF
 }
@@ -695,6 +707,7 @@ install_dotfiles() {
     write_theme_settings
     hand_hypr_borders
     poke_kde_colors
+    apply_matugen
     DOTFILES_INSTALLED=1
 }
 
@@ -1248,7 +1261,9 @@ recolor_live() {
         hand_hypr_borders
     fi
     if [[ $(previous_color) == "$COLOR" ]]; then
-        info "Everything's in #$COLOR already."
+        info "The configs are in #$COLOR already."
+        # The palette style may be what changed (Settings > General > Style).
+        apply_matugen
         return 0
     fi
 
@@ -1258,6 +1273,8 @@ recolor_live() {
     SYNC_BACKUP=$HOME/.config/purpura-backups/last-color-change
     sync_stage
     printf '#%s\n' "$COLOR" >"$STATE_FILE"
+    # Before kitty's told to reload, so it takes both at once.
+    apply_matugen
     pkill -USR1 -u "$EUID" -x kitty || true
     poke_kde_colors
 
@@ -1269,6 +1286,139 @@ recolor_live() {
         sync_stage
     fi
     info "Done."
+}
+
+# ---------------- matugen ----------------
+# The rest of the palette: matugen works out a whole Material palette from the
+# color (.config/purpura/matugen/config.toml) and writes it out for what
+# purpura's own recolor doesn't cover - kitty's 16 colors, fish's syntax
+# colors and the tide prompt, mpv's controls (uosc), Firefox (through
+# Pywalfox) and btop - and here each gets its colors. Then your own
+# ~/.config/matugen/config.toml, if you have one, runs with the same color, so
+# whatever has a matugen template follows the color too. Run by --install and
+# by every --recolor-live: after a color's picked, and after the palette style
+# changes (Settings > General > Style), the color the same. Never fails the
+# run: an app it couldn't do keeps the colors it has.
+MATUGEN_TYPES=(scheme-fidelity scheme-content scheme-tonal-spot scheme-expressive
+    scheme-vibrant scheme-rainbow scheme-fruit-salad scheme-neutral scheme-monochrome)
+
+# matugensettings.json's KEY (written by the Style page), or DEFAULT.
+matugen_setting() {
+    local value=""
+    if [[ -r $MATUGEN_SETTINGS ]] && command -v jq >/dev/null; then
+        value=$(jq -r --arg key "$1" 'if type == "object" and has($key) then .[$key] | tostring else empty end' \
+            "$MATUGEN_SETTINGS" 2>/dev/null) || value=""
+    fi
+    printf '%s' "${value:-$2}"
+}
+
+# A file's checksum, or nothing for one that isn't there.
+file_sum() {
+    if [[ -f $1 ]]; then
+        cksum <"$1"
+    fi
+}
+
+apply_matugen() {
+    local type out kitty=$HOME/.config/kitty/purpura-colors.conf kitty_before
+    ensure_mpv_colors
+    if ! command -v matugen >/dev/null; then
+        info "matugen isn't installed, so the terminal, fish, mpv, Firefox and btop keep the colors they have (it's in the package list - run without --no-packages, or install matugen)."
+        return 0
+    fi
+    if [[ ! -f $MATUGEN_CONFIG ]]; then
+        warn "${MATUGEN_CONFIG/#$HOME/\~} is missing, so the terminal, fish, mpv, Firefox and btop keep the colors they have - ./purpura.sh --install brings it back."
+        return 0
+    fi
+    type=$(matugen_setting type scheme-fidelity)
+    if [[ " ${MATUGEN_TYPES[*]} " != *" $type "* ]]; then
+        warn "Unknown palette style \"$type\" in ${MATUGEN_SETTINGS/#$HOME/\~} - using scheme-fidelity."
+        type=scheme-fidelity
+    fi
+
+    kitty_before=$(file_sum "$kitty")
+    # --continue-on-error: one template that fails leaves the others to go.
+    if out=$(matugen color hex "#$COLOR" -c "$MATUGEN_CONFIG" -m dark -t "$type" --continue-on-error 2>&1); then
+        info "matugen: the #$COLOR palette ($type) for the terminal, fish, mpv, Firefox and btop."
+    else
+        warn "matugen couldn't write the #$COLOR palette - the terminal, fish, mpv, Firefox and btop keep the colors they have:"
+        printf '%s\n' "$out" >&2
+    fi
+
+    if [[ $(file_sum "$kitty") != "$kitty_before" ]]; then
+        pkill -USR1 -u "$EUID" -x kitty || true
+    fi
+    matugen_fish
+    matugen_firefox
+    matugen_btop
+    matugen_user_config "$type"
+}
+
+# mpv.conf includes purpura-colors.conf, which matugen writes - but not
+# without matugen, and mpv complains about a file it can't find.
+ensure_mpv_colors() {
+    local file=$HOME/.config/mpv/purpura-colors.conf
+    [[ -f $HOME/.config/mpv/mpv.conf && ! -e $file ]] || return 0
+    printf '%s\n' "# uosc's colors from purpura's accent, once matugen has written them (see mpv.conf)." >"$file"
+}
+
+# Universal variables, so every open fish takes them at once.
+matugen_fish() {
+    local file=$MATUGEN_OUT/fish-colors.fish
+    [[ -f $file ]] && command -v fish >/dev/null || return 0
+    if fish "$file" >/dev/null 2>&1; then
+        info "fish: its syntax colors and the tide prompt (open terminals too)."
+    else
+        warn "fish couldn't take its colors from ${file/#$HOME/\~} - it keeps the ones it has."
+    fi
+}
+
+# Pywalfox reads ~/.cache/wal/colors.json (pywal's), and `pywalfox update`
+# has the add-on in every open Firefox fetch it again. With Firefox closed,
+# the add-on fetches it when Firefox starts - once it's been fetched the
+# first time ("Fetch Pywal colors" in the add-on, or the first update with
+# Firefox open).
+matugen_firefox() {
+    local file=$MATUGEN_OUT/pywalfox.json wal=${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json
+    [[ -f $file ]] && command -v pywalfox >/dev/null || return 0
+    # The add-on talks to Pywalfox through a native messaging host, which
+    # `pywalfox install` registers with Firefox (the AUR package doesn't).
+    if [[ ! -f /usr/lib/mozilla/native-messaging-hosts/pywalfox.json &&
+        ! -f $HOME/.mozilla/native-messaging-hosts/pywalfox.json ]]; then
+        if pywalfox install >/dev/null 2>&1; then
+            info "Registered Pywalfox with Firefox - restart Firefox once, and add the Pywalfox add-on if it isn't there: https://addons.mozilla.org/firefox/addon/pywalfox/"
+        else
+            warn "Couldn't register Pywalfox with Firefox (pywalfox install) - Firefox keeps its colors until it's registered."
+            return 0
+        fi
+    fi
+    mkdir -p -- "${wal%/*}"
+    if ! cmp -s -- "$file" "$wal"; then
+        cp -- "$file" "$wal"
+        pywalfox update >/dev/null 2>&1 || true
+        info "Firefox: Pywalfox has the new colors."
+    fi
+}
+
+# A theme for btop to pick, where btop's been set up.
+matugen_btop() {
+    local file=$MATUGEN_OUT/btop.theme themes=$HOME/.config/btop/themes
+    [[ -f $file && -d $HOME/.config/btop ]] || return 0
+    mkdir -p -- "$themes"
+    cmp -s -- "$file" "$themes/purpura.theme" || cp -- "$file" "$themes/purpura.theme"
+}
+
+# Your own matugen config, with the same color and palette style - unless
+# that's turned off in Settings > General > Style.
+matugen_user_config() {
+    local type=$1 config=${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml out
+    [[ -f $config && $(matugen_setting userConfig true) == true ]] || return 0
+    if out=$(matugen color hex "#$COLOR" -c "$config" -m dark -t "$type" --continue-on-error 2>&1); then
+        info "matugen: your own ${config/#$HOME/\~} in #$COLOR too."
+    else
+        warn "Your own ${config/#$HOME/\~} didn't go through with #$COLOR:"
+        printf '%s\n' "$out" >&2
+    fi
 }
 
 # ---------------- the running shell ----------------
