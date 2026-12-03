@@ -444,14 +444,14 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
 - **Up / Down** slides the next one into the frame, which stays put, its
   border in that wallpaper's color. One that stays there for a moment is
   the monitor's wallpaper.
-- **Left / Right** moves along six columns on the right, each named
-  sideways on its left: the sliders **Hue**, **Saturation** and
-  **Lightness** (the accent's, as on the Style page), where Up / Down moves
-  the slider at one steady speed while held; then the switches **Adaptive
-  color** (Follow wallpaper color), **Shuffle** (only there with Mode on
-  Dynamic) and **Mode** (Purpura, Static or Dynamic), where Up turns one on
-  and Down off (Mode: a place up or down). Left from the carousel goes round
-  to Mode, and Right from Mode back to the carousel.
+- **Left / Right** moves along six columns on the right, each named under
+  it: the sliders **Hue**, **Saturation** and **Lightness** (the accent's, as
+  on the Style page), where Up / Down moves the slider at one steady speed
+  while held; then the switches **Adaptive color** (Follow wallpaper color),
+  **Mode** (Purpura, Static or Dynamic) and **Shuffle** (only there with Mode
+  on Dynamic), where Up turns one on and Down off (Mode: a place up or down).
+  Left from the carousel goes round to the last column, and Right from there
+  back to the carousel.
 - Picking Purpura's own is the Purpura mode; picking an image is Static, or
   with Mode on Dynamic, that image's folder taking turns from that image on.
   A slider turns Adaptive color off, as it does on the Style page.
