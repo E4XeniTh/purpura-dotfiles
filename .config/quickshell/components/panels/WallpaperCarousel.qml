@@ -339,6 +339,7 @@ Scope {
         // Onto Purpura's own: that's the mode; off it, an image of your own.
         if (item.purpura) root.mode = "purpura"
         else if (root.mode === "purpura") root.mode = "static"
+        root.glideToSelected()
         applyTimer.restart()
     }
 
@@ -421,6 +422,7 @@ Scope {
     function toggleAdaptive() {
         if (!Matugen.available) return
         Matugen.setFollowWallpaper(!Matugen.followWallpaper)
+        root.glideToSelected()
     }
 
     // Purpura, Static, Dynamic, round again. Off Purpura's own, onto the image
@@ -431,6 +433,7 @@ Scope {
             root.mode = "purpura"
             root.selected = 0
             root.pos = 0
+            root.glideToSelected()
             applyTimer.restart()
             return
         }
@@ -450,6 +453,7 @@ Scope {
             root.pos = at
         }
         root.mode = next
+        root.glideToSelected()
         applyTimer.restart()
     }
 
@@ -467,8 +471,72 @@ Scope {
     property bool sliding: false
     readonly property color sliderColor: Theme.pickerColor(root.pickH, root.pickS, root.pickL)
 
+    // The sliders glide to a color: a wallpaper's, as it comes into the frame.
+    property real glideT: 1
+    property var glideFrom: null
+    property var glideTo: null
+
+    function glideTowards(color) {
+        // A "#rrggbb" to a color first.
+        if (typeof color === "string") {
+            const hex = Theme.normalize(color)
+            if (hex === "") return
+            color = Qt.rgba(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255,
+                            parseInt(hex.slice(5, 7), 16) / 255, 1)
+        }
+        const p = Theme.pickerOf(color)
+        root.glideFrom = { h: root.pickH, s: root.pickS, l: root.pickL }
+        root.glideTo = {
+            h: p.s > 0.02 ? p.h : root.pickH,
+            s: Math.max(Theme.minSaturation, Math.min(1, p.s)),
+            l: Math.max(Theme.minLightness, Math.min(Theme.maxLightness, p.l))
+        }
+        glide.restart()
+    }
+
+    onGlideTChanged: {
+        if (!root.glideFrom || !root.glideTo) return
+        const t = root.glideT
+        // Round the shorter way.
+        const dh = ((root.glideTo.h - root.glideFrom.h + 540) % 360) - 180
+        root.pickH = ((root.glideFrom.h + dh * t) % 360 + 360) % 360
+        root.pickS = root.lerp(root.glideFrom.s, root.glideTo.s, t)
+        root.pickL = root.lerp(root.glideFrom.l, root.glideTo.l, t)
+    }
+
+    NumberAnimation {
+        id: glide
+
+        target: root
+        property: "glideT"
+        from: 0
+        to: 1
+        duration: 350
+        easing.type: Easing.OutCubic
+    }
+
+    // With Adaptive color on, the wallpaper in the frame is the accent to
+    // come: the sliders glide to it.
+    function glideToSelected() {
+        if (!Matugen.followWallpaper || root.sliding) return
+        const item = root.selectedItem
+        if (!item) return
+        if (item.purpura) {
+            root.glideTowards(Theme.picked)
+            return
+        }
+        const raw = WallpaperCache.colorsOf(item.file)
+        const accents = raw ? Matugen.accentsOf(raw) : []
+        if (accents.length > 0) root.glideTowards(accents[0])
+    }
+
     function sync() {
         if (root.sliding) return
+        // Mid-glide: it's going there anyway.
+        if (glide.running) {
+            root.glideTowards(Theme.picked)
+            return
+        }
         const p = Theme.pickerOf(Theme.picked)
         if (p.s > 0.02) root.pickH = p.h
         root.pickS = Math.max(Theme.minSaturation, Math.min(1, p.s))
@@ -488,6 +556,7 @@ Scope {
     // A step is a 90th of the way (4° of hue): held, a slider crosses
     // in about a second and a half, then twice as fast.
     function slide(which, dir, times) {
+        glide.stop()
         root.sliding = true
         const d = dir * (times || 1)
         if (which === root.fHue) {
@@ -908,6 +977,7 @@ Scope {
                             spacing: Config.scaled(28, win.uiScale)
 
                             CarouselSwitch {
+                                anchors.horizontalCenter: parent.horizontalCenter
                                 uiScale: win.uiScale
                                 trackW: panel.trackW
                                 trackH: panel.switchH
@@ -919,6 +989,7 @@ Scope {
                             }
 
                             CarouselSwitch {
+                                anchors.horizontalCenter: parent.horizontalCenter
                                 uiScale: win.uiScale
                                 trackW: panel.trackW
                                 trackH: panel.switchH
