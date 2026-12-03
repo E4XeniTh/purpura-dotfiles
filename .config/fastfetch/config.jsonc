@@ -15,8 +15,9 @@
       "8": "#9600fa",
       "9": "#9600fa"
     },
+    // Level with the first property, below the modules' three breaks.
     "padding": {
-      "top": 0,
+      "top": 3,
       "left": 5,
       "right": 10
     },
