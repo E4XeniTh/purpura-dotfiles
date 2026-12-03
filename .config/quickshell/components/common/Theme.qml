@@ -76,6 +76,10 @@ Singleton {
     // or fullscreen one: primary, lighter and less saturated (softer()).
     readonly property color fgcolorfullscreen: root.softer(root.primary)
     readonly property color fgcolorhover: Qt.darker(root.fgfillcolor, 2.5)
+    // The fill of what's picked where its border can be the dark shade
+    // (Display's monitors): well below fgcolordark, and solid, so what's
+    // behind can't lift it up to the border's color.
+    readonly property color fgcolorselected: Qt.darker(root.primary, 5)
     // Small secondary text - setting hints, notes, placeholders: a soft,
     // lighter shade that stays readable at 11-13px, where fgcolordark (kept for
     // disabled things) all but disappears.

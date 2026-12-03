@@ -178,7 +178,7 @@ Item {
             z: root.stackOrder(box.info)
             clip: true
 
-            color: (box.info.selected || box.hovered || box.held) ? Theme.fgcolorhover : Config.fillcolor
+            color: (box.info.selected || box.hovered || box.held) ? Theme.fgcolorselected : Config.fillcolor
             // The same border colors as the monitor list's cards
             // (MonitorCard.qml): primary, enabled, disabled - and red for
             // overlapping another one, the one thing here that's wrong.
