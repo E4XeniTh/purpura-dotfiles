@@ -196,8 +196,9 @@ Singleton {
     }
 
     // The colors matugen finds in it, best first (at most 4), and the image
-    // they're from. Only worked out while something wants them: the Style
-    // page (styleShown, set while it's open) or Follow the wallpaper.
+    // they're from - each as the accent it makes (wallpaperAccent()). Only
+    // worked out while something wants them: the Style page (styleShown, set
+    // while it's open) or Follow the wallpaper.
     property var wallpaperColors: []
     property string colorsFrom: ""
     property bool styleShown: false
@@ -235,7 +236,7 @@ Singleton {
             onStreamFinished: {
                 const found = []
                 for (const line of text.split("\n")) {
-                    const hex = Theme.normalize(line)
+                    const hex = root.wallpaperAccent(Theme.normalize(line))
                     if (hex !== "" && !found.includes(hex)) found.push(hex)
                 }
                 root.wallpaperColors = found.slice(0, 4)
@@ -251,6 +252,23 @@ Singleton {
             finder.again = false
             Qt.callLater(root.findColors)
         }
+    }
+
+    // A color from the wallpaper as the accent: lightened to at least
+    // wallpaperMinLightness (the Style page's Lightness), as a wallpaper's
+    // colors are often too dark to read as one, and otherwise kept inside
+    // the sliders' range, like a hex typed in. "" for a grey, which has no
+    // hue to go on, or for anything that isn't a color.
+    readonly property real wallpaperMinLightness: 0.6
+
+    function wallpaperAccent(hex) {
+        if (hex === "") return ""
+        const p = Theme.pickerOf(Qt.rgba(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255,
+                                         parseInt(hex.slice(5, 7), 16) / 255, 1))
+        if (p.s <= 0.02) return ""
+        const s = Math.max(Theme.minSaturation, Math.min(1, p.s))
+        const l = Math.max(root.wallpaperMinLightness, Theme.minLightness, Math.min(Theme.maxLightness, p.l))
+        return s === p.s && l === p.l ? hex : Theme.hexOf(Theme.pickerColor(p.h, s, l))
     }
 
     // With Follow the wallpaper on, the best color in it is the accent. A
