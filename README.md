@@ -97,7 +97,11 @@ The installer:
   are recolored (`install/recolor.py`)
 - installs the packages listed below from the Arch repos and the AUR
   (offering to set up `yay` if you have no AUR helper): rofi, Dolphin, fish
-  and fastfetch come along, and only Solaar is asked about first
+  and fastfetch come along, and only Solaar and Pywalfox (Firefox following
+  the color) are asked about first
+- has matugen work out the rest of the palette from the color, for kitty's
+  16 colors, fish, mpv, Firefox and btop (see
+  [The rest of the palette: matugen](#the-rest-of-the-palette-matugen))
 - copies the configs into `~/.config`, backing up every file it changes
   to `~/.config/purpura-backups/<date>/` first - mpv's included, though
   mpv itself isn't installed
@@ -296,6 +300,60 @@ that don't use GTK or Qt colors (browsers' pages, Electron apps) don't
 follow at all, and sandboxed ones (Flatpak) only through the portal's
 accent color, where they use it.
 
+### The rest of the palette: matugen
+
+Everything above keeps purpura's own look: black, and shades of the one
+color. For what needs more colors than that, [matugen](https://github.com/InioX/matugen)
+works a whole Material palette out from the highlight color - every
+`--recolor-live` runs it, right after the configs above, and so does
+`--install`. Its config and templates are `.config/purpura/matugen/`:
+
+- **kitty's 16 colors** (`kitty/purpura-colors.conf`, which `kitty.conf`
+  takes in after its own theme): red, green, yellow, blue, magenta and cyan
+  nudged toward the color's hue - at most 15 degrees, so red stays red -
+  with lighter shades of each as the bright ones. kitty.conf keeps purpura's
+  own foreground, background, cursor and borders.
+- **fish and its prompt**: fish's syntax colors and the tide prompt's, as
+  universal variables, so every open fish takes them at once.
+- **mpv's controls** (uosc): the timeline, buttons and menus in the color on
+  black (`mpv/purpura-colors.conf`, which `mpv.conf` includes).
+- **Firefox**, through [Pywalfox](https://github.com/Frewacom/pywalfox):
+  matugen writes Pywalfox's colors (`~/.cache/wal/colors.json`) and
+  `pywalfox update` has every open Firefox take them at once - toolbar and
+  tabs in near-black shades of the color, the color itself for icons and
+  highlights, a light shade of it for text. The installer offers Pywalfox
+  (`python-pywalfox`, from the AUR) and registers it with Firefox; add the
+  [Pywalfox add-on](https://addons.mozilla.org/firefox/addon/pywalfox/) to
+  Firefox once and press its "Fetch Pywal colors". Which of the colors goes
+  where is the add-on's own palette template, in its settings.
+- **btop**: a `purpura` theme in `~/.config/btop/themes/`, once btop has a
+  config folder - pick it in btop's options.
+- **Your own matugen config**: with a `~/.config/matugen/config.toml` of your
+  own, it runs right after purpura's, with the same color and style - so
+  any app you've a matugen template for follows the color too (Settings >
+  General > Style > Palette can turn that off).
+
+Settings > General > Style has matugen's side under the sliders:
+
+- **Wallpaper**: the colors matugen finds in the main monitor's wallpaper,
+  best first - click one to make it the color. **Follow the wallpaper** does
+  that by itself with the best one each time the wallpaper changes (a
+  Dynamic wallpaper's next image, say). Not with Purpura's own wallpaper on
+  the main monitor, which is drawn in the color already: then it's the next
+  monitor that has an image of its own. Moving a slider or clicking a color
+  turns Follow the wallpaper off.
+- **Palette**: matugen's style - Fidelity (the default) and Content stay
+  closest to the color, Tonal Spot is Material You's calmer look, Vibrant,
+  Expressive, Rainbow and Fruit Salad wander further in hue, Neutral and
+  Monochrome go grey - and a row of what it came out as. Changing it runs
+  matugen again at once, the color unchanged.
+
+Its settings are kept in `~/.config/quickshell/matugensettings.json`; what it
+writes for purpura to hand out, and the whole palette for scripts of your own
+(`palette.json`), in `~/.local/state/purpura/matugen/`. Without matugen
+installed, the apps above keep the colors they have; `--recolor-live`'s log
+says so.
+
 ## The wallpaper
 
 Settings > General > Style > Wallpaper sets what each monitor shows. With
@@ -428,6 +486,8 @@ package lists are the exact set):
 - An MPRIS-compatible media player (mpv with the mpris plugin, Spotify, etc.)
 - `breeze-gtk`, `breeze-icons`, `kde-gtk-config`, `noto-fonts`, `quintom-cursor-theme-git` (AUR) - the GTK theme, icons, font, cursor and GTK modules `gtk-3.0/settings.ini` names
 - `python` - `purpura.sh` uses it to apply the highlight color
+- `matugen` - works out the rest of the palette from the highlight color: kitty's 16 colors, fish and its prompt, mpv's controls, Firefox (with Pywalfox) and btop (see [The rest of the palette: matugen](#the-rest-of-the-palette-matugen)); also finds the colors in the wallpaper for Settings > General > Style
+- `python-pywalfox` (AUR, optional - the installer asks) - has Firefox follow the highlight color, with the Pywalfox add-on
 - A symbolic icon theme covering `weather-*`, `media-*`, `system-*`, `audio-volume-*`, `battery-000` through `battery-100` (in 10% increments, each with a `-charging` variant) (e.g. Papirus)
 
 **Keybind-launched apps** (swap freely — their `hl.bind` lines in `hyprland.lua`):
