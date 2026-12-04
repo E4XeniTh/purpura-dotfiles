@@ -1332,7 +1332,7 @@ Scope {
                 // The wallpaper's name, under the frame.
                 Text {
                     x: win.frameX
-                    y: win.frameY + win.entryH + win.borderW + Config.scaled(10, win.uiScale)
+                    y: win.frameY + win.entryH + win.borderW + Config.scaled(20, win.uiScale)
                     width: win.entryW
                     opacity: root.extras
                     elide: Text.ElideMiddle
@@ -1778,7 +1778,8 @@ Scope {
         property real shownAmount: 1
         readonly property int segments: 24
 
-        spacing: Config.scaled(8, slider.uiScale)
+        // Clear of the corner marks round the track.
+        spacing: Config.scaled(20, slider.uiScale)
         opacity: slider.shownAmount
 
 
@@ -1871,7 +1872,8 @@ Scope {
             }
         }
 
-        spacing: Config.scaled(8, toggle.uiScale)
+        // Clear of the corner marks round the track.
+        spacing: Config.scaled(20, toggle.uiScale)
         opacity: toggle.shownAmount * toggle.dim
 
 
