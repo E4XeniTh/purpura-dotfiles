@@ -1377,9 +1377,9 @@ Scope {
                     function topFor(trackH) {
                         return Math.round(panel.middleY - trackH / 2)
                     }
-                    // The first slider's: a column further right while
-                    // Adaptive color's there.
-                    readonly property real slidersX: panel.modeX + panel.pitch * (1 + root.adaptiveIn)
+                    // The first slider's: always after Adaptive color's
+                    // place - with Purpura, a gap where it'd be.
+                    readonly property real slidersX: panel.modeX + 2 * panel.pitch
                     // Coming in from a little to the left, going back there.
                     readonly property real slideIn: Config.scaled(24, win.uiScale)
 

@@ -477,7 +477,8 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   Style page's Mode and Shuffle in one) - then, with Static or Dynamic,
   **Adaptive color** (Follow wallpaper color), then the accent's sliders
   **Hue**, **Saturation** and **Lightness** (as on the Style page), which are
-  there with Purpura, or with Adaptive color off. Columns slide in and out as
+  there with Purpura (Adaptive color's place left empty), or with Adaptive
+  color off. Columns slide in and out as
   they come and go. Small corner marks sit round whatever's picked - the
   frame or a column - and jump straight to the next. Up / Down moves Mode a place up or down, turns Adaptive
   color on (Up) or off (Down), and moves a slider at one steady speed while
