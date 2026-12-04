@@ -5,9 +5,10 @@ import Quickshell
 import Quickshell.Io
 
 // matugen, as the shell sees it (Settings > General > Style). matugen colors
-// the terminal, fish and its prompt, mpv, Firefox (Pywalfox) and btop from the
-// accent - in Purpura's own style, the accent and its shades on black, or a
-// whole Material palette in one of matugen's - and purpura.sh --recolor-live
+// the terminal, fish and its prompt, mpv, Firefox (Pywalfox), btop and
+// hyprtoolkit (Hyprland's own apps) from the accent - in Purpura's own style,
+// the accent and its shades on black, or a whole Material palette in one of
+// matugen's - and purpura.sh --recolor-live
 // runs it (.config/purpura/matugen) whenever the accent changes. Here:
 //
 //  - the palette style it's run with, whether Firefox gets its colors

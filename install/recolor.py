@@ -154,8 +154,6 @@ def split_alpha_first(digits):
 HASH_HEX = re.compile(r"(#)([0-9a-fA-F]{8}|[0-9a-fA-F]{6})((?![0-9a-fA-F]))")
 css_hex = sub_hex(HASH_HEX, split_rgb_alpha_last)
 qt_hex = sub_hex(HASH_HEX, split_alpha_first)
-# hyprtoolkit: 0xAARRGGBB
-argb_0x = sub_hex(re.compile(r"(0x)([0-9a-fA-F]{8})((?![0-9a-fA-F]))"), split_alpha_first)
 # Hyprland: rgba(RRGGBBAA) / rgb(RRGGBB)
 hypr_rgb = sub_hex(re.compile(r"((?i:rgba?)\()([0-9a-fA-F]{8}|[0-9a-fA-F]{6})(\))"), split_rgb_alpha_last)
 # hypr/scheme: `$name = RRGGBB`
@@ -199,8 +197,6 @@ def rules_for(path):
         return [kde_rgb]
     if name in ("hyprland.lua", "hyprland.lua.example"):
         return [hypr_rgb]
-    if name == "hyprtoolkit.conf":
-        return [argb_0x]
     if path.parent.name == "scheme" and suffix == ".conf":
         return [scheme_hex]
     return []

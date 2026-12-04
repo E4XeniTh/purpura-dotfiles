@@ -15,9 +15,10 @@
 # This covers what purpura's own recolor (install/recolor.py, and the shell,
 # GTK and Qt following the accent live) doesn't: a whole palette worked out
 # from the accent - the terminal's 16 colors, the fish prompt and its syntax
-# colors, mpv's player controls, Firefox (through Pywalfox) and btop. The
-# shell, GTK, Qt, KDE apps, rofi and Hyprland's borders keep purpura's own
-# black-and-accent look and fade live; matugen leaves them alone.
+# colors, mpv's player controls, Firefox (through Pywalfox), btop and
+# hyprtoolkit (Hyprland's own apps). The shell, GTK, Qt, KDE apps, rofi and
+# Hyprland's borders keep purpura's own black-and-accent look and fade live;
+# matugen leaves them alone.
 #
 # Your own ~/.config/matugen/config.toml, if you have one, is run with the
 # same color and palette style right after this one (unless that's turned off
@@ -73,6 +74,13 @@ output_path = "~/.local/state/purpura/matugen/pywalfox.json"
 [templates.btop]
 input_path = "./templates/btop.theme"
 output_path = "~/.local/state/purpura/matugen/btop.theme"
+
+# hyprtoolkit, what Hyprland's own apps are drawn with (hyprland-guiutils'
+# dialogs, hyprlauncher, hyprpwcenter...): its config, written in place, which
+# they read again as it changes.
+[templates.hyprtoolkit]
+input_path = "./templates/hyprtoolkit.conf"
+output_path = "~/.config/hypr/hyprtoolkit.conf"
 
 # The whole palette, for the Style page's preview and for your own scripts.
 [templates.palette]

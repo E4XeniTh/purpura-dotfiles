@@ -205,7 +205,8 @@ nothing: open apps fade to it along with the shell.
                      installed, leaving the shell, the wallpaper and your
                      personal files alone, then has matugen work out the
                      rest of the palette (the terminal's 16 colors, fish,
-                     mpv, Firefox, btop). Takes no other options
+                     mpv, Firefox, btop, hyprtoolkit). Takes no other
+                     options
       --avatar       what the shell runs when the avatar's changed in
                      Settings > General > Style: has rofi show it, in the
                      color too if it's to be. Takes no other options
@@ -1459,7 +1460,9 @@ refresh_avatar() {
 # in any of matugen's own, as a whole Material palette worked out from it
 # (config.toml) - on to what purpura's own recolor doesn't cover: kitty's 16
 # colors, fish's syntax colors and the tide prompt, mpv's controls (uosc),
-# Firefox (through Pywalfox) and btop. Here each gets its colors. Then your own
+# Firefox (through Pywalfox), btop and hyprtoolkit (Hyprland's own apps, which
+# read ~/.config/hypr/hyprtoolkit.conf again as matugen rewrites it). Here each
+# gets its colors. Then your own
 # ~/.config/matugen/config.toml, if you have one, runs with the same color, so
 # whatever has a matugen template follows the color too. Run by --install and
 # by every --recolor-live: after a color's picked, and after the palette style
@@ -1489,11 +1492,11 @@ apply_matugen() {
     local type config scheme out kitty=$HOME/.config/kitty/purpura-colors.conf kitty_before
     ensure_mpv_colors
     if ! command -v matugen >/dev/null; then
-        info "matugen isn't installed, so the terminal, fish, mpv, Firefox and btop keep the colors they have (it's in the package list - run without --no-packages, or install matugen)."
+        info "matugen isn't installed, so the terminal, fish, mpv, Firefox, btop and hyprtoolkit keep the colors they have (it's in the package list - run without --no-packages, or install matugen)."
         return 0
     fi
     if [[ ! -f $MATUGEN_CONFIG ]]; then
-        warn "${MATUGEN_CONFIG/#$HOME/\~} is missing, so the terminal, fish, mpv, Firefox and btop keep the colors they have - ./purpura.sh --install brings it back."
+        warn "${MATUGEN_CONFIG/#$HOME/\~} is missing, so the terminal, fish, mpv, Firefox, btop and hyprtoolkit keep the colors they have - ./purpura.sh --install brings it back."
         return 0
     fi
     type=$(matugen_setting type purpura)
@@ -1507,17 +1510,18 @@ apply_matugen() {
     if [[ $type == purpura ]]; then
         config=$MATUGEN_PURPURA_CONFIG scheme=scheme-fidelity
         if [[ ! -f $config ]]; then
-            warn "${config/#$HOME/\~} is missing, so the terminal, fish, mpv, Firefox and btop keep the colors they have - ./purpura.sh --install brings it back."
+            warn "${config/#$HOME/\~} is missing, so the terminal, fish, mpv, Firefox, btop and hyprtoolkit keep the colors they have - ./purpura.sh --install brings it back."
             return 0
         fi
     fi
 
+    keep_old_hyprtoolkit
     kitty_before=$(file_sum "$kitty")
     # --continue-on-error: one template that fails leaves the others to go.
     if out=$(matugen color hex "#$COLOR" -c "$config" -m dark -t "$scheme" --continue-on-error 2>&1); then
-        info "matugen: the #$COLOR palette ($type) for the terminal, fish, mpv, Firefox and btop."
+        info "matugen: the #$COLOR palette ($type) for the terminal, fish, mpv, Firefox, btop and hyprtoolkit."
     else
-        warn "matugen couldn't write the #$COLOR palette - the terminal, fish, mpv, Firefox and btop keep the colors they have:"
+        warn "matugen couldn't write the #$COLOR palette - the terminal, fish, mpv, Firefox, btop and hyprtoolkit keep the colors they have:"
         printf '%s\n' "$out" >&2
     fi
 
@@ -1528,6 +1532,20 @@ apply_matugen() {
     matugen_firefox
     matugen_btop
     matugen_user_config "$scheme"
+}
+
+# ~/.config/hypr/hyprtoolkit.conf was one of the configs, recolored like the
+# rest, until matugen took it over: the one from before - edited, maybe - goes
+# to the backups, once.
+keep_old_hyprtoolkit() {
+    local file=$HOME/.config/hypr/hyprtoolkit.conf stamp=$STATE_DIR/hyprtoolkit-from-matugen backup
+    [[ -e $stamp ]] && return 0
+    if [[ -f $file ]] && ! grep -q '^# Written by matugen' "$file"; then
+        backup=$HOME/.config/purpura-backups/$(date +%Y%m%d-%H%M%S)/.config/hypr
+        mkdir -p -- "$backup" && cp -p -- "$file" "$backup/" &&
+            info "hyprtoolkit.conf comes from matugen now, in the palette - the one from before is in ${backup/#$HOME/\~}."
+    fi
+    mkdir -p -- "$STATE_DIR" && : >"$stamp"
 }
 
 # mpv.conf includes purpura-colors.conf, which matugen writes - but not

@@ -38,6 +38,11 @@ output_path = "~/.local/state/purpura/matugen/pywalfox.json"
 input_path = "./templates/purpura/btop.theme"
 output_path = "~/.local/state/purpura/matugen/btop.theme"
 
+# hyprtoolkit (Hyprland's own apps).
+[templates.hyprtoolkit]
+input_path = "./templates/purpura/hyprtoolkit.conf"
+output_path = "~/.config/hypr/hyprtoolkit.conf"
+
 # The palette, for the Style page's preview and your own scripts.
 [templates.palette]
 input_path = "./templates/purpura/palette.json"

@@ -104,7 +104,7 @@ The installer:
   Firefox, Waterfox or LibreWolf about, installed or as a Flatpak, Pywalfox
   comes along too, from PyPI with pipx
 - has matugen work out the rest of the palette from the color, for kitty's
-  16 colors, fish, mpv, Firefox and btop (see
+  16 colors, fish, mpv, Firefox, btop and hyprtoolkit (see
   [The rest of the palette: matugen](#the-rest-of-the-palette-matugen))
 - copies the configs into `~/.config`, backing up every file it changes
   to `~/.config/purpura-backups/<date>/` first - mpv's included, though
@@ -293,8 +293,8 @@ fades to it in half a second:
   draws its selection in a dark shade of the color, so the text in it still
   reads.
 - **Everything apps only read when they start** - kitty (reloaded), rofi,
-  the GTK, Qt and KDE color files, hyprtoolkit, ZapZap's theme and
-  fastfetch's logo - is recolored right after the fade (only the last of a
+  the GTK, Qt and KDE color files, ZapZap's theme and fastfetch's logo - is
+  recolored right after the fade (only the last of a
   quick run of picks), by `./purpura.sh --recolor-live`: from the version
   installed, as `--install` would, but leaving the shell's own files,
   `qt6ct`'s folder, the wallpaper and your personal files alone. It also
@@ -356,6 +356,16 @@ work out a whole Material palette from the color instead:
   the add-on's "Disable theme".
 - **btop**: a `purpura` theme in `~/.config/btop/themes/`, once btop has a
   config folder - pick it in btop's options.
+- **hyprtoolkit**, what Hyprland's own apps are drawn with - hyprland-guiutils'
+  dialogs, hyprlauncher, hyprpwcenter, hyprshutdown: matugen writes
+  `~/.config/hypr/hyprtoolkit.conf` in place, and they read it again as it
+  changes - the windows they open from then on come up in the new colors.
+  With the Purpura style the accent and its shades on black, as before; with
+  the others the palette's colors (primary for the accent, its surfaces for
+  the fields), still on black. Both have the shell's font (Hack), Breeze's
+  dark icons and square corners. It's matugen's now, not one of the configs
+  the installer copies: the one from before is kept in
+  `~/.config/purpura-backups/` the first time.
 - **Your own matugen config**: with a `~/.config/matugen/config.toml` of your
   own, it runs right after purpura's, with the same color and style - so
   any app you've a matugen template for follows the color too (Settings >
@@ -608,7 +618,7 @@ package lists are the exact set):
 - An MPRIS-compatible media player (mpv with the mpris plugin, Spotify, etc.)
 - `breeze-gtk`, `breeze-icons`, `kde-gtk-config`, `noto-fonts`, `quintom-cursor-theme-git` (AUR) - the GTK theme, icons, font, cursor and GTK modules `gtk-3.0/settings.ini` names
 - `python` - `purpura.sh` uses it to apply the highlight color
-- `matugen` - works out the rest of the palette from the highlight color: kitty's 16 colors, fish and its prompt, mpv's controls, Firefox (with Pywalfox) and btop (see [The rest of the palette: matugen](#the-rest-of-the-palette-matugen)); also finds the colors in the wallpaper for Settings > General > Style
+- `matugen` - works out the rest of the palette from the highlight color: kitty's 16 colors, fish and its prompt, mpv's controls, Firefox (with Pywalfox), btop and hyprtoolkit (see [The rest of the palette: matugen](#the-rest-of-the-palette-matugen)); also finds the colors in the wallpaper for Settings > General > Style
 - `python-pipx`, for [Pywalfox](https://pypi.org/project/pywalfox/) from PyPI - only with Firefox, Waterfox or LibreWolf about (installed or Flatpak): has them follow the highlight color, with the Pywalfox add-on
 - A symbolic icon theme covering `weather-*`, `media-*`, `system-*`, `audio-volume-*`, `battery-000` through `battery-100` (in 10% increments, each with a `-charging` variant) (e.g. Papirus)
 
