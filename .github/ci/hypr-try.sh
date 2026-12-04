@@ -76,7 +76,14 @@ for x in (20, 22, w - 22):
 EOF
 echo "---- unmaximized, after a reload"
 as 'hyprctl reload'; sleep 3
-as 'hyprctl plugin list' | head -1
+as 'hyprctl plugin list'
+as 'hyprctl dispatch "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"set\" })"'; sleep 2
+as 'timeout 20 grim -o Virtual-1 /tmp/shot3.png'
+python3 -c "
+from PIL import Image
+im = Image.open('/tmp/shot3.png').convert('RGB')
+print('after reload, row 21:', ['%02x%02x%02x' % im.getpixel((x, 21)) for x in range(20, 64, 4)])
+"
 as 'hyprctl dispatch "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"unset\" })"'; sleep 2
 as 'hyprctl clients -j' | jq -c '.[] | {class, at, size, fullscreen, focusHistoryID}'
 as 'timeout 20 grim -o Virtual-1 /tmp/shot2.png'
