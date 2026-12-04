@@ -30,7 +30,8 @@ import "../common"
 //   Up / Down      the carousel: the wallpaper above or below slides into the
 //                  frame, which stays put, its border in that wallpaper's color
 //                  with Adaptive color on (the accent to come), otherwise in
-//                  the accent
+//                  the accent - and the columns and the wallpaper's name with
+//                  it, at once rather than once the accent's been set
 //                  a slider: its value up or down, steadily while it's held
 //                  a switch: Up on, Down off (Mode: a place up or down)
 //   Escape         closes it, as letting go does
@@ -1141,7 +1142,7 @@ Scope {
                     horizontalAlignment: Text.AlignHCenter
                     text: !root.selectedItem ? "" : root.selectedItem.purpura ? "Purpura"
                         : Logic.tildePath(root.selectedItem.file, Quickshell.env("HOME"))
-                    color: Theme.fgcolorhint
+                    color: Theme.hintOf(root.frameColor)
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(13, win.uiScale)
                 }
@@ -1149,7 +1150,7 @@ Scope {
                 // ---------------- the sliders and switches ----------------
                 // Six columns, left to right as Left / Right goes: the three
                 // sliders, then Mode, Adaptive color and Shuffle - each named
-                // under it.
+                // under it, all in the frame's color (tint).
                 Item {
                     id: panel
 
@@ -1178,6 +1179,7 @@ Scope {
                             value: root.pickH / 360
                             colorAt: t => Theme.pickerColor(t * 360, root.pickS, root.pickL)
                             headColor: root.sliderColor
+                            tint: root.frameColor
                             focused: root.focusAt === root.fHue
                         }
 
@@ -1191,6 +1193,7 @@ Scope {
                             value: (root.pickS - Theme.minSaturation) / (1 - Theme.minSaturation)
                             colorAt: t => Theme.pickerColor(root.pickH, Theme.minSaturation + t * (1 - Theme.minSaturation), root.pickL)
                             headColor: root.sliderColor
+                            tint: root.frameColor
                             focused: root.focusAt === root.fSat
                         }
 
@@ -1205,6 +1208,7 @@ Scope {
                             colorAt: t => Theme.pickerColor(root.pickH, root.pickS,
                                 Theme.minLightness + t * (Theme.maxLightness - Theme.minLightness))
                             headColor: root.sliderColor
+                            tint: root.frameColor
                             focused: root.focusAt === root.fLight
                         }
 
@@ -1216,6 +1220,7 @@ Scope {
                             label: "MODE"
                             choices: ["Purpura", "Static", "Dynamic"]
                             at: Math.max(0, root.modes.indexOf(root.mode))
+                            tint: root.frameColor
                             focused: root.focusAt === root.fMode
                         }
 
@@ -1232,6 +1237,7 @@ Scope {
                             choices: ["On", "Off"]
                             at: Matugen.followWallpaper ? 0 : 1
                             dimmed: !Matugen.available
+                            tint: root.frameColor
                             focused: root.focusAt === root.fAdaptive
                         }
 
@@ -1246,6 +1252,7 @@ Scope {
                             present: root.mode === "dynamic"
                             choices: ["On", "Off"]
                             at: root.shuffle ? 0 : 1
+                            tint: root.frameColor
                             focused: root.focusAt === root.fShuffle
                         }
                     }
@@ -1373,7 +1380,9 @@ Scope {
 
     // The frame's border: with Adaptive color on, the color of the wallpaper
     // in it, the accent it'd make; off, the accent as it is (following the
-    // sliders).
+    // sliders). The columns on the right and the wallpaper's name are in it
+    // too, in Theme's shades of it, so they change with the frame - not
+    // later, once matugen's set the accent - and look as they will then.
     property color frameColor: Matugen.followWallpaper ? root.colorOf(root.selectedItem) : Theme.primary
     Behavior on frameColor {
         ColorAnimation {
@@ -1390,13 +1399,15 @@ Scope {
         property string label: ""
         property string valueText: ""
         property bool focused: false
+        // The color it's in, as Theme.fgcolor (its shades Theme's of it).
+        property color tint: Theme.fgcolor
 
         spacing: Config.scaled(2, under.uiScale)
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: under.label
-            color: under.focused ? Theme.fgcolorlight : Theme.fgcolor
+            color: under.focused ? Theme.lightOf(under.tint) : under.tint
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(14, under.uiScale)
             font.bold: true
@@ -1405,7 +1416,7 @@ Scope {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: under.valueText
-            color: under.focused ? Theme.fgcolorlight : Theme.fgcolorhint
+            color: under.focused ? Theme.lightOf(under.tint) : Theme.hintOf(under.tint)
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, under.uiScale)
             font.bold: true
@@ -1425,6 +1436,8 @@ Scope {
         property real value: 0
         property var colorAt: t => "black"
         property color headColor: "black"
+        // Its border's color, as Theme.fgcolor (see UnderLabel).
+        property color tint: Theme.fgcolor
         property bool focused: false
         readonly property int segments: 24
 
@@ -1439,7 +1452,7 @@ Scope {
             height: slider.trackH
             color: Config.fillcolor
             border.width: Config.scaled(slider.focused ? 3 : 2, slider.uiScale)
-            border.color: slider.focused ? Theme.fgcolorlight : Theme.fgcolordark
+            border.color: slider.focused ? Theme.lightOf(slider.tint) : Theme.darkOf(slider.tint)
 
             Item {
                 id: strip
@@ -1480,7 +1493,7 @@ Scope {
                     y: Math.round((1 - Math.max(0, Math.min(1, slider.value))) * (strip.height - headH))
                     color: slider.headColor
                     border.width: Config.scaled(2, slider.uiScale)
-                    border.color: slider.focused ? "white" : Theme.fgcolorlight
+                    border.color: slider.focused ? "white" : Theme.lightOf(slider.tint)
                 }
             }
         }
@@ -1490,6 +1503,7 @@ Scope {
             uiScale: slider.uiScale
             label: slider.label
             valueText: slider.valueText
+            tint: slider.tint
             focused: slider.focused
         }
     }
@@ -1507,6 +1521,8 @@ Scope {
         property int at: 0
         property bool focused: false
         property bool dimmed: false
+        // Its color, as Theme.fgcolor (see UnderLabel).
+        property color tint: Theme.fgcolor
         // Off, it fades out, keeping its place in the row.
         property bool present: true
 
@@ -1527,7 +1543,7 @@ Scope {
             height: toggle.trackH
             color: Config.fillcolor
             border.width: Config.scaled(toggle.focused ? 3 : 2, toggle.uiScale)
-            border.color: toggle.focused ? Theme.fgcolorlight : Theme.fgcolordark
+            border.color: toggle.focused ? Theme.lightOf(toggle.tint) : Theme.darkOf(toggle.tint)
 
             Item {
                 id: inside
@@ -1548,7 +1564,7 @@ Scope {
                         width: Math.round(inside.width * 0.4)
                         height: Config.scaled(2, toggle.uiScale)
                         y: Math.round(inside.height * (index + 0.5) / toggle.choices.length)
-                        color: Theme.fgcolordark
+                        color: Theme.darkOf(toggle.tint)
                     }
                 }
 
@@ -1557,9 +1573,9 @@ Scope {
                     height: Math.round(inside.height / toggle.choices.length)
                     y: Math.round(inside.height * toggle.at / toggle.choices.length)
                     // On (the top) is lit; the rest are the dark shade.
-                    color: toggle.at === 0 ? Theme.fgcolor : Theme.fgcolordark
+                    color: toggle.at === 0 ? toggle.tint : Theme.darkOf(toggle.tint)
                     border.width: Config.scaled(2, toggle.uiScale)
-                    border.color: toggle.focused ? Theme.fgcolorlight : Theme.fgcolor
+                    border.color: toggle.focused ? Theme.lightOf(toggle.tint) : toggle.tint
 
                     Behavior on y {
                         NumberAnimation {
@@ -1576,6 +1592,7 @@ Scope {
             uiScale: toggle.uiScale
             label: toggle.label
             valueText: toggle.choices[Math.max(0, Math.min(toggle.choices.length - 1, toggle.at))]
+            tint: toggle.tint
             focused: toggle.focused
         }
     }

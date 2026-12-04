@@ -64,8 +64,8 @@ Singleton {
     // fgcolor at Config.js's fgfillcolor alpha.
     readonly property color installedFill: Config.fgfillcolor
     readonly property color fgfillcolor: Qt.rgba(root.primary.r, root.primary.g, root.primary.b, root.installedFill.a)
-    readonly property color fgcolordark: Qt.darker(root.primary, 2.5)
-    readonly property color fgcolorlight: Qt.lighter(root.primary, 1.55)
+    readonly property color fgcolordark: root.darkOf(root.primary)
+    readonly property color fgcolorlight: root.lightOf(root.primary)
     // Mildly dimmed fgcolorlight (not the harsh 2.5x of fgcolordark) - for
     // states that are still fgcolorlight-worthy but shouldn't compete with
     // something that's also currently active/selected.
@@ -83,7 +83,22 @@ Singleton {
     // Small secondary text - setting hints, notes, placeholders: a soft,
     // lighter shade that stays readable at 11-13px, where fgcolordark (kept for
     // disabled things) all but disappears.
-    readonly property color fgcolorhint: Qt.darker(root.fgcolorlight, 1.5)
+    readonly property color fgcolorhint: root.hintOf(root.primary)
+
+    // Those shades of any color, for something drawn in a color of its own:
+    // the wallpaper carousel's sliders and switches, in its frame's
+    // (panels/WallpaperCarousel.qml).
+    function lightOf(c) {
+        return Qt.lighter(c, 1.55)
+    }
+
+    function darkOf(c) {
+        return Qt.darker(c, 2.5)
+    }
+
+    function hintOf(c) {
+        return Qt.darker(root.lightOf(c), 1.5)
+    }
 
     // ---------------- picking ----------------
     // Settings > General > Style picks a color by hue, saturation and

@@ -453,9 +453,12 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   in name order; with Mode on Purpura, only Purpura's own wallpaper.
 - **Up / Down** slides the next one into the frame, which stays put, its
   border in that wallpaper's color with Adaptive color on (the highlight
-  color it'll make), otherwise in the highlight color as it is. One that
-  stays there for a moment is the monitor's wallpaper: a Static image, or
-  with Mode on Dynamic, that image's folder taking turns from that image on.
+  color it'll make), otherwise in the highlight color as it is. The sliders,
+  the switches and the wallpaper's path under the frame are in the frame's
+  color too, so they change with it at once instead of waiting for matugen
+  to set the new highlight color. One that stays there for a moment is the
+  monitor's wallpaper: a Static image, or with Mode on Dynamic, that image's
+  folder taking turns from that image on.
 - **Left / Right** moves along the columns on the right, each named under
   it: the sliders **Hue**, **Saturation** and **Lightness** (the accent's, as
   on the Style page), where Up / Down moves the slider at one steady speed
