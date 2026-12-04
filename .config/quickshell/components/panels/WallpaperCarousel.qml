@@ -483,12 +483,13 @@ Scope {
 
     // The accent a wallpaper makes (Matugen.qml's, from WallpaperCache's
     // colors): the frame's border is in it. Purpura's own is drawn in the
-    // accent already.
+    // accent already - the one being set (Theme.picked, not the shade it's
+    // fading through), as is one whose colors aren't known yet.
     function colorOf(item) {
-        if (!item || item.purpura) return Theme.primary
+        if (!item || item.purpura) return Theme.picked
         const raw = WallpaperCache.colorsOf(item.file)
         const accents = raw ? Matugen.accentsOf(raw) : []
-        return accents.length > 0 ? accents[0] : Theme.fgcolor
+        return accents.length > 0 ? accents[0] : Theme.picked
     }
 
     // The carousel has the Mode's own: with Purpura, Purpura's alone (the
@@ -1489,11 +1490,14 @@ Scope {
     }
 
     // The frame's border: with Adaptive color on, the color of the wallpaper
-    // in it, the accent it'd make; off, the accent as it is (following the
-    // sliders). The columns on the right and the wallpaper's name are in it
-    // too, in Theme's shades of it, so they change with the frame - not
-    // later, once matugen's set the accent - and look as they will then.
-    property color frameColor: Matugen.followWallpaper ? root.colorOf(root.selectedItem) : Theme.primary
+    // in it, the accent it'd make; off, the accent being set, following the
+    // sliders - Theme.picked, which changes at once, rather than the accent
+    // as it fades there (Theme.primary): Mode back on Purpura, it's the
+    // first preset straight away, as a wallpaper's color is. The columns on
+    // the right and the wallpaper's name are in it too, in Theme's shades of
+    // it, so they change with the frame - not later, once matugen's set the
+    // accent - and look as they will then.
+    property color frameColor: Matugen.followWallpaper ? root.colorOf(root.selectedItem) : Theme.picked
     Behavior on frameColor {
         ColorAnimation {
             duration: 300
