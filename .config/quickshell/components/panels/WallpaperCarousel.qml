@@ -17,12 +17,14 @@ import "../common"
 // Above and below it are the other images in the monitor's wallpaper folder
 // (Settings > General > Style > Wallpaper, Static's and Dynamic's both; their
 // thumbnails and colors kept by WallpaperCache.qml) - with Mode on Purpura,
-// only Purpura's own, which is shown with no other. To the right, six columns, each named under it: three
-// sliders - Hue, Saturation and Lightness, the accent color's, as on the Style
-// page - and three switches: Mode (Purpura, Static or Dynamic, the monitor's),
-// Adaptive color (Follow wallpaper color, not there with Purpura) and Shuffle
-// (Dynamic's, only there with Dynamic). Back on Purpura, the accent's the
-// Style page's first preset, if there is one, and Adaptive color goes off.
+// only Purpura's own, which is shown with no other. To the right, columns, each
+// named under it: Mode first - Purpura, Static, Dynamic or Dynamic + Shuffle,
+// the monitor's Mode and Shuffle in one (the Style page keeps them apart);
+// then, with Static or Dynamic, Adaptive color (Follow wallpaper color); then
+// the accent color's Hue, Saturation and Lightness sliders, as on the Style
+// page - with Purpura, or with Adaptive color off. Back on Purpura, the
+// accent's the Style page's first preset, if there is one, and Adaptive color
+// goes off.
 //
 // While it's held:
 //   Left / Right   move between the carousel and the columns, round from one
@@ -44,8 +46,7 @@ import "../common"
 // Every change counts at once, as on the Style page: a wallpaper that stays in
 // the frame for a moment is the monitor's (wallpapers.json - a Purpura one, a
 // Static image, or with Mode on Dynamic, its folder's images taking turns, from
-// that one on); a slider moves the accent live and saves it a moment after
-// (turning Adaptive color off, as a slider on the Style page does).
+// that one on); a slider moves the accent live and saves it a moment after.
 //
 // purpura.lua tells the shell over Hyprland's event socket -
 // "purpura-carousel,open,<monitor>" and "purpura-carousel,close" - and holds a
@@ -197,7 +198,7 @@ Scope {
     // rate, 60 times a second there. A timer at that goes on alongside, for a
     // frame that doesn't come.
     property var frameWindow: null
-    readonly property bool ticking: root.progressRunning || root.posRunning || root.glideRunning
+    readonly property bool ticking: root.progressRunning || root.posRunning || root.glideRunning || root.colsRunning
         || (root.holdDir !== 0 && root.focusAt >= root.fHue && root.focusAt <= root.fLight)
 
     function frameTick() {
@@ -206,6 +207,7 @@ Scope {
         root.stepPos(now)
         root.stepGlide(now)
         root.stepHold(now)
+        root.stepColumns(now)
         if (root.ticking) root.nextFrame()
     }
 
@@ -219,6 +221,46 @@ Scope {
         repeat: true
         running: root.ticking
         onTriggered: root.frameTick()
+    }
+
+    // The columns that come and go, right of Mode: Adaptive color with
+    // Static or Dynamic, and the sliders with Purpura or with Adaptive color
+    // off. How much of each is there (0-1) eases to what's wanted over
+    // colsMs, sliding the sliders over as Adaptive color comes and goes;
+    // closed, it's there at once.
+    readonly property real adaptiveWanted: root.mode !== "purpura" ? 1 : 0
+    readonly property real slidersWanted: root.mode === "purpura" || !(Matugen.available && Matugen.followWallpaper) ? 1 : 0
+    property real adaptiveIn: 0
+    property real slidersIn: 1
+    readonly property int colsMs: 220
+    property bool colsRunning: false
+    property var colsFrom: null
+    property double colsStart: -1
+
+    onAdaptiveWantedChanged: root.moveColumns()
+    onSlidersWantedChanged: root.moveColumns()
+
+    function moveColumns() {
+        if (!root.shown) {
+            root.colsRunning = false
+            root.adaptiveIn = root.adaptiveWanted
+            root.slidersIn = root.slidersWanted
+            return
+        }
+        root.colsFrom = { adaptive: root.adaptiveIn, sliders: root.slidersIn }
+        root.colsStart = -1
+        root.colsRunning = true
+        root.nextFrame()
+    }
+
+    function stepColumns(now) {
+        if (!root.colsRunning) return
+        if (root.colsStart < 0) root.colsStart = now
+        const t = Math.min(1, (now - root.colsStart) / root.colsMs)
+        const e = 1 - Math.pow(1 - t, 3)
+        root.adaptiveIn = root.lerp(root.colsFrom.adaptive, root.adaptiveWanted, e)
+        root.slidersIn = root.lerp(root.colsFrom.sliders, root.slidersWanted, e)
+        if (t >= 1) root.colsRunning = false
     }
 
     // progress on its way from progFrom to progTo, over progMs from
@@ -588,7 +630,15 @@ Scope {
     }
 
     // ---------------- the switches ----------------
-    readonly property var modes: ["purpura", "static", "dynamic"]
+    // Mode's places, top to bottom: Dynamic twice, its images in turn and
+    // shuffled - the Style page's Mode and Shuffle in one, here alone.
+    readonly property var modePlaces: [
+        { mode: "purpura", shuffle: false, label: "Purpura" },
+        { mode: "static", shuffle: false, label: "Static" },
+        { mode: "dynamic", shuffle: false, label: "Dynamic" },
+        { mode: "dynamic", shuffle: true, label: "Dynamic + Shuffle" }
+    ]
+    readonly property int modeAt: root.mode === "dynamic" ? (root.shuffle ? 3 : 2) : root.mode === "static" ? 1 : 0
 
     // Up is on (the knob's top place), Down off.
     function setAdaptive(on) {
@@ -603,14 +653,20 @@ Scope {
         applyTimer.restart()
     }
 
-    // Mode, a place up (towards Purpura) or down (towards Dynamic). Off
-    // Purpura's own, onto the image the monitor had (or the first there is),
-    // Adaptive color on; with no image at all, it stays on Purpura. Back on
-    // Purpura, the accent's the first preset (purpuraAccent()).
+    // Mode, a place up (towards Purpura) or down (towards Dynamic +
+    // Shuffle). Off Purpura's own, onto the image the monitor had (or the
+    // first there is), Adaptive color on; with no image at all, it stays on
+    // Purpura. Back on Purpura, the accent's the first preset
+    // (purpuraAccent()). Between Dynamic's two, only Shuffle changes.
     function stepMode(dir) {
-        const at = root.modes.indexOf(root.mode) + dir
-        if (at < 0 || at >= root.modes.length) return
-        const next = root.modes[at]
+        const at = root.modeAt + dir
+        if (at < 0 || at >= root.modePlaces.length) return
+        const place = root.modePlaces[at]
+        const next = place.mode
+        if (next === "dynamic" && root.mode === "dynamic") {
+            root.setShuffle(place.shuffle)
+            return
+        }
         if (next === "purpura") {
             root.mode = "purpura"
             root.selected = 0
@@ -621,6 +677,7 @@ Scope {
         }
         if (root.imageCount === 0) return
         const fromPurpura = root.mode === "purpura"
+        if (next === "dynamic") root.shuffle = place.shuffle
         if (root.selectedItem.purpura) {
             const e = root.entry
             let found = root.items.findIndex(i => !i.purpura && i.file === e.image)
@@ -811,15 +868,14 @@ Scope {
     }
 
     // ---------------- the keys ----------------
-    // What Left / Right go between, in order.
+    // What Left / Right go between: the carousel, then the columns there are
+    // (stops).
     readonly property int fCarousel: 0
     readonly property int fHue: 1
     readonly property int fSat: 2
     readonly property int fLight: 3
-    // The switches, from here on.
     readonly property int fMode: 4
     readonly property int fAdaptive: 5
-    readonly property int fShuffle: 6
     property int focusAt: 0
 
     // Up / Down held on a slider: it moves at one steady speed, from the
@@ -864,11 +920,14 @@ Scope {
         root.holdLast = now
     }
 
-    function focusStops() {
-        return [root.fCarousel, root.fHue, root.fSat, root.fLight, root.fMode]
-            .concat(root.mode !== "purpura" ? [root.fAdaptive] : [])
-            .concat(root.mode === "dynamic" ? [root.fShuffle] : [])
-    }
+    // In order, left to right: the carousel and Mode, then Adaptive color
+    // (not with Purpura), then the sliders (with Purpura, or with Adaptive
+    // color off).
+    readonly property var stops: [root.fCarousel, root.fMode]
+        .concat(root.adaptiveWanted > 0 ? [root.fAdaptive] : [])
+        .concat(root.slidersWanted > 0 ? [root.fHue, root.fSat, root.fLight] : [])
+    // One gone from under it: back to Mode.
+    onStopsChanged: if (root.stops.indexOf(root.focusAt) < 0) root.focusAt = root.fMode
 
     function handleRelease(event) {
         if (event.isAutoRepeat) return false
@@ -889,9 +948,8 @@ Scope {
             if (event.isAutoRepeat) return true
             root.stopHold()
             // Round from one end to the other, over the columns that are
-            // there: Adaptive color not with Purpura, Shuffle only with
-            // Dynamic.
-            const stops = root.focusStops()
+            // there.
+            const stops = root.stops
             const at = Math.max(0, stops.indexOf(f))
             root.focusAt = stops[(at + (k === Qt.Key_Left ? -1 : 1) + stops.length) % stops.length]
         } else if (k === Qt.Key_Up || k === Qt.Key_Down) {
@@ -900,8 +958,6 @@ Scope {
             const dir = k === Qt.Key_Up ? -1 : 1
             if (f === root.fAdaptive) {
                 if (root.mode !== "purpura") root.setAdaptive(dir < 0)
-            } else if (f === root.fShuffle) {
-                if (root.mode === "dynamic") root.setShuffle(dir < 0)
             } else if (f === root.fMode) {
                 root.stepMode(dir)
             } else {
@@ -1259,9 +1315,12 @@ Scope {
                 }
 
                 // ---------------- the sliders and switches ----------------
-                // Six columns, left to right as Left / Right goes: the three
-                // sliders, then Mode, Adaptive color and Shuffle - each named
-                // under it, all in the frame's color (tint).
+                // Columns, left to right as Left / Right goes, each named
+                // under it and all in the frame's color (tint): Mode, which
+                // stays put; then Adaptive color, with Static or Dynamic;
+                // then the sliders, with Purpura or with Adaptive color off -
+                // those two sliding in and out as they come and go
+                // (adaptiveIn, slidersIn).
                 Item {
                     id: panel
 
@@ -1274,98 +1333,109 @@ Scope {
                     readonly property real sliderW: Config.scaled(64, win.uiScale)
                     readonly property real sliderH: Math.round(win.sh * 0.42)
                     readonly property real switchH: Math.round(win.sh * 0.12)
-                    readonly property real modeH: Math.round(win.sh * 0.3)
+                    readonly property real modeH: Math.round(win.sh * 0.4)
+                    // From one column's middle to the next's - the tracks',
+                    // whatever's written under them.
+                    readonly property real pitch: Config.scaled(150, win.uiScale)
+                    // Mode's middle: where it'd be with all five there, them
+                    // centered, then a little nearer the carousel.
+                    readonly property real modeX: Math.round(panel.width / 2 - 2 * panel.pitch - Config.scaled(50, win.uiScale))
+                    // Each track's middle level with the frame's; the names
+                    // under them hang below.
+                    readonly property real middleY: win.frameY + win.entryH / 2
 
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: Config.scaled(30, win.uiScale)
+                    function topFor(trackH) {
+                        return Math.round(panel.middleY - trackH / 2)
+                    }
+                    // The first slider's: a column further right while
+                    // Adaptive color's there.
+                    readonly property real slidersX: panel.modeX + panel.pitch * (1 + root.adaptiveIn)
+                    // Coming in from a little to the left, going back there.
+                    readonly property real slideIn: Config.scaled(24, win.uiScale)
 
-                        CarouselSlider {
-                            anchors.verticalCenter: parent.verticalCenter
-                            uiScale: win.uiScale
-                            trackW: panel.sliderW
-                            trackH: panel.sliderH
-                            label: "HUE"
-                            valueText: Math.round(root.pickH) % 360 + "°"
-                            value: root.pickH / 360
-                            colorAt: t => Theme.pickerColor(t * 360, root.pickS, root.pickL)
-                            headColor: root.sliderColor
-                            tint: root.frameColor
-                            focused: root.focusAt === root.fHue
-                        }
+                    CarouselSwitch {
+                        x: Math.round(panel.modeX - width / 2)
+                        y: panel.topFor(panel.modeH)
+                        uiScale: win.uiScale
+                        trackW: panel.trackW
+                        trackH: panel.modeH
+                        label: "MODE"
+                        choices: root.modePlaces.map(p => p.label)
+                        at: root.modeAt
+                        tint: root.frameColor
+                        focused: root.focusAt === root.fMode
+                    }
 
-                        CarouselSlider {
-                            anchors.verticalCenter: parent.verticalCenter
-                            uiScale: win.uiScale
-                            trackW: panel.sliderW
-                            trackH: panel.sliderH
-                            label: "SATURATION"
-                            valueText: Math.round(root.pickS * 100) + "%"
-                            value: (root.pickS - Theme.minSaturation) / (1 - Theme.minSaturation)
-                            colorAt: t => Theme.pickerColor(root.pickH, Theme.minSaturation + t * (1 - Theme.minSaturation), root.pickL)
-                            headColor: root.sliderColor
-                            tint: root.frameColor
-                            focused: root.focusAt === root.fSat
-                        }
+                    CarouselSwitch {
+                        x: Math.round(panel.modeX + panel.pitch - width / 2 - (1 - root.adaptiveIn) * panel.slideIn)
+                        y: panel.topFor(panel.switchH)
+                        // Not with Purpura, whose wallpaper is in the accent
+                        // already.
+                        visible: root.adaptiveIn > 0
+                        shownAmount: root.adaptiveIn
+                        uiScale: win.uiScale
+                        trackW: panel.trackW
+                        trackH: panel.switchH
+                        label: "ADAPTIVE COLOR"
+                        choices: ["On", "Off"]
+                        at: Matugen.followWallpaper ? 0 : 1
+                        dimmed: !Matugen.available
+                        tint: root.frameColor
+                        focused: root.focusAt === root.fAdaptive
+                    }
 
-                        CarouselSlider {
-                            anchors.verticalCenter: parent.verticalCenter
-                            uiScale: win.uiScale
-                            trackW: panel.sliderW
-                            trackH: panel.sliderH
-                            label: "LIGHTNESS"
-                            valueText: Math.round(root.pickL * 100) + "%"
-                            value: (root.pickL - Theme.minLightness) / (Theme.maxLightness - Theme.minLightness)
-                            colorAt: t => Theme.pickerColor(root.pickH, root.pickS,
-                                Theme.minLightness + t * (Theme.maxLightness - Theme.minLightness))
-                            headColor: root.sliderColor
-                            tint: root.frameColor
-                            focused: root.focusAt === root.fLight
-                        }
+                    // With Adaptive color on, the accent's the wallpaper's:
+                    // no sliders.
+                    CarouselSlider {
+                        x: Math.round(panel.slidersX - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        y: panel.topFor(panel.sliderH)
+                        visible: root.slidersIn > 0
+                        shownAmount: root.slidersIn
+                        uiScale: win.uiScale
+                        trackW: panel.sliderW
+                        trackH: panel.sliderH
+                        label: "HUE"
+                        valueText: Math.round(root.pickH) % 360 + "°"
+                        value: root.pickH / 360
+                        colorAt: t => Theme.pickerColor(t * 360, root.pickS, root.pickL)
+                        headColor: root.sliderColor
+                        tint: root.frameColor
+                        focused: root.focusAt === root.fHue
+                    }
 
-                        CarouselSwitch {
-                            anchors.verticalCenter: parent.verticalCenter
-                            uiScale: win.uiScale
-                            trackW: panel.trackW
-                            trackH: panel.modeH
-                            label: "MODE"
-                            choices: ["Purpura", "Static", "Dynamic"]
-                            at: Math.max(0, root.modes.indexOf(root.mode))
-                            tint: root.frameColor
-                            focused: root.focusAt === root.fMode
-                        }
+                    CarouselSlider {
+                        x: Math.round(panel.slidersX + panel.pitch - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        y: panel.topFor(panel.sliderH)
+                        visible: root.slidersIn > 0
+                        shownAmount: root.slidersIn
+                        uiScale: win.uiScale
+                        trackW: panel.sliderW
+                        trackH: panel.sliderH
+                        label: "SATURATION"
+                        valueText: Math.round(root.pickS * 100) + "%"
+                        value: (root.pickS - Theme.minSaturation) / (1 - Theme.minSaturation)
+                        colorAt: t => Theme.pickerColor(root.pickH, Theme.minSaturation + t * (1 - Theme.minSaturation), root.pickL)
+                        headColor: root.sliderColor
+                        tint: root.frameColor
+                        focused: root.focusAt === root.fSat
+                    }
 
-                        CarouselSwitch {
-                            anchors.verticalCenter: parent.verticalCenter
-                            uiScale: win.uiScale
-                            trackW: panel.trackW
-                            trackH: panel.switchH
-                            label: "ADAPTIVE COLOR"
-                            // Not with Purpura, whose wallpaper is in the
-                            // accent already - its place kept, so Shuffle
-                            // never moves.
-                            present: root.mode !== "purpura"
-                            choices: ["On", "Off"]
-                            at: Matugen.followWallpaper ? 0 : 1
-                            dimmed: !Matugen.available
-                            tint: root.frameColor
-                            focused: root.focusAt === root.fAdaptive
-                        }
-
-                        CarouselSwitch {
-                            anchors.verticalCenter: parent.verticalCenter
-                            uiScale: win.uiScale
-                            trackW: panel.trackW
-                            trackH: panel.switchH
-                            label: "SHUFFLE"
-                            // Only with Dynamic, whose it is - its place kept
-                            // all the same, so nothing moves as it comes.
-                            present: root.mode === "dynamic"
-                            choices: ["On", "Off"]
-                            at: root.shuffle ? 0 : 1
-                            tint: root.frameColor
-                            focused: root.focusAt === root.fShuffle
-                        }
+                    CarouselSlider {
+                        x: Math.round(panel.slidersX + 2 * panel.pitch - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        y: panel.topFor(panel.sliderH)
+                        visible: root.slidersIn > 0
+                        shownAmount: root.slidersIn
+                        uiScale: win.uiScale
+                        trackW: panel.sliderW
+                        trackH: panel.sliderH
+                        label: "LIGHTNESS"
+                        valueText: Math.round(root.pickL * 100) + "%"
+                        value: (root.pickL - Theme.minLightness) / (Theme.maxLightness - Theme.minLightness)
+                        colorAt: t => Theme.pickerColor(root.pickH, root.pickS,
+                            Theme.minLightness + t * (Theme.maxLightness - Theme.minLightness))
+                        headColor: root.sliderColor
+                        tint: root.frameColor
+                        focused: root.focusAt === root.fLight
                     }
                 }
             }
@@ -1553,9 +1623,12 @@ Scope {
         // Its border's color, as Theme.fgcolor (see UnderLabel).
         property color tint: Theme.fgcolor
         property bool focused: false
+        // How much of it's there (0-1), coming or going.
+        property real shownAmount: 1
         readonly property int segments: 24
 
         spacing: Config.scaled(8, slider.uiScale)
+        opacity: slider.shownAmount
 
 
         Rectangle {
@@ -1637,16 +1710,18 @@ Scope {
         property bool dimmed: false
         // Its color, as Theme.fgcolor (see UnderLabel).
         property color tint: Theme.fgcolor
-        // Off, it fades out, keeping its place in the row.
-        property bool present: true
-
-        spacing: Config.scaled(8, toggle.uiScale)
-        opacity: (toggle.present ? 1 : 0) * (toggle.dimmed && !toggle.focused ? 0.45 : 1)
-        Behavior on opacity {
+        // How much of it's there (0-1), coming or going.
+        property real shownAmount: 1
+        // Dimmed, it's faint till it's picked.
+        property real dim: toggle.dimmed && !toggle.focused ? 0.45 : 1
+        Behavior on dim {
             NumberAnimation {
                 duration: 160
             }
         }
+
+        spacing: Config.scaled(8, toggle.uiScale)
+        opacity: toggle.shownAmount * toggle.dim
 
 
         Rectangle {
