@@ -1,9 +1,11 @@
 import QtQuick
 
-// A dashed outline round its parent - a fullscreen workspace's box in the
+// A dashed outline round its parent - a maximized workspace's box in the
 // workspace widget and OSD - drawn as short bars along each edge, as a
 // Rectangle's own border can't be dashed. Each edge starts and ends on a
-// dash, with the gaps between spread evenly, so every corner is drawn.
+// dash, with the gaps between spread evenly, so every corner is drawn. With
+// cornersOnly, only those: a mark `dash` long each way at every corner (a
+// fullscreen workspace's box).
 Item {
     id: root
 
@@ -15,6 +17,7 @@ Item {
     // of its own, as a maximized window's border has (a very dark shade of
     // the dashes' color - see ~/.config/quickshell/helpers/hypr).
     property color gapColor: "transparent"
+    property bool cornersOnly: false
 
     anchors.fill: parent
 
@@ -30,6 +33,7 @@ Item {
     // How many dashes go along an edge that long: one at each end at least.
     function count(length) {
         if (!(length > root.dash)) return 1
+        if (root.cornersOnly) return 2
         return Math.max(2, Math.round((length - root.dash) / (root.dash + root.gap)) + 1)
     }
 

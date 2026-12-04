@@ -376,6 +376,8 @@ Scope {
             readonly property real boxPadding: Config.scaled(20, osdWindow.uiScale)
             readonly property real boxHeight: Config.scaled(64, osdWindow.uiScale)
             readonly property real boxWidth: osdWindow.boxHeight * (modelData.width / modelData.height)
+            // How far a fullscreen box's corner marks reach along each edge.
+            readonly property real cornerLength: Config.scaled(14, osdWindow.uiScale)
             readonly property real boxSpacing: Config.scaled(12, osdWindow.uiScale)
 
             implicitWidth: contentRow.implicitWidth + osdWindow.boxPadding * 2
@@ -401,22 +403,32 @@ Scope {
                             required property var modelData
 
                             // A window on it fullscreen (fullscreenOf): its border
-                            // in the fullscreen color, as the workspace widget
-                            // draws it - dashed for real fullscreen (the one a
-                            // fullscreen app's just been given too), solid for
-                            // one maximized.
+                            // as the workspace widget draws it - only its corners,
+                            // in the fullscreen color, for real fullscreen (the one
+                            // a fullscreen app's just been given too); for one
+                            // maximized, a maximized window's own border: the color
+                            // in dashes, a very dark shade of it between.
                             readonly property int fullscreen: osdWindow.fullscreenOf(osdBox.modelData)
 
                             width: osdWindow.boxWidth
                             height: osdWindow.boxHeight
                             color: Config.fillcolor
-                            border.width: osdBox.fullscreen === 2 ? 0 : Config.scaled(2, osdWindow.baseScale)
-                            border.color: osdBox.fullscreen > 0 ? Theme.fgcolorfullscreen : Theme.fgcolor
+                            border.width: osdBox.fullscreen > 0 ? 0 : Config.scaled(2, osdWindow.baseScale)
+                            border.color: Theme.fgcolor
                             radius: 0
 
                             DashedBorder {
                                 visible: osdBox.fullscreen === 2
+                                cornersOnly: true
                                 color: Theme.fgcolorfullscreen
+                                thickness: Config.scaled(2, osdWindow.baseScale)
+                                dash: osdWindow.cornerLength
+                            }
+
+                            DashedBorder {
+                                visible: osdBox.fullscreen === 1
+                                color: Theme.fgcolor
+                                gapColor: Theme.fgcolorselected
                                 thickness: Config.scaled(2, osdWindow.baseScale)
                                 dash: Config.scaled(8, osdWindow.uiScale)
                                 gap: Config.scaled(5, osdWindow.uiScale)
@@ -444,11 +456,11 @@ Scope {
                 // of just snapping between boxes. z above the per-box
                 // Repeater so this border draws over each box's own
                 // border rather than under/behind it. Round one with a
-                // window fullscreen (activeFullscreen) it's that box's
-                // fullscreen color, lightened a little further -
-                // and dashed like it for real fullscreen, its dashes laid
-                // over the box's own (the same size, dash and gap, so the
-                // same places), not a solid line drawn over them.
+                // window fullscreen (activeFullscreen) it takes after that
+                // box's border, laid over it in the same places: for real
+                // fullscreen its corners only, in the fullscreen color
+                // lightened a little further; for one maximized, dashes in
+                // the lighter shade with the very dark one between.
                 Rectangle {
                     id: activeHighlight
 
@@ -461,7 +473,7 @@ Scope {
                     width: osdWindow.boxWidth
                     height: osdWindow.boxHeight
                     color: "transparent"
-                    border.width: osdWindow.activeFullscreen === 2 ? 0 : Config.scaled(3, osdWindow.baseScale)
+                    border.width: osdWindow.activeFullscreen > 0 ? 0 : Config.scaled(3, osdWindow.baseScale)
                     border.color: activeHighlight.tone
                     radius: 0
                     visible: osdWindow.activeIndex >= 0
@@ -476,7 +488,16 @@ Scope {
 
                     DashedBorder {
                         visible: osdWindow.activeFullscreen === 2
+                        cornersOnly: true
                         color: activeHighlight.tone
+                        thickness: Config.scaled(3, osdWindow.baseScale)
+                        dash: osdWindow.cornerLength
+                    }
+
+                    DashedBorder {
+                        visible: osdWindow.activeFullscreen === 1
+                        color: Theme.fgcolorlight
+                        gapColor: Theme.fgcolorselected
                         thickness: Config.scaled(3, osdWindow.baseScale)
                         dash: Config.scaled(8, osdWindow.uiScale)
                         gap: Config.scaled(5, osdWindow.uiScale)

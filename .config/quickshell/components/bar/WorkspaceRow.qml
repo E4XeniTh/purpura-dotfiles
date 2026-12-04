@@ -600,7 +600,8 @@ Row {
 
             // One of its windows in real fullscreen - exclusive, the whole
             // monitor (Hyprland's internal mode 2), not just maximized: its
-            // border's dashed (DashedBorder, below), in the same colors.
+            // border's only its corners (DashedBorder, below), in the same
+            // colors.
             readonly property bool exclusiveFullscreen: !!wsBox.modelData.hasFullscreen
                 && wsBox.windows.some(t => !!t.lastIpcObject && t.lastIpcObject.fullscreen === 2)
 
@@ -701,15 +702,15 @@ Row {
             }
 
             // The border of one holding a window in real fullscreen (see
-            // exclusiveFullscreen): over its windows the way a border is,
-            // under the number.
+            // exclusiveFullscreen): its corners only, over its windows the
+            // way a border is, under the number.
             DashedBorder {
                 z: 5
                 visible: wsBox.exclusiveFullscreen
+                cornersOnly: true
                 color: wsBox.border.color
                 thickness: Config.scaled(2, root.uiScale)
-                dash: Config.scaled(6, root.uiScale)
-                gap: Config.scaled(4, root.uiScale)
+                dash: Config.scaled(8, root.uiScale)
             }
 
             // The border of one holding a maximized window (see
