@@ -13,7 +13,8 @@ import "controls"
 // change as it's saved.
 //
 // Purpura is the default: the wallpaper purpura comes with, drawn in the
-// accent color above. Static and Dynamic are your own: one image, or the
+// accent color above - put back on it, the accent's the first preset
+// (purpuraPicked). Static and Dynamic are your own: one image, or the
 // images of a folder taking turns - each a path typed in (PathField.qml).
 // Each monitor keeps its own, and keeps everything it was set to: going
 // back to Dynamic finds the folder, and the images picked from it, as they
@@ -23,6 +24,10 @@ ColumnLayout {
 
     property real uiScale: 1.0
     property bool active: false
+
+    // A monitor's just been put back on Purpura, from Static or Dynamic: the
+    // Style page makes the accent its first preset (StyleSettings.qml).
+    signal purpuraPicked()
 
     spacing: Config.scaled(10, root.uiScale)
 
@@ -88,7 +93,9 @@ ColumnLayout {
     }
 
     function pickMode(mode) {
+        const was = root.entry.mode
         root.change({ mode: mode })
+        if (mode === "purpura" && was !== "purpura") root.purpuraPicked()
         // Nothing to show yet: straight to typing it in.
         if (mode === "static" && root.entry.image === "") Qt.callLater(() => imageField.focusInput())
         if (mode === "dynamic" && root.entry.folder === "") Qt.callLater(() => folderField.focusInput())

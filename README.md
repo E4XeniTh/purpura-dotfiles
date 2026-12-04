@@ -387,7 +387,8 @@ more than one monitor, pick which at the top: each one remembers its own.
 
 - **Purpura**, the default: the wallpaper purpura comes with
   (`hypr/wallpapers/default.png`), drawn in the highlight color and changing
-  along with it.
+  along with it. Putting a monitor back on it turns Follow wallpaper color
+  off and makes the highlight color your first preset, if you've kept any.
 - **Static**, one image of your own.
 - **Dynamic**, images of your own from a folder. Setting the folder picks
   every image in it; click one to leave it out, or back in (the last one

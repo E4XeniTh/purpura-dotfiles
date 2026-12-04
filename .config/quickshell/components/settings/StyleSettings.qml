@@ -85,6 +85,15 @@ ColumnLayout {
         Theme.set(hex)
     }
 
+    // A monitor put back on the Purpura wallpaper, which is drawn in the
+    // accent: the wallpaper's color no longer followed, and the accent the
+    // first preset, if one's kept - as the wallpaper carousel does
+    // (panels/WallpaperCarousel.qml).
+    function backToPurpura() {
+        Matugen.setFollowWallpaper(false)
+        if (presets.presets.length > 0) Theme.set(presets.presets[0])
+    }
+
     function released() {
         if (!root.dragging) return
         root.pick(Theme.hexOf(root.shown))
@@ -226,6 +235,8 @@ ColumnLayout {
         }
 
         AccentPresets {
+            id: presets
+
             uiScale: root.uiScale
             current: Theme.hexOf(Theme.picked)
             onChosen: (hex) => root.pick(hex)
@@ -529,6 +540,7 @@ ColumnLayout {
         Layout.fillWidth: true
         uiScale: root.uiScale
         active: root.active
+        onPurpuraPicked: root.backToPurpura()
     }
 
     // ---------------- Avatar ----------------
