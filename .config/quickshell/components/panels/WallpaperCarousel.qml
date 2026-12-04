@@ -957,10 +957,14 @@ Scope {
                 onClicked: root.close()
             }
 
-            // Everything, faded in over the desktop.
+            // Everything, faded in over the desktop - as one picture while it
+            // fades (a layer): faded each on its own, the black under the
+            // wallpaper showed through the wallpaper's half-faded copy,
+            // darkening it midway (with no windows, plain to see).
             Item {
                 anchors.fill: parent
                 opacity: root.cover
+                layer.enabled: root.cover > 0 && root.cover < 1
 
                 Rectangle {
                     anchors.fill: parent
