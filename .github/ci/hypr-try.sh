@@ -25,6 +25,7 @@ mkdir -p $home/.config/hypr $home/.config/quickshell/helpers
 cp .config/hypr/purpura.lua .config/hypr/workspace.lua .config/hypr/purpura-live.lua $home/.config/hypr/
 cp -r .config/quickshell/helpers/hypr $home/.config/quickshell/helpers/
 cat > $home/.config/hypr/hyprland.lua <<'EOF'
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 hl.config({
     general = {
         gaps_in = 4, gaps_out = 20, border_size = 4,
@@ -43,7 +44,7 @@ EOF
 chown -R tester: $home
 mkdir -p /tmp/xdg && chown tester: /tmp/xdg && chmod 700 /tmp/xdg
 as() { su tester -c "export LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/xdg HYPRLAND_INSTANCE_SIGNATURE=\$(ls /tmp/xdg/hypr 2>/dev/null | head -1) WAYLAND_DISPLAY=wayland-1; $1"; }
-su tester -c 'cd ~ && LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/xdg LIBSEAT_BACKEND=seatd Hyprland > /tmp/hl.log 2>&1 &'
+timeout 120 su tester -c 'cd ~ && LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/xdg LIBSEAT_BACKEND=seatd Hyprland > /tmp/hl.log 2>&1 &'
 sleep 10
 as 'hyprctl monitors -j' | jq -c '.[] | {name, width, height}'
 as 'hyprctl plugin list'
@@ -51,7 +52,8 @@ as 'hyprctl dispatch "hl.dsp.exec_cmd(\"foot\")"'; sleep 3
 as 'hyprctl dispatch "hl.dsp.exec_cmd(\"foot\")"'; sleep 3
 as 'hyprctl dispatch "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"set\" })"'; sleep 2
 as 'hyprctl clients -j' | jq -c '.[] | {class, at, size, fullscreen, focusHistoryID}'
-as 'grim /tmp/shot.png'
+as 'timeout 20 grim -o Virtual-1 /tmp/shot.png' || { echo "grim failed"; as 'timeout 20 grim /tmp/shot.png'; }
+ls -la /tmp/shot.png
 python3 - <<'EOF'
 from PIL import Image
 im = Image.open('/tmp/shot.png').convert('RGB')
