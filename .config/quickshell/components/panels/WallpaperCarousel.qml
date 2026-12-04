@@ -713,7 +713,7 @@ Scope {
         }
         // No wallpaper folder (or none with images in it): no further.
         if (root.imageCount === 0) {
-            root.tell("wallpaper path invalid/not set in style settings.")
+            root.tell("Wallpaper path invalid/not set in style settings.")
             return
         }
         const fromPurpura = root.mode === "purpura"
