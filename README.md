@@ -437,32 +437,33 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
 
 - The bar and the windows fade out, leaving the wallpaper, which shrinks
   into a frame on the left, a third of the screen's size, over black. Above
-  and below it are the other wallpapers the shell knows: Purpura's own first,
-  then every image a monitor has shown and every one picked on the Style page
-  (a Static image, or the images picked from a Dynamic folder), folder by
-  folder.
+  and below it are the Mode's other wallpapers: with Mode on Static or
+  Dynamic, every image a monitor has shown and every one picked on the Style
+  page (a Static image, or the images picked from a Dynamic folder), folder by
+  folder; with Mode on Purpura, only Purpura's own wallpaper.
 - **Up / Down** slides the next one into the frame, which stays put, its
   border in that wallpaper's color. One that stays there for a moment is
-  the monitor's wallpaper.
-- **Left / Right** moves along six columns on the right, each named under
+  the monitor's wallpaper: a Static image, or with Mode on Dynamic, that
+  image's folder taking turns from that image on.
+- **Left / Right** moves along the columns on the right, each named under
   it: the sliders **Hue**, **Saturation** and **Lightness** (the accent's, as
   on the Style page), where Up / Down moves the slider at one steady speed
-  while held; then the switches **Adaptive color** (Follow wallpaper color),
-  **Mode** (Purpura, Static or Dynamic) and **Shuffle** (only there with Mode
-  on Dynamic), where Up turns one on and Down off (Mode: a place up or down).
-  Left from the carousel goes round to the last column, and Right from there
-  back to the carousel.
-- Picking Purpura's own is the Purpura mode; picking an image is Static, or
-  with Mode on Dynamic, that image's folder taking turns from that image on.
-  A slider turns Adaptive color off, as it does on the Style page.
+  while held; then the switches **Mode** (Purpura, Static or Dynamic),
+  **Shuffle** (only there with Mode on Dynamic) and **Adaptive color** (Follow
+  wallpaper color, not there with Mode on Purpura), where Up turns one on and
+  Down off (Mode: a place up or down). Left from the carousel goes round to
+  the last column, and Right from there back to the carousel.
+- Mode back on Purpura turns Adaptive color off and makes the accent the
+  first of the Style page's presets, if you've kept any. A slider turns
+  Adaptive color off too, as it does on the Style page.
 - Letting go of META or Y plays it all back the other way: the wallpaper in
   the frame grows to fill the screen and the windows and bar fade back in.
   Escape, or a click, closes it too.
 
 `hypr/purpura.lua` makes the bind (unless your config has META + Y bound to
 something else, or the carousel bound somewhere else) and holds a submap of
-its own while it's open, so the arrows and Enter reach the carousel rather
-than another bind.
+its own while it's open, so the arrows reach the carousel rather than
+another bind.
 
 The wallpapers it shows are cached in `~/.cache/purpura/wallpapers/`
 (`$XDG_CACHE_HOME`): a thumbnail of each, made with ImageMagick, and the

@@ -393,8 +393,8 @@ end)
 -- the monitor under the cursor (components/panels/WallpaperCarousel.qml); let go, it
 -- goes. It's hl.dsp.wallpaper.carousel(), so Settings > Shortcuts can put it on another
 -- combo. Pressing it posts "purpura-carousel,open,<monitor>" on Hyprland's event socket
--- and switches to a submap of its own, where no other bind is - so the arrows and Enter
--- go to the carousel, which takes the keyboard, rather than to a bind of META + Up, say.
+-- and switches to a submap of its own, where no other bind is - so the arrows go to
+-- the carousel, which takes the keyboard, rather than to a bind of META + Up, say.
 -- Letting go of the combo's key, or of every key of one of the modifiers it was pressed
 -- with, posts "purpura-carousel,close" and leaves the submap.
 --

@@ -16,15 +16,17 @@ import "../common"
 // shrinks into a frame on the left - a third of the screen's size - over black.
 // Above and below it are the other wallpapers the shell knows (WallpaperCache.qml:
 // every image shown at least once, and every one picked in Settings > General >
-// Style > Wallpaper), Purpura's own first. To the right, six columns, each
-// named under it: three sliders - Hue, Saturation and Lightness, the accent
-// color's, as on the Style page - and three switches: Adaptive color (Follow
-// wallpaper color), Mode (Purpura, Static or Dynamic, the monitor's) and
-// Shuffle (Dynamic's, only there with Dynamic).
+// Style > Wallpaper) - with Mode on Purpura, only Purpura's own, which is
+// shown with no other. To the right, six columns, each named under it: three
+// sliders - Hue, Saturation and Lightness, the accent color's, as on the Style
+// page - and three switches: Mode (Purpura, Static or Dynamic, the monitor's),
+// Shuffle (Dynamic's, only there with Dynamic) and Adaptive color (Follow
+// wallpaper color, not there with Purpura). Back on Purpura, the accent's the
+// Style page's first preset, if there is one, and Adaptive color goes off.
 //
 // While it's held:
-//   Left / Right   move between the carousel and the six columns, round
-//                  from one end to the other (Shuffle only with Dynamic)
+//   Left / Right   move between the carousel and the columns, round from one
+//                  end to the other (only the columns that are there)
 //   Up / Down      the carousel: the wallpaper above or below slides into the
 //                  frame, which stays put, its border in that wallpaper's color
 //                  a slider: its value up or down, steadily while it's held
@@ -131,13 +133,8 @@ Scope {
 
     function startOpening() {
         if (!root.active) return
-        testPause.stop()
-        // TEST (blink hunt): stops a second once it's covered the desktop,
-        // before it shrinks.
-        const to = root.progress < root.coverEnd ? root.coverEnd : 1
         openAnim.from = root.progress
-        openAnim.to = to
-        openAnim.duration = Math.max(1, (to - root.progress) * root.openMs)
+        openAnim.duration = Math.max(1, (1 - root.progress) * root.openMs)
         openAnim.start()
     }
 
@@ -149,7 +146,6 @@ Scope {
         root.applyNow()
         root.commitAccent()
         openAnim.stop()
-        testPause.stop()
         if (root.progress > root.coverEnd) {
             closeA.from = root.progress
             closeA.duration = Math.max(1, (root.progress - root.coverEnd) * root.closeMs)
@@ -167,15 +163,6 @@ Scope {
         target: root
         property: "progress"
         to: 1
-        onFinished: if (root.active && openAnim.to < 1) testPause.start()
-    }
-
-    // TEST (blink hunt): the second it waits, covered, before shrinking.
-    Timer {
-        id: testPause
-
-        interval: 1000
-        onTriggered: root.startOpening()
     }
 
     // Back to where the wallpaper fills the screen; then, once the wallpaper
@@ -316,14 +303,18 @@ Scope {
         else if (!s && e.mode === "static" && e.image !== "") current = e.image
         if (current !== "" && files.indexOf(current) < 0) files.push(current)
         const list = [{ file: defaultImage, purpura: true }].concat(files.map(f => ({ file: f, purpura: false })))
+        // The Mode before the list, so its wallpapers come up as they are,
+        // without fading.
+        root.mode = e.mode
         root.items = list
-        const at = current === "" ? 0 : Math.max(0, list.findIndex(i => !i.purpura && i.file === current))
+        let at = current === "" ? 0 : Math.max(0, list.findIndex(i => !i.purpura && i.file === current))
+        if (root.mode === "purpura") at = 0
+        else if (at === 0 && list.length > 1) at = Math.max(1, list.findIndex(i => !i.purpura && i.file === e.image))
         root.selected = at
         root.posAnimated = false
         root.pos = at
         root.posAnimated = true
         root.heroFile = list[at].file
-        root.mode = e.mode
         root.shuffle = e.shuffle
         root.focusAt = root.fCarousel
         root.appliedKey = root.keyOf(list[at], e.mode)
@@ -345,15 +336,23 @@ Scope {
         return accents.length > 0 ? accents[0] : Theme.fgcolor
     }
 
+    // The carousel has the Mode's own: with Purpura, Purpura's alone (the
+    // first); otherwise the images (all the rest) - or, with none at all,
+    // Purpura's still, so the frame's never empty.
+    readonly property int imageCount: Math.max(0, root.items.length - 1)
+    readonly property bool imagesShown: root.mode !== "purpura" && root.imageCount > 0
+
+    function belongs(item) {
+        return !!item && (item.purpura ? !root.imagesShown : root.imagesShown)
+    }
+
     function moveBy(step) {
-        const next = Math.max(0, Math.min(root.items.length - 1, root.selected + step))
+        const first = root.imagesShown ? 1 : 0
+        const last = root.imagesShown ? root.items.length - 1 : 0
+        const next = Math.max(first, Math.min(last, root.selected + step))
         if (next === root.selected) return
         root.selected = next
         root.pos = next
-        const item = root.items[next]
-        // Onto Purpura's own: that's the mode; off it, an image of your own.
-        if (item.purpura) root.mode = "purpura"
-        else if (root.mode === "purpura") root.mode = "static"
         root.glideToSelected()
         applyTimer.restart()
     }
@@ -449,7 +448,8 @@ Scope {
 
     // Mode, a place up (towards Purpura) or down (towards Dynamic). Off
     // Purpura's own, onto the image the monitor had (or the first there is);
-    // with no image at all, it stays on Purpura.
+    // with no image at all, it stays on Purpura. Back on Purpura, the accent's
+    // the first preset (purpuraAccent()).
     function stepMode(dir) {
         const at = root.modes.indexOf(root.mode) + dir
         if (at < 0 || at >= root.modes.length) return
@@ -458,11 +458,11 @@ Scope {
             root.mode = "purpura"
             root.selected = 0
             root.pos = 0
-            root.glideToSelected()
+            root.purpuraAccent()
             applyTimer.restart()
             return
         }
-        if (root.items.length < 2) return
+        if (root.imageCount === 0) return
         if (root.selectedItem.purpura) {
             const e = root.entry
             let found = root.items.findIndex(i => !i.purpura && i.file === e.image)
@@ -477,6 +477,40 @@ Scope {
         root.mode = next
         root.glideToSelected()
         applyTimer.restart()
+    }
+
+    // Back on Purpura: Adaptive color off (it's hidden there), and the accent
+    // the Style page's first preset (AccentPresets.qml), the sliders gliding
+    // to it - or as it is, with none kept.
+    function purpuraAccent() {
+        root.commitAccent()
+        if (Matugen.followWallpaper) Matugen.setFollowWallpaper(false)
+        if (root.firstPreset === "") return
+        root.glideTowards(root.firstPreset)
+        Theme.set(root.firstPreset)
+    }
+
+    // accentpresets.json, as the Style page keeps it: its first, or "".
+    property string firstPreset: ""
+
+    FileView {
+        id: presetsFile
+
+        path: Quickshell.env("HOME") + "/.config/quickshell/accentpresets.json"
+        // None yet is none kept.
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoadFailed: root.firstPreset = ""
+        onLoaded: {
+            let stored = null
+            try {
+                stored = JSON.parse(presetsFile.text())
+            } catch (e) {
+            }
+            const list = stored && Array.isArray(stored.presets) ? stored.presets : []
+            root.firstPreset = list.map(hex => Theme.normalize(hex)).find(hex => hex !== "") || ""
+        }
     }
 
     // ---------------- the sliders ----------------
@@ -618,9 +652,10 @@ Scope {
     readonly property int fHue: 1
     readonly property int fSat: 2
     readonly property int fLight: 3
-    readonly property int fAdaptive: 4
-    readonly property int fMode: 5
-    readonly property int fShuffle: 6
+    // The switches, from here on.
+    readonly property int fMode: 4
+    readonly property int fShuffle: 5
+    readonly property int fAdaptive: 6
     property int focusAt: 0
 
     // Up / Down held on a slider: it moves at one steady speed, from the
@@ -646,7 +681,7 @@ Scope {
         interval: root.focusAt === root.fCarousel ? 160 : 16
         repeat: true
         onTriggered: {
-            if (!root.active || root.holdDir === 0 || root.focusAt >= root.fAdaptive) {
+            if (!root.active || root.holdDir === 0 || root.focusAt >= root.fMode) {
                 root.stopHold()
                 return
             }
@@ -659,6 +694,12 @@ Scope {
             }
             root.holdLast = now
         }
+    }
+
+    function focusStops() {
+        return [root.fCarousel, root.fHue, root.fSat, root.fLight, root.fMode]
+            .concat(root.mode === "dynamic" ? [root.fShuffle] : [])
+            .concat(root.mode !== "purpura" ? [root.fAdaptive] : [])
     }
 
     function handleRelease(event) {
@@ -679,9 +720,10 @@ Scope {
         } else if (k === Qt.Key_Left || k === Qt.Key_Right) {
             if (event.isAutoRepeat) return true
             root.stopHold()
-            // Round from one end to the other; Shuffle only with Dynamic.
-            const stops = [root.fCarousel, root.fHue, root.fSat, root.fLight, root.fAdaptive, root.fMode]
-                .concat(root.mode === "dynamic" ? [root.fShuffle] : [])
+            // Round from one end to the other, over the columns that are
+            // there: Shuffle only with Dynamic, Adaptive color not with
+            // Purpura.
+            const stops = root.focusStops()
             const at = Math.max(0, stops.indexOf(f))
             root.focusAt = stops[(at + (k === Qt.Key_Left ? -1 : 1) + stops.length) % stops.length]
         } else if (k === Qt.Key_Up || k === Qt.Key_Down) {
@@ -689,7 +731,7 @@ Scope {
             if (event.isAutoRepeat || root.holdKey === k) return true
             const dir = k === Qt.Key_Up ? -1 : 1
             if (f === root.fAdaptive) {
-                root.setAdaptive(dir < 0)
+                if (root.mode !== "purpura") root.setAdaptive(dir < 0)
             } else if (f === root.fShuffle) {
                 if (root.mode === "dynamic") root.setShuffle(dir < 0)
             } else if (f === root.fMode) {
@@ -724,11 +766,7 @@ Scope {
 
             screen: win.modelData
             visible: root.shown && win.here
-            // Once it covers the desktop, the window itself is all but
-            // opaque black (still a see-through window, so nothing about it
-            // changes but the color): a frame with a part of it not drawn yet
-            // shows black, never the windows under it.
-            color: Qt.rgba(0, 0, 0, root.progress >= root.coverEnd ? 0.996 : 0)
+            color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "purpura-carousel"
             // Kept the whole time it's on screen, closing included: handing it
@@ -836,15 +874,23 @@ Scope {
                         // The wallpaper it opened on draws as the hero (below).
                         readonly property bool isHero: tile.inFrame && tile.modelData.file === root.heroFile && heroImage.ready
                         readonly property rect box: tile.inFrame ? win.rectFor(tile.offset, win.grow) : win.rectFor(tile.offset, 0)
+                        // One of the Mode's (Purpura's own, or the images),
+                        // fading in and out as the Mode changes.
+                        property real kept: root.belongs(tile.modelData) ? 1 : 0
+                        Behavior on kept {
+                            NumberAnimation {
+                                duration: 200
+                            }
+                        }
 
                         x: tile.box.x
                         y: tile.box.y
                         width: tile.box.width
                         height: tile.box.height
-                        visible: tile.near && tile.box.y < win.sh && tile.box.y + tile.box.height > 0
+                        visible: tile.kept > 0 && tile.near && tile.box.y < win.sh && tile.box.y + tile.box.height > 0
                         // The others fade in after the one in the frame has
                         // shrunk into it, dimmer the further they are.
-                        opacity: (tile.inFrame ? 1 : root.extras) * (1 - 0.45 * Math.min(1, Math.abs(tile.offset)))
+                        opacity: tile.kept * (tile.inFrame ? 1 : root.extras) * (1 - 0.45 * Math.min(1, Math.abs(tile.offset)))
 
                         Recolored {
                             id: thumb
@@ -921,22 +967,55 @@ Scope {
 
                 // ---------------- the frame ----------------
                 // Round the one in the frame, growing as it shrinks into it;
-                // it stays put while the wallpapers move through it.
-                Rectangle {
+                // it stays put while the wallpapers move through it. Four
+                // solid strips, not a Rectangle's border round a transparent
+                // middle: Qt can draw that middle as a hole right through the
+                // window (QTBUG-137166, in Quickshell's FAQ), and with the
+                // frame the whole screen's size as it starts to shrink, the
+                // desktop blinked through it.
+                Item {
                     id: frame
 
                     readonly property rect box: win.rectFor(0, win.grow)
                     readonly property real bw: win.borderW * root.shrink
 
-                    x: frame.box.x - frame.bw
-                    y: frame.box.y - frame.bw
-                    width: frame.box.width + 2 * frame.bw
-                    height: frame.box.height + 2 * frame.bw
+                    anchors.fill: parent
                     visible: frame.bw > 0.01
-                    color: "transparent"
-                    border.width: frame.bw
-                    border.color: root.frameColor
                     opacity: root.focusAt === root.fCarousel ? 1 : 0.75
+
+                    // Top and bottom, the corners included.
+                    Rectangle {
+                        x: frame.box.x - frame.bw
+                        y: frame.box.y - frame.bw
+                        width: frame.box.width + 2 * frame.bw
+                        height: frame.bw
+                        color: root.frameColor
+                    }
+
+                    Rectangle {
+                        x: frame.box.x - frame.bw
+                        y: frame.box.y + frame.box.height
+                        width: frame.box.width + 2 * frame.bw
+                        height: frame.bw
+                        color: root.frameColor
+                    }
+
+                    // Left and right, between them.
+                    Rectangle {
+                        x: frame.box.x - frame.bw
+                        y: frame.box.y
+                        width: frame.bw
+                        height: frame.box.height
+                        color: root.frameColor
+                    }
+
+                    Rectangle {
+                        x: frame.box.x + frame.box.width
+                        y: frame.box.y
+                        width: frame.bw
+                        height: frame.box.height
+                        color: root.frameColor
+                    }
                 }
 
                 // The wallpaper's name, under the frame.
@@ -956,7 +1035,7 @@ Scope {
 
                 // ---------------- the sliders and switches ----------------
                 // Six columns, left to right as Left / Right goes: the three
-                // sliders, then Adaptive color, Mode and Shuffle - each named
+                // sliders, then Mode, Shuffle and Adaptive color - each named
                 // under it.
                 Item {
                     id: panel
@@ -1020,18 +1099,6 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                             uiScale: win.uiScale
                             trackW: panel.trackW
-                            trackH: panel.switchH
-                            label: "ADAPTIVE COLOR"
-                            choices: ["On", "Off"]
-                            at: Matugen.followWallpaper ? 0 : 1
-                            dimmed: !Matugen.available
-                            focused: root.focusAt === root.fAdaptive
-                        }
-
-                        CarouselSwitch {
-                            anchors.verticalCenter: parent.verticalCenter
-                            uiScale: win.uiScale
-                            trackW: panel.trackW
                             trackH: panel.modeH
                             label: "MODE"
                             choices: ["Purpura", "Static", "Dynamic"]
@@ -1047,15 +1114,25 @@ Scope {
                             label: "SHUFFLE"
                             // Only with Dynamic, whose it is - its place kept
                             // all the same, so nothing moves as it comes.
-                            opacity: root.mode === "dynamic" ? 1 : 0
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: 160
-                                }
-                            }
+                            present: root.mode === "dynamic"
                             choices: ["On", "Off"]
                             at: root.shuffle ? 0 : 1
                             focused: root.focusAt === root.fShuffle
+                        }
+
+                        CarouselSwitch {
+                            anchors.verticalCenter: parent.verticalCenter
+                            uiScale: win.uiScale
+                            trackW: panel.trackW
+                            trackH: panel.switchH
+                            label: "ADAPTIVE COLOR"
+                            // Not with Purpura, whose wallpaper is in the
+                            // accent already - its place kept, as Shuffle's.
+                            present: root.mode !== "purpura"
+                            choices: ["On", "Off"]
+                            at: Matugen.followWallpaper ? 0 : 1
+                            dimmed: !Matugen.available
+                            focused: root.focusAt === root.fAdaptive
                         }
                     }
                 }
@@ -1204,9 +1281,16 @@ Scope {
         property int at: 0
         property bool focused: false
         property bool dimmed: false
+        // Off, it fades out, keeping its place in the row.
+        property bool present: true
 
         spacing: Config.scaled(8, toggle.uiScale)
-        opacity: toggle.dimmed && !toggle.focused ? 0.45 : 1
+        opacity: (toggle.present ? 1 : 0) * (toggle.dimmed && !toggle.focused ? 0.45 : 1)
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 160
+            }
+        }
 
 
         Rectangle {
