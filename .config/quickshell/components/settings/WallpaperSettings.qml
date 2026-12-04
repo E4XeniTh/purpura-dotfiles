@@ -21,7 +21,9 @@ import "controls"
 // or not. The wallpaper carousel (META + Y) goes through the same folder's
 // images. Each monitor keeps its own, and keeps everything it was set to:
 // going back to Dynamic finds the images picked from the folder as they
-// were left.
+// were left. Static or Dynamic picked without a folder that has images in
+// it (none typed in, gone, empty) waits, its button dashed, Purpura still
+// lit and still showing, till there's one.
 ColumnLayout {
     id: root
 
@@ -90,15 +92,41 @@ ColumnLayout {
         ? root.monitorScreen.height / root.monitorScreen.width : 9 / 16
 
     readonly property var entry: Logic.entryFor(root.wallpapers, root.monitor)
-    onMonitorChanged: folderField.reset()
+    onMonitorChanged: {
+        folderField.reset()
+        root.waited = false
+    }
+
+    // Static and Dynamic need a folder with images in it: picked without one
+    // (none set, gone, or empty), the wallpaper stays Purpura's - the button
+    // picked dashed, Purpura's lit - till there's one. Not looked in yet,
+    // it's taken to be fine.
+    readonly property var modeFolderImages: root.entry.folder !== "" ? WallpaperCache.folders[root.entry.folder] : []
+    readonly property bool folderUsable: root.modeFolderImages === undefined || root.modeFolderImages.length > 0
+    readonly property string inEffect: root.entry.mode !== "purpura" && !root.folderUsable ? "purpura" : root.entry.mode
+
+    // A folder with images in it, at last: off Purpura for real, the accent
+    // following the wallpaper again.
+    onInEffectChanged: {
+        if (root.waited && root.inEffect !== "purpura" && Matugen.available) Matugen.setFollowWallpaper(true)
+        root.waited = false
+    }
+    property bool waited: false
 
     function pickMode(mode) {
-        const was = root.entry.mode
+        const was = root.inEffect
         root.change({ mode: mode })
         if (mode === "purpura" && was !== "purpura") root.purpuraPicked()
         // Off Purpura, the accent follows the wallpaper again, as with the
-        // wallpaper carousel.
-        if (mode !== "purpura" && was === "purpura" && Matugen.available) Matugen.setFollowWallpaper(true)
+        // wallpaper carousel - once it's really off it.
+        if (mode !== "purpura" && was === "purpura") {
+            if (root.inEffect !== "purpura") {
+                if (Matugen.available) Matugen.setFollowWallpaper(true)
+            } else {
+                root.waited = true
+            }
+        }
+        if (mode === "purpura") root.waited = false
         // No folder yet: straight to typing it in.
         if (mode !== "purpura" && root.entry.folder === "") Qt.callLater(() => folderField.focusInput())
     }
@@ -196,7 +224,7 @@ ColumnLayout {
         ActionButton {
             uiScale: root.uiScale
             text: "Purpura"
-            lit: root.entry.mode === "purpura"
+            lit: root.inEffect === "purpura"
             onClicked: root.pickMode("purpura")
         }
 
@@ -211,14 +239,16 @@ ColumnLayout {
         ActionButton {
             uiScale: root.uiScale
             text: "Static"
-            lit: root.entry.mode === "static"
+            lit: root.inEffect === "static"
+            pending: root.entry.mode === "static" && root.inEffect !== "static"
             onClicked: root.pickMode("static")
         }
 
         ActionButton {
             uiScale: root.uiScale
             text: "Dynamic"
-            lit: root.entry.mode === "dynamic"
+            lit: root.inEffect === "dynamic"
+            pending: root.entry.mode === "dynamic" && root.inEffect !== "dynamic"
             onClicked: root.pickMode("dynamic")
         }
 

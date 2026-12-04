@@ -32,14 +32,18 @@ import "../common"
 //
 // While it's held:
 //   Left / Right   move between the carousel and the columns, round from one
-//                  end to the other (only the columns that are there)
+//                  end to the other (only the columns that are there),
+//                  corner marks round the one picked
 //   Up / Down      the carousel: the wallpaper above or below slides into the
 //                  frame, which stays put, its border in that wallpaper's color
 //                  with Adaptive color on (the accent to come), otherwise in
 //                  the accent - and the columns and the wallpaper's name with
 //                  it, at once rather than once the accent's been set
 //                  a slider: its value up or down, steadily while it's held
-//                  a switch: Up on, Down off (Mode: a place up or down)
+//                  a switch: Up on, Down off (Mode: a place up or down -
+//                  off Purpura only with a wallpaper folder that has images
+//                  in it; without, Mode's lower places are dashed, and
+//                  trying says so at the bottom)
 //   Escape         closes it, as letting go does
 // Letting go of the shortcut closes it: the same animation, backwards - the
 // wallpaper in the frame grows back to fill the screen, and the bar and the
@@ -449,6 +453,7 @@ Scope {
     property string heroFile: ""
 
     function prepare() {
+        root.noticeShown = false
         const defaultImage = WallpaperCache.defaultImage
         const s = root.showing
         const e = root.entry
@@ -472,7 +477,9 @@ Scope {
             .concat(root.withFile(files, e.folder, current).map(f => ({ file: f, purpura: false })))
         // The Mode before the list, so its wallpapers come up as they are,
         // without fading.
-        root.mode = e.mode
+        // Static or Dynamic without a folder that has images in it
+        // (never set, gone, empty) is Purpura till it has one.
+        root.mode = list.length > 1 ? e.mode : "purpura"
         root.setItems(list)
         let at = current === "" ? 0 : Math.max(0, list.findIndex(i => !i.purpura && i.file === current))
         if (root.mode === "purpura") at = 0
@@ -482,7 +489,7 @@ Scope {
         root.heroFile = list[at].file
         root.shuffle = e.shuffle
         root.focusAt = root.fCarousel
-        root.appliedKey = root.keyOf(list[at], e.mode)
+        root.appliedKey = root.keyOf(list[at], root.mode)
         root.appliedFile = list[at].purpura ? "" : list[at].file
         root.appliedPurpura = !!list[at].purpura
         root.changedAny = false
@@ -704,7 +711,11 @@ Scope {
             applyTimer.restart()
             return
         }
-        if (root.imageCount === 0) return
+        // No wallpaper folder (or none with images in it): no further.
+        if (root.imageCount === 0) {
+            root.tell("Wallpaper path invalid/not set in style settings.")
+            return
+        }
         const fromPurpura = root.mode === "purpura"
         if (next === "dynamic") root.shuffle = place.shuffle
         if (root.selectedItem.purpura) {
@@ -723,6 +734,23 @@ Scope {
         if (fromPurpura && Matugen.available && !Matugen.followWallpaper) root.setAdaptive(true)
         else root.glideToSelected()
         applyTimer.restart()
+    }
+
+    // A line at the bottom of the screen, for a moment.
+    property string notice: ""
+    property bool noticeShown: false
+
+    function tell(text) {
+        root.notice = text
+        root.noticeShown = true
+        noticeTimer.restart()
+    }
+
+    Timer {
+        id: noticeTimer
+
+        interval: 2500
+        onTriggered: root.noticeShown = false
     }
 
     // Back on Purpura: Adaptive color off (it's hidden there), and the accent
@@ -1328,7 +1356,7 @@ Scope {
                     }
                 }
 
-                // The wallpaper's name, under the frame.
+                // The wallpaper's name, under the frame - none for Purpura's.
                 Text {
                     x: win.frameX
                     y: win.frameY + win.entryH + win.borderW + Config.scaled(10, win.uiScale)
@@ -1336,11 +1364,30 @@ Scope {
                     opacity: root.extras
                     elide: Text.ElideMiddle
                     horizontalAlignment: Text.AlignHCenter
-                    text: !root.selectedItem ? "" : root.selectedItem.purpura ? "Purpura"
+                    text: !root.selectedItem || root.selectedItem.purpura ? ""
                         : Logic.tildePath(root.selectedItem.file, Quickshell.env("HOME"))
                     color: Theme.hintOf(root.frameColor)
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(13, win.uiScale)
+                }
+
+                // The notice (tell()), at the bottom.
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: win.sh - height - Config.scaled(48, win.uiScale)
+                    opacity: root.noticeShown && root.active ? root.extras : 0
+                    visible: opacity > 0
+                    text: root.notice
+                    color: Theme.lightOf(root.frameColor)
+                    font.family: Config.fontfamily
+                    font.pixelSize: Config.scaled(14, win.uiScale)
+                    font.bold: true
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 160
+                        }
+                    }
                 }
 
                 // ---------------- the sliders and switches ----------------
@@ -1348,8 +1395,8 @@ Scope {
                 // under it and all in the frame's color (tint): Mode, which
                 // stays put; then Adaptive color, with Static or Dynamic;
                 // then the sliders, with Purpura or with Adaptive color off -
-                // those two sliding in and out as they come and go
-                // (adaptiveIn, slidersIn).
+                // those two fading in and out where they stand as they come
+                // and go (adaptiveIn, slidersIn).
                 Item {
                     id: panel
 
@@ -1376,11 +1423,9 @@ Scope {
                     function topFor(trackH) {
                         return Math.round(panel.middleY - trackH / 2)
                     }
-                    // The first slider's: a column further right while
-                    // Adaptive color's there.
-                    readonly property real slidersX: panel.modeX + panel.pitch * (1 + root.adaptiveIn)
-                    // Coming in from a little to the left, going back there.
-                    readonly property real slideIn: Config.scaled(24, win.uiScale)
+                    // The first slider's: always after Adaptive color's
+                    // place - with Purpura, a gap where it'd be.
+                    readonly property real slidersX: panel.modeX + 2 * panel.pitch
 
                     CarouselSwitch {
                         id: modeSwitch
@@ -1393,6 +1438,8 @@ Scope {
                         label: "MODE"
                         choices: root.modePlaces.map(p => p.label)
                         at: root.modeAt
+                        // Off Purpura only with images to show.
+                        lockedFrom: root.imageCount === 0 ? 1 : -1
                         tint: root.frameColor
                         focused: root.focusAt === root.fMode
                     }
@@ -1448,7 +1495,7 @@ Scope {
                     }
 
                     CarouselSwitch {
-                        x: Math.round(panel.modeX + panel.pitch - width / 2 - (1 - root.adaptiveIn) * panel.slideIn)
+                        x: Math.round(panel.modeX + panel.pitch - width / 2)
                         y: panel.topFor(panel.switchH)
                         // Not with Purpura, whose wallpaper is in the accent
                         // already.
@@ -1468,7 +1515,7 @@ Scope {
                     // With Adaptive color on, the accent's the wallpaper's:
                     // no sliders.
                     CarouselSlider {
-                        x: Math.round(panel.slidersX - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        x: Math.round(panel.slidersX - width / 2)
                         y: panel.topFor(panel.sliderH)
                         visible: root.slidersIn > 0
                         shownAmount: root.slidersIn
@@ -1485,7 +1532,7 @@ Scope {
                     }
 
                     CarouselSlider {
-                        x: Math.round(panel.slidersX + panel.pitch - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        x: Math.round(panel.slidersX + panel.pitch - width / 2)
                         y: panel.topFor(panel.sliderH)
                         visible: root.slidersIn > 0
                         shownAmount: root.slidersIn
@@ -1502,7 +1549,7 @@ Scope {
                     }
 
                     CarouselSlider {
-                        x: Math.round(panel.slidersX + 2 * panel.pitch - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        x: Math.round(panel.slidersX + 2 * panel.pitch - width / 2)
                         y: panel.topFor(panel.sliderH)
                         visible: root.slidersIn > 0
                         shownAmount: root.slidersIn
@@ -1517,6 +1564,75 @@ Scope {
                         headColor: root.sliderColor
                         tint: root.frameColor
                         focused: root.focusAt === root.fLight
+                    }
+
+                    // Corner marks round what Left / Right has picked: the
+                    // frame, or a column's track (the name under it left
+                    // out). They jump straight to the next, no glide.
+                    Item {
+                        id: corners
+
+                        readonly property real gap: Config.scaled(10, win.uiScale)
+                        readonly property real arm: Config.scaled(16, win.uiScale)
+                        readonly property real line: Config.scaled(2, win.uiScale)
+                        readonly property color tone: Theme.lightOf(root.frameColor)
+
+                        // The focused element's box, in the panel's terms.
+                        function boxFor(f) {
+                            if (f === root.fCarousel) {
+                                const bw = win.borderW
+                                return Qt.rect(win.frameX - bw - panel.x, win.frameY - bw,
+                                               win.entryW + 2 * bw, win.entryH + 2 * bw)
+                            }
+                            let cx = panel.modeX, w = panel.trackW, h = panel.modeH
+                            if (f === root.fAdaptive) {
+                                cx = panel.modeX + panel.pitch
+                                h = panel.switchH
+                            } else if (f === root.fHue || f === root.fSat || f === root.fLight) {
+                                cx = panel.slidersX + (f - root.fHue) * panel.pitch
+                                w = panel.sliderW
+                                h = panel.sliderH
+                            }
+                            return Qt.rect(cx - w / 2, panel.topFor(h), w, h)
+                        }
+
+                        // At once on the focused one's box.
+                        readonly property rect box: corners.boxFor(root.focusAt)
+
+                        x: Math.round(corners.box.x - corners.gap)
+                        y: Math.round(corners.box.y - corners.gap)
+                        width: Math.round(corners.box.width + 2 * corners.gap)
+                        height: Math.round(corners.box.height + 2 * corners.gap)
+
+                        // ┌ ┐ └ ┘: each corner two strips, along and down.
+                        Repeater {
+                            model: 4
+
+                            Item {
+                                required property int index
+                                readonly property bool atRight: index % 2 === 1
+                                readonly property bool atBottom: index >= 2
+
+                                x: atRight ? corners.width - corners.arm : 0
+                                y: atBottom ? corners.height - corners.arm : 0
+                                width: corners.arm
+                                height: corners.arm
+
+                                Rectangle {
+                                    y: parent.atBottom ? parent.height - corners.line : 0
+                                    width: parent.width
+                                    height: corners.line
+                                    color: corners.tone
+                                }
+
+                                Rectangle {
+                                    x: parent.atRight ? parent.width - corners.line : 0
+                                    width: corners.line
+                                    height: parent.height
+                                    color: corners.tone
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1708,7 +1824,8 @@ Scope {
         property real shownAmount: 1
         readonly property int segments: 24
 
-        spacing: Config.scaled(8, slider.uiScale)
+        // Clear of the corner marks round the track.
+        spacing: Config.scaled(20, slider.uiScale)
         opacity: slider.shownAmount
 
 
@@ -1793,6 +1910,14 @@ Scope {
         property color tint: Theme.fgcolor
         // How much of it's there (0-1), coming or going.
         property real shownAmount: 1
+        // The first place it can't go to, -1 with none: from there down,
+        // its edges are dashed.
+        property int lockedFrom: -1
+        readonly property real edge: Config.scaled(toggle.focused ? 3 : 2, toggle.uiScale)
+        readonly property color edgeColor: toggle.focused ? Theme.lightOf(toggle.tint) : Theme.darkOf(toggle.tint)
+        // Where the dashes start, down the track.
+        readonly property real solidH: toggle.lockedFrom < 0 ? toggle.trackH
+            : Math.round(toggle.trackH * toggle.lockedFrom / toggle.choices.length)
         // Dimmed, it's faint till it's picked.
         property real dim: toggle.dimmed && !toggle.focused ? 0.45 : 1
         Behavior on dim {
@@ -1801,7 +1926,8 @@ Scope {
             }
         }
 
-        spacing: Config.scaled(8, toggle.uiScale)
+        // Clear of the corner marks round the track.
+        spacing: Config.scaled(20, toggle.uiScale)
         opacity: toggle.shownAmount * toggle.dim
 
 
@@ -1812,15 +1938,65 @@ Scope {
             width: toggle.trackW
             height: toggle.trackH
             color: Config.fillcolor
-            border.width: Config.scaled(toggle.focused ? 3 : 2, toggle.uiScale)
-            border.color: toggle.focused ? Theme.lightOf(toggle.tint) : Theme.darkOf(toggle.tint)
+            // Drawn by hand below while some places are locked.
+            border.width: toggle.lockedFrom < 0 ? toggle.edge : 0
+            border.color: toggle.edgeColor
+
+            // Locked: solid edges down to the first place it can't go to,
+            // dashed from there.
+            Item {
+                anchors.fill: parent
+                visible: toggle.lockedFrom >= 0
+
+                Rectangle {
+                    width: parent.width
+                    height: toggle.edge
+                    visible: toggle.solidH > 0
+                    color: toggle.edgeColor
+                }
+                Rectangle {
+                    width: toggle.edge
+                    height: toggle.solidH
+                    color: toggle.edgeColor
+                }
+                Rectangle {
+                    x: parent.width - toggle.edge
+                    width: toggle.edge
+                    height: toggle.solidH
+                    color: toggle.edgeColor
+                }
+                DashLine {
+                    y: toggle.solidH
+                    width: toggle.edge
+                    height: parent.height - toggle.solidH
+                    vertical: true
+                    color: toggle.edgeColor
+                    uiScale: toggle.uiScale
+                }
+                DashLine {
+                    x: parent.width - toggle.edge
+                    y: toggle.solidH
+                    width: toggle.edge
+                    height: parent.height - toggle.solidH
+                    vertical: true
+                    color: toggle.edgeColor
+                    uiScale: toggle.uiScale
+                }
+                DashLine {
+                    y: parent.height - toggle.edge
+                    width: parent.width
+                    height: toggle.edge
+                    color: toggle.edgeColor
+                    uiScale: toggle.uiScale
+                }
+            }
 
             Item {
                 id: inside
 
                 anchors {
                     fill: parent
-                    margins: switchTrack.border.width + Config.scaled(4, toggle.uiScale)
+                    margins: toggle.edge + Config.scaled(4, toggle.uiScale)
                 }
 
                 // A notch for each place it can be.

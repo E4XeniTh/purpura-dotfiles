@@ -483,13 +483,23 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   Style page's Mode and Shuffle in one) - then, with Static or Dynamic,
   **Adaptive color** (Follow wallpaper color), then the accent's sliders
   **Hue**, **Saturation** and **Lightness** (as on the Style page), which are
-  there with Purpura, or with Adaptive color off. Columns slide in and out as
-  they come and go. Up / Down moves Mode a place up or down, turns Adaptive
+  there with Purpura (Adaptive color's place left empty), or with Adaptive
+  color off. Columns fade in and out where they stand as
+  they come and go. Small corner marks sit round whatever's picked - the
+  frame or a column - and jump straight to the next. Up / Down moves Mode a place up or down, turns Adaptive
   color on (Up) or off (Down), and moves a slider at one steady speed while
   held. Left from the carousel goes round to the last column, and Right from
   there back to the carousel.
 - With Dynamic, a repeat icon (a shuffle icon with Dynamic + Shuffle) sits
   under Mode's name, with the time left till the next wallpaper under it.
+- Without a wallpaper folder set in Style settings (or with one that's gone or
+  has no images), Mode stays on Purpura: the lower three quarters of its track
+  are dashed, and trying to move it down says "Wallpaper path invalid/not set
+  in style settings." at the bottom of the screen.
+- The same goes for the Style page: Static or Dynamic picked there without a
+  usable folder gets a dashed border while Purpura stays lit and on screen,
+  and takes over once a folder with images is typed in. The carousel opens
+  on Purpura then too.
 - Mode back on Purpura turns Adaptive color off and makes the accent the
   first of the Style page's presets, if you've kept any; Mode off Purpura,
   onto Static or Dynamic, turns it back on.
