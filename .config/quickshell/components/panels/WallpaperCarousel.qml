@@ -29,6 +29,8 @@ import "../common"
 //                  end to the other (only the columns that are there)
 //   Up / Down      the carousel: the wallpaper above or below slides into the
 //                  frame, which stays put, its border in that wallpaper's color
+//                  with Adaptive color on (the accent to come), otherwise in
+//                  the accent
 //                  a slider: its value up or down, steadily while it's held
 //                  a switch: Up on, Down off (Mode: a place up or down)
 //   Escape         closes it, as letting go does
@@ -1349,8 +1351,10 @@ Scope {
         }
     }
 
-    // The frame's border: the color of the wallpaper in it.
-    property color frameColor: root.colorOf(root.selectedItem)
+    // The frame's border: with Adaptive color on, the color of the wallpaper
+    // in it, the accent it'd make; off, the accent as it is (following the
+    // sliders).
+    property color frameColor: Matugen.followWallpaper ? root.colorOf(root.selectedItem) : Theme.primary
     Behavior on frameColor {
         ColorAnimation {
             duration: 300

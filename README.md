@@ -443,9 +443,10 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   page (a Static image, or the images picked from a Dynamic folder), folder by
   folder; with Mode on Purpura, only Purpura's own wallpaper.
 - **Up / Down** slides the next one into the frame, which stays put, its
-  border in that wallpaper's color. One that stays there for a moment is
-  the monitor's wallpaper: a Static image, or with Mode on Dynamic, that
-  image's folder taking turns from that image on.
+  border in that wallpaper's color with Adaptive color on (the highlight
+  color it'll make), otherwise in the highlight color as it is. One that
+  stays there for a moment is the monitor's wallpaper: a Static image, or
+  with Mode on Dynamic, that image's folder taking turns from that image on.
 - **Left / Right** moves along the columns on the right, each named under
   it: the sliders **Hue**, **Saturation** and **Lightness** (the accent's, as
   on the Style page), where Up / Down moves the slider at one steady speed
