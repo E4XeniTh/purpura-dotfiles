@@ -383,10 +383,12 @@ Scope {
                 Rectangle {
                     id: notificationButton
 
-                    // Notifications switched off (right click): the bell
-                    // struck through, and the border dashed - not red, which
-                    // could be the highlight color itself.
+                    // Notifications switched off (right click): the same bell,
+                    // dimmed to fgcolordark with a bold X over it, and the
+                    // border dashed - not red, which could be the highlight
+                    // color itself.
                     readonly property bool muted: !!root.notification && root.notification.notificationsDisabled
+                    readonly property color tint: notificationButton.muted ? Theme.fgcolordark : Theme.fgcolor
 
                     anchors {
                         right: parent.right
@@ -402,7 +404,7 @@ Scope {
 
                     DashedBorder {
                         visible: notificationButton.muted
-                        color: Theme.fgcolor
+                        color: notificationButton.tint
                         // As the workspace widget's dashed boxes.
                         thickness: Config.scaled(2, bar.uiScale)
                         dash: Config.scaled(6, bar.uiScale)
@@ -431,8 +433,8 @@ Scope {
                     // bell sits elsewhere in its box than its plain one (one
                     // can come from Breeze's 16px set and the other from its
                     // 22px set, 1.5px apart here), so the bell jumped as it
-                    // was switched. Off, the strike's drawn over it here
-                    // instead, in a gap cut out of the bell.
+                    // was switched. Off, it's left whole and the X (cross,
+                    // below) is drawn over it instead.
                     readonly property string bellIcon: Quickshell.iconPath("notifications-symbolic")
 
                     // Where the theme draws the bell in its box, measured from
@@ -502,7 +504,7 @@ Scope {
                         anchors.topMargin: notifIcon.inset + notifIcon.shiftY
                         anchors.bottomMargin: notifIcon.inset - notifIcon.shiftY
                         source: notificationButton.bellIcon
-                        // Drawn through bellColored (and, off, bellCut) below.
+                        // Drawn through bellColored below.
                         visible: false
                     }
 
@@ -511,66 +513,38 @@ Scope {
 
                         anchors.fill: notifIcon
                         source: notifIcon
-                        color: Theme.fgcolor
-                        visible: !notificationButton.muted || !bellCut.cuts
+                        color: notificationButton.tint
                     }
 
-                    // The strike's lane, cut out of the bell while it's off:
-                    // the strike and a gap either side of it.
+                    // Off: a bold X over the bell, corner to corner of a
+                    // square on the button's middle, well inside the border -
+                    // half again as thick as the border, with round ends.
                     Item {
-                        id: strikeLane
+                        id: cross
 
-                        anchors.fill: notifIcon
-                        visible: false
-
-                        Rectangle {
-                            visible: notificationButton.muted
-                            // On the button's middle, which the icon's moved off by its shift.
-                            x: strikeLane.width / 2 - notifIcon.shiftX - width / 2
-                            y: strikeLane.height / 2 - notifIcon.shiftY - height / 2
-                            width: strike.width + 2 * strike.gap
-                            height: strike.height + 2 * strike.gap
-                            rotation: 45
-                            antialiasing: true
-                            color: "black"
-                        }
-                    }
-
-                    OpacityMask {
-                        id: bellCut
-
-                        // Its `invert` (everything but the lane) is set once
-                        // it's there rather than declared: a Qt5Compat without
-                        // it then only loses the gap, not the whole bar.
-                        property bool cuts: false
-
-                        anchors.fill: notifIcon
-                        visible: notificationButton.muted && bellCut.cuts
-                        source: bellColored
-                        maskSource: strikeLane
-
-                        Component.onCompleted: {
-                            if (!("invert" in bellCut)) return
-                            bellCut.invert = true
-                            bellCut.cuts = true
-                        }
-                    }
-
-                    // Top left to bottom right, as icon themes strike theirs,
-                    // as thick as the bell's own lines (a pixel in 22, which
-                    // symbolic icons are drawn for) and a gap as wide each side.
-                    Rectangle {
-                        id: strike
-
-                        readonly property real gap: strike.height
+                        readonly property real thickness: Config.scaled(3, bar.uiScale)
+                        readonly property real side: 2 * Math.round(bar.buttonHeight * 0.3)
 
                         visible: notificationButton.muted
                         anchors.centerIn: parent
-                        width: Math.round(notifIcon.boxSize * 0.75 * Math.SQRT2)
-                        height: Math.max(1, Math.round(notifIcon.boxSize / 22))
-                        rotation: 45
-                        antialiasing: true
-                        color: Theme.fgcolor
+                        width: cross.side
+                        height: cross.side
+
+                        Repeater {
+                            model: [45, -45]
+
+                            Rectangle {
+                                required property var modelData
+
+                                anchors.centerIn: parent
+                                width: Math.round(cross.side * Math.SQRT2)
+                                height: cross.thickness
+                                radius: cross.thickness / 2
+                                rotation: modelData
+                                antialiasing: true
+                                color: notificationButton.tint
+                            }
+                        }
                     }
                 }
             }
