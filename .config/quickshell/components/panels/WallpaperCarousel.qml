@@ -477,7 +477,9 @@ Scope {
             .concat(root.withFile(files, e.folder, current).map(f => ({ file: f, purpura: false })))
         // The Mode before the list, so its wallpapers come up as they are,
         // without fading.
-        root.mode = e.mode
+        // Static or Dynamic without a folder that has images in it
+        // (never set, gone, empty) is Purpura till it has one.
+        root.mode = list.length > 1 ? e.mode : "purpura"
         root.setItems(list)
         let at = current === "" ? 0 : Math.max(0, list.findIndex(i => !i.purpura && i.file === current))
         if (root.mode === "purpura") at = 0
@@ -487,7 +489,7 @@ Scope {
         root.heroFile = list[at].file
         root.shuffle = e.shuffle
         root.focusAt = root.fCarousel
-        root.appliedKey = root.keyOf(list[at], e.mode)
+        root.appliedKey = root.keyOf(list[at], root.mode)
         root.appliedFile = list[at].purpura ? "" : list[at].file
         root.appliedPurpura = !!list[at].purpura
         root.changedAny = false
@@ -1893,34 +1895,6 @@ Scope {
 
     // A tall switch: its knob on one of `choices` (top first). Up / Down move
     // it while it's picked.
-    // A dashed line along its length: across, or down with vertical.
-    component DashLine: Item {
-        id: dashes
-
-        property bool vertical: false
-        property color color: "white"
-        property real uiScale: 1.0
-        readonly property real dash: Config.scaled(6, dashes.uiScale)
-        readonly property real gap: Config.scaled(5, dashes.uiScale)
-        readonly property real length: dashes.vertical ? dashes.height : dashes.width
-
-        clip: true
-
-        Repeater {
-            model: Math.max(0, Math.ceil(dashes.length / (dashes.dash + dashes.gap)))
-
-            Rectangle {
-                required property int index
-
-                x: dashes.vertical ? 0 : index * (dashes.dash + dashes.gap)
-                y: dashes.vertical ? index * (dashes.dash + dashes.gap) : 0
-                width: dashes.vertical ? dashes.width : dashes.dash
-                height: dashes.vertical ? dashes.dash : dashes.height
-                color: dashes.color
-            }
-        }
-    }
-
     component CarouselSwitch: Column {
         id: toggle
 

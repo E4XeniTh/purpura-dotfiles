@@ -490,6 +490,10 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   has no images), Mode stays on Purpura: the lower three quarters of its track
   are dashed, and trying to move it down says "wallpaper path invalid/not set
   in style settings." at the bottom of the screen.
+- The same goes for the Style page: Static or Dynamic picked there without a
+  usable folder gets a dashed border while Purpura stays lit and on screen,
+  and takes over once a folder with images is typed in. The carousel opens
+  on Purpura then too.
 - Mode back on Purpura turns Adaptive color off and makes the accent the
   first of the Style page's presets, if you've kept any; Mode off Purpura,
   onto Static or Dynamic, turns it back on.
