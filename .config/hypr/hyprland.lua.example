@@ -23,10 +23,11 @@ local mainMod = "SUPER" -- "META" key is main modifier
 --#######################################################################################
 
 hl.on("hyprland.start", function()
--- Replays ~/.config/quickshell/monitors.json (DP-2/HDMI-A-1, saved by
--- the Screen settings panel) on top of the static DP-1 definition above
+-- Replays ~/.config/quickshell/monitors.json (saved by Settings > Display's
+-- Set Default) - the layout's already Hyprland's from the start (see
+-- MONITORS below), so this is mostly the workspaces pinned to each monitor
 -- - run first so the wallpaper/everything after sees the final monitor
--- layout, not just the primary display.
+-- layout and workspaces.
 hl.exec_cmd("~/.config/hypr/scripts/apply-monitors.sh")
 hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
 -- Replays the quickshell General > Input settings - mouse sensitivity and
@@ -81,15 +82,15 @@ hl.env("XDG_MENU_PREFIX", "arch-")
 --##                                                                                    #
 --## https://wiki.hypr.land/Configuring/Monitors/                                       #
 --#######################################################################################
--- Just the primary display here - DP-2/HDMI-A-1 (and any future change
--- to DP-1 itself) are managed by the quickshell Screen settings panel
--- (components/settings/ScreenSettings.qml) instead, which
--- writes ~/.config/quickshell/monitors.json and gets replayed on top of
--- this by scripts/apply-monitors.sh in the autostart block below - see
--- that file for the currently-saved layout (DP-1 on, DP-2/HDMI-A-1 off,
--- matching what used to be hardcoded here).
+-- In monitordefault.lua beside this file: every monitor at its preferred
+-- mode, placed automatically, and on top of that the layout Settings >
+-- Display's Set Default saved (~/.config/quickshell/monitors.json). With
+-- that layout in the config itself, a reload (`hyprctl reload`, which the
+-- updater runs too) leaves the monitors where they are, instead of putting
+-- them all back to preferred/auto. Rules of your own go after this line,
+-- so they win.
 
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/monitordefault.lua")
 
 
 --

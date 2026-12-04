@@ -32,7 +32,7 @@ out to be copied straight into place.
 | **Avatar** | Settings > General > Style > Avatar: the image the lock screen, the dashboard and rofi show, `~/.face` unless you type another path, optionally following the highlight color (see [The avatar](#the-avatar)) |
 | **Mouse & input languages** | Settings > General > Input: mouse sensitivity and acceleration, and the keyboard languages you type in. With more than one, META + - switches to the next and shows which is on. Kept after Hyprland config reloads. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Shortcuts** | Settings tab with a clickable keyboard and mouse: bound keys and buttons are lit, and clicking one adds or removes its binds. The mouse has left, right and middle click, the wheel's up and down, and Forward and Back on its side; the + below the wheel opens the rest (a tilting wheel, extra buttons 6 - 16 and the F13 - F24 keys many-button mice send), where pressing a button finds it too. Mouse buttons can also drag or resize windows; left click needs a modifier. Saved to `hypr/shortcuts.lua`, which `hyprland.lua` loads with `dofile`. An existing `hyprland.lua` needs the `pcall(dofile, ...)` line from the `.example` added by hand, in place of an older `pcall(require, "shortcuts")`: Hyprland reloads its whole config whenever a file it `require`d changes, resetting the monitor layout on every save |
-| **Display** | Settings tab with every monitor, laid out where it sits: resolution, refresh rate, scale, rotation, position and workspaces for the one picked, right click to switch one on or off, double click to make it primary. Middle click renames a display for the shell only - the bar's brightness menu, Identify and the dim screen's active monitors use the name too, and Hyprland still goes by the port |
+| **Display** | Settings tab with every monitor, laid out where it sits: resolution, refresh rate, scale, rotation, position and workspaces for the one picked, right click to switch one on or off, double click to make it primary. Middle click renames a display for the shell only - the bar's brightness menu, Identify and the dim screen's active monitors use the name too, and Hyprland still goes by the port. Apply tries a layout out; Set Default saves it (`~/.config/quickshell/monitors.json`), and `hypr/monitordefault.lua`, which `hyprland.lua` loads, hands it to Hyprland as its config loads - so Hyprland starts with it, and `hyprctl reload` (the updater's too) leaves the monitors where they are rather than putting them all back to their preferred mode, placed automatically. A layout only Applied goes back to the saved one on a reload, as at the next login |
 | **Sound** | Settings tab with the playback and recording devices - right click makes one the default, scrolling changes its volume, middle click renames it for the shell only (the bar's volume menu uses the name too) - and a volume mixer for the apps playing |
 | **Connections** | Settings tab with everything this computer connects through as a directory tree, an icon on every row: user@host branches into its devices (Solaar, Wi-Fi, Bluetooth, ZeroTier, Ethernet), each into what's connected through it (Logitech peripherals, remembered and connected Wi-Fi networks, paired Bluetooth devices, ZeroTier networks, the wired connection). Borders show the state - lit for connected, brighter for connected and remembered, dark for remembered or disabled - and anything with a battery (a laptop, a mouse, a controller) gets a segmented bar beside its row showing its charge, red when low. Left click shows its details on the right (addresses, signal, live traffic, a Wi-Fi network search to join, nearby Bluetooth devices to pair...), middle click renames it for the shell only, right click disables/disconnects it; one that's only remembered is forgotten from its details. Solaar is asked often while the tab is open, and otherwise once as the shell starts and every 5 minutes while neither the dashboard nor Settings is open, so its devices are there the first time the tab opens |
 | **Power menu** | Shutdown / reboot / suspend / logout / lock. Right-click one to run it later (a hint in the screen's bottom right corner says so; not while one's already waiting): type a number, pick Hours or Minutes, Enter (Escape or a click outside backs out). While it waits, the menu shows the time left above the buttons, with an X to cancel, and its button in red |
@@ -111,8 +111,11 @@ The installer:
   mpv itself isn't installed
 - creates `hyprland.lua` and `ZapZap.conf` from their `.example` once and
   never overwrites them after that (picking a new color only updates
-  `hyprland.lua`'s border colors, and an older `hyprland.lua` that starts
-  hyprpaper gets that line pointed at purpura's wallpaper instead)
+  `hyprland.lua`'s border colors, an older `hyprland.lua` that starts
+  hyprpaper gets that line pointed at purpura's wallpaper instead, and one
+  that sets the monitors itself with one rule for them all gets that rule
+  swapped for the line that loads `monitordefault.lua` - see **Display**
+  under [What's in here](#whats-in-here))
 - builds the helper binaries and installs the lock screen's PAM file, the
   wallpaper's recolor shader, and the live color's helpers
   (`helpers/theme`): it points D-Bus and xdg-desktop-portal at
@@ -154,7 +157,10 @@ newer on that checkout's upstream branch is an update.
   firmware updates: a fast-forward `git pull` of the checkout, then
   `./purpura.sh --update`, which installs the new configs and helpers, keeps
   your color, and only adds core packages that are
-  missing (never the optional apps).
+  missing (never the optional apps) - and then reloads Hyprland's config
+  (`hyprctl reload`), so it runs the new `purpura.lua` and the rest of what
+  `hyprland.lua` loads, which Hyprland doesn't reload by itself. The
+  monitors stay where they are (see **Display** under [What's in here](#whats-in-here)).
 - When an update (or a re-run of `--install`) changes the shell's own files,
   the shell is stopped while they're replaced and started again once
   everything's in place - with a linked checkout, around the `git pull`. Left
