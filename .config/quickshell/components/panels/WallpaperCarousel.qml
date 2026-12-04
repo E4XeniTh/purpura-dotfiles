@@ -32,7 +32,8 @@ import "../common"
 //
 // While it's held:
 //   Left / Right   move between the carousel and the columns, round from one
-//                  end to the other (only the columns that are there)
+//                  end to the other (only the columns that are there),
+//                  corner marks round the one picked
 //   Up / Down      the carousel: the wallpaper above or below slides into the
 //                  frame, which stays put, its border in that wallpaper's color
 //                  with Adaptive color on (the accent to come), otherwise in
@@ -1517,6 +1518,75 @@ Scope {
                         headColor: root.sliderColor
                         tint: root.frameColor
                         focused: root.focusAt === root.fLight
+                    }
+
+                    // Corner marks round what Left / Right has picked: the
+                    // frame, or a column's track (the name under it left
+                    // out). They jump straight to the next, no glide.
+                    Item {
+                        id: corners
+
+                        readonly property real gap: Config.scaled(10, win.uiScale)
+                        readonly property real arm: Config.scaled(16, win.uiScale)
+                        readonly property real line: Config.scaled(2, win.uiScale)
+                        readonly property color tone: Theme.lightOf(root.frameColor)
+
+                        // The focused element's box, in the panel's terms.
+                        function boxFor(f) {
+                            if (f === root.fCarousel) {
+                                const bw = win.borderW
+                                return Qt.rect(win.frameX - bw - panel.x, win.frameY - bw,
+                                               win.entryW + 2 * bw, win.entryH + 2 * bw)
+                            }
+                            let cx = panel.modeX, w = panel.trackW, h = panel.modeH
+                            if (f === root.fAdaptive) {
+                                cx = panel.modeX + panel.pitch - (1 - root.adaptiveIn) * panel.slideIn
+                                h = panel.switchH
+                            } else if (f === root.fHue || f === root.fSat || f === root.fLight) {
+                                cx = panel.slidersX + (f - root.fHue) * panel.pitch - (1 - root.slidersIn) * panel.slideIn
+                                w = panel.sliderW
+                                h = panel.sliderH
+                            }
+                            return Qt.rect(cx - w / 2, panel.topFor(h), w, h)
+                        }
+
+                        // At once on the focused one's box.
+                        readonly property rect box: corners.boxFor(root.focusAt)
+
+                        x: Math.round(corners.box.x - corners.gap)
+                        y: Math.round(corners.box.y - corners.gap)
+                        width: Math.round(corners.box.width + 2 * corners.gap)
+                        height: Math.round(corners.box.height + 2 * corners.gap)
+
+                        // ┌ ┐ └ ┘: each corner two strips, along and down.
+                        Repeater {
+                            model: 4
+
+                            Item {
+                                required property int index
+                                readonly property bool atRight: index % 2 === 1
+                                readonly property bool atBottom: index >= 2
+
+                                x: atRight ? corners.width - corners.arm : 0
+                                y: atBottom ? corners.height - corners.arm : 0
+                                width: corners.arm
+                                height: corners.arm
+
+                                Rectangle {
+                                    y: parent.atBottom ? parent.height - corners.line : 0
+                                    width: parent.width
+                                    height: corners.line
+                                    color: corners.tone
+                                }
+
+                                Rectangle {
+                                    x: parent.atRight ? parent.width - corners.line : 0
+                                    width: corners.line
+                                    height: parent.height
+                                    color: corners.tone
+                                }
+                            }
+                        }
                     }
                 }
             }
