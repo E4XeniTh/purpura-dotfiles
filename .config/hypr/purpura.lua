@@ -576,6 +576,52 @@ part("layer rules", function()
 end)
 
 --#######################################################################################
+--## A MAXIMIZED WINDOW'S BORDER, DASHED                                                #
+--#######################################################################################
+-- A maximized window's border is dashed: the highlight color (hyprland.lua's active
+-- border, as the shell keeps it), with a very dark shade of it between the dashes. Hyprland
+-- can't dash a border, so purpura's Hyprland plugin draws it
+-- (~/.config/quickshell/helpers/hypr) - loaded here at every start and reload, as
+-- Hyprland unloads a plugin the config stops loading. A plugin's tied to the very Hyprland
+-- it was built for, so only into the version it was built for (hyprland-version beside
+-- it, the build's) - or one already in, kept: after a Hyprland update rebuilds it, the
+-- Hyprland still running keeps the one it has till the next login. A rebuild of the
+-- plugin itself is likewise only loaded at the next login. Without it (not built yet, or
+-- not for this Hyprland), hyprland.lua's "fullscreenrule" border stays: solid, lighter
+-- and softer.
+
+part("dashed maximized border", function()
+    local dir = os.getenv("HOME") .. "/.config/quickshell/helpers/hypr"
+    local plugin = dir .. "/purpura.so"
+    local present = io.open(plugin, "r")
+    if not present then return end
+    present:close()
+    if not (hl.plugin and hl.plugin.load) then return end
+
+    local loaded = false
+    if hl.get_loaded_plugins then
+        for _, p in ipairs(hl.get_loaded_plugins()) do
+            if p.name == "purpura" then loaded = true end
+        end
+    end
+    local stamp = io.open(dir .. "/hyprland-version", "r")
+    local built = stamp and stamp:read("*l")
+    if stamp then stamp:close() end
+    local running = hl.version and hl.version()
+    if not loaded and built and running and built ~= running then
+        pcall(hl.notification.create, {
+            text = "Maximized windows keep a solid border: purpura's Hyprland plugin was built for Hyprland "
+                .. built .. ", and this is " .. running .. ". After a Hyprland update, log out and back in; "
+                .. "otherwise rebuild it: make -C ~/.config/quickshell/helpers hypr-plugin, then hyprctl reload",
+            duration = 15000,
+            icon = "warning",
+        })
+        return
+    end
+    hl.plugin.load(plugin)
+end)
+
+--#######################################################################################
 --## THE LIVE HIGHLIGHT COLOR                                                           #
 --#######################################################################################
 -- Hyprland's borders and the Qt apps' theme following a color picked in Settings >

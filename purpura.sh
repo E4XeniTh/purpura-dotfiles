@@ -988,7 +988,24 @@ build_helpers() {
     else
         warn "Building the Purpura wallpaper's recolor failed (it needs qsb, from qt6-shadertools) - until it builds, the Purpura wallpaper takes the color's hue but not its lightness, and the avatar's Colorize edges is only colorized: make -C ${dir/#$HOME/\~} wallpaper"
     fi
+    build_hypr_plugin
     build_live_theme
+}
+
+# purpura's Hyprland plugin (helpers/hypr): a maximized window's border, dashed
+# in the highlight color. Built for the Hyprland installed - only rebuilt when
+# that's another one, or the plugin's changed - and loaded by purpura.lua at
+# Hyprland's next start or reload (the --update's own, inside Hyprland).
+build_hypr_plugin() {
+    local dir=$HOME/.config/quickshell/helpers
+    say "Hyprland plugin"
+    if ! pkg-config --exists hyprland 2>/dev/null; then
+        warn "Hyprland's headers aren't installed (they come with the hyprland package), so maximized windows keep a solid border - once they are: make -C ${dir/#$HOME/\~} hypr-plugin"
+    elif make -C "$dir" hypr-plugin >/dev/null; then
+        info "Built helpers/hypr/purpura.so (a maximized window's border, dashed)."
+    else
+        warn "Building purpura's Hyprland plugin failed - maximized windows keep a solid border until it builds: make -C ${dir/#$HOME/\~} hypr-plugin"
+    fi
 }
 
 # ---------------- the live color ----------------

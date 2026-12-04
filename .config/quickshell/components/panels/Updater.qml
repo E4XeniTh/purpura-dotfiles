@@ -588,10 +588,12 @@ Scope {
     // Each step on its own - the dropdown's buttons (purpura's only there
     // with "Follow Purpura versioning" on). Without yay, the system
     // packages are updated with pacman - and then purpura's Qt theme is
-    // rebuilt if Qt was among them (purpura-update.sh qt), since it's tied to
-    // the Qt it's built for. That failing holds nothing else back.
+    // rebuilt if Qt was among them (purpura-update.sh qt), and its Hyprland
+    // plugin if Hyprland was (purpura-update.sh hypr), since each is tied to
+    // what it's built for. Those failing hold nothing else back.
     readonly property var updateSteps: ({
-        packages: (root.hasYay ? "yay" : "sudo pacman -Syu") + ' && { bash "$1/helpers/purpura-update.sh" qt || true; }',
+        packages: (root.hasYay ? "yay" : "sudo pacman -Syu")
+            + ' && { bash "$1/helpers/purpura-update.sh" qt || true; bash "$1/helpers/purpura-update.sh" hypr || true; }',
         flatpak: "flatpak update",
         firmware: "fwupdmgr update",
         purpura: 'bash "$1/helpers/purpura-update.sh" apply'
