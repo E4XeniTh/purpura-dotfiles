@@ -604,15 +604,24 @@ Row {
             readonly property bool exclusiveFullscreen: !!wsBox.modelData.hasFullscreen
                 && wsBox.windows.some(t => !!t.lastIpcObject && t.lastIpcObject.fullscreen === 2)
 
+            // One of its windows maximized, and none in real fullscreen: its
+            // border's the one Hyprland gives a maximized window (purpura's
+            // Hyprland plugin, helpers/hypr) - the color in dashes, a very dark
+            // shade of it between (the two-tone DashedBorder, below). Not while
+            // it's where a dragged window would go, which lights it up solid.
+            readonly property bool maximizedBorder: !!wsBox.modelData.hasFullscreen
+                && !wsBox.exclusiveFullscreen && !wsBox.dropTarget
+
             height: root.height
             width: wsBox.height * wsBox.aspect
             color: wsBox.dropTarget ? Theme.fgcolorhover : Config.fillcolor
-            border.width: wsBox.exclusiveFullscreen ? 0 : Config.scaled(2, root.uiScale)
+            border.width: wsBox.exclusiveFullscreen || wsBox.maximizedBorder ? 0 : Config.scaled(2, root.uiScale)
             // A workspace holding a fullscreen app takes the border
             // Hyprland gives that app (fgcolorfullscreen) - dimmed the way
             // fgcolordarklight is to fgcolorlight when it isn't the one
             // shown on its monitor - so it always reads as more prominent
-            // than one that doesn't, active or not.
+            // than one that doesn't, active or not. (One holding a maximized
+            // app draws its two-tone dashes instead - see maximizedBorder.)
             border.color: wsBox.dropTarget ? Theme.fgcolorlight
                 : wsBox.modelData.hasFullscreen
                 ? (wsBox.isActive ? Theme.fgcolorfullscreen : Qt.darker(Theme.fgcolorfullscreen, 1.3))
@@ -698,6 +707,20 @@ Row {
                 z: 5
                 visible: wsBox.exclusiveFullscreen
                 color: wsBox.border.color
+                thickness: Config.scaled(2, root.uiScale)
+                dash: Config.scaled(6, root.uiScale)
+                gap: Config.scaled(4, root.uiScale)
+            }
+
+            // The border of one holding a maximized window (see
+            // maximizedBorder): the color in dashes, dimmed the same way when
+            // it isn't the one shown on its monitor, with the very dark shade
+            // between them.
+            DashedBorder {
+                z: 5
+                visible: wsBox.maximizedBorder
+                color: wsBox.isActive ? Theme.fgcolor : Qt.darker(Theme.fgcolor, 1.3)
+                gapColor: Theme.fgcolorselected
                 thickness: Config.scaled(2, root.uiScale)
                 dash: Config.scaled(6, root.uiScale)
                 gap: Config.scaled(4, root.uiScale)

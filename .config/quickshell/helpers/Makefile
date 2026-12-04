@@ -56,8 +56,34 @@ wallpaper: ../wallpaper/recolor.frag.qsb ../wallpaper/edges.frag.qsb
 ../wallpaper/%.frag.qsb: ../wallpaper/%.frag
 	$(QSB) --glsl "100 es,120,150" -o $@ $<
 
-.PHONY: all clean theme theme-daemon theme-gtk3 theme-qt wallpaper
+# purpura's Hyprland plugin (hypr/): a maximized window's border, dashed in the
+# highlight color. Built against the Hyprland installed - its headers, the
+# hyprland package's, through pkg-config - as a plugin's tied to the very
+# Hyprland it was built for: hypr/hyprland-version says which (its version,
+# then its commit), and ~/.config/hypr/purpura.lua only loads it into that
+# one. So it's built again whenever the installed Hyprland is another one, or
+# the source is newer, and otherwise left be. Written beside and moved into
+# place: the Hyprland running has the one it loaded open, and writing over
+# that would bring it down. With g++, as Hyprland's built with it (a plugin
+# shares its C++ objects); --no-gnu-unique lets Hyprland unload it again.
+HYPR_CXX ?= g++
+HYPR_PKGS = pixman-1 libdrm hyprland pangocairo libinput libudev wayland-server xkbcommon
+hypr-plugin:
+	@version=$$(pkg-config --modversion hyprland) || { echo "No Hyprland headers found (pkg-config hyprland)" >&2; exit 1; }; \
+	header="$$(pkg-config --variable=prefix hyprland)/hyprland/src/version.h"; \
+	commit=$$(sed -n 's/^#define GIT_COMMIT_HASH *"\(.*\)"/\1/p' "$$header" 2>/dev/null); \
+	stamp=$$(printf '%s\n%s' "$$version" "$$commit"); \
+	if [ -f hypr/purpura.so ] && [ hypr/purpura.so -nt hypr/dashes.cpp ] \
+		&& [ "$$(cat hypr/hyprland-version 2>/dev/null)" = "$$stamp" ]; then exit 0; fi; \
+	$(HYPR_CXX) -O2 -std=c++2b -shared -fPIC --no-gnu-unique -o hypr/purpura.so.new hypr/dashes.cpp \
+		$$(pkg-config --cflags $(HYPR_PKGS)) || { rm -f hypr/purpura.so.new; exit 1; }; \
+	printf '%s\n' "$$stamp" > hypr/hyprland-version.new; \
+	mv -f hypr/purpura.so.new hypr/purpura.so; \
+	mv -f hypr/hyprland-version.new hypr/hyprland-version
+
+.PHONY: all clean theme theme-daemon theme-gtk3 theme-qt wallpaper hypr-plugin
 clean:
 	rm -f auth cava_bridge idle_inhibit theme/purpura-themed theme/libpurpura-gtk3-module.so
 	rm -f theme/qt/plugins/platformthemes/libpurpura.so theme/qt/plugins/qt-version
 	rm -f ../wallpaper/recolor.frag.qsb ../wallpaper/edges.frag.qsb
+	rm -f hypr/purpura.so hypr/hyprland-version hypr/purpura.so.new hypr/hyprland-version.new

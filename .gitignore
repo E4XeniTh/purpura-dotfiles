@@ -45,6 +45,11 @@
 .config/quickshell/themesettings.json
 .config/quickshell/accentpresets.json
 
+# purpura's Hyprland plugin (helpers/hypr), built by `make hypr-plugin` in
+# helpers for the Hyprland installed.
+.config/quickshell/helpers/hypr/purpura.so*
+.config/quickshell/helpers/hypr/hyprland-version*
+
 # The wallpaper (Settings > General > Style > Wallpaper): what each monitor
 # shows, and its recolor shader, built by `make wallpaper` in helpers.
 .config/quickshell/wallpapers.json

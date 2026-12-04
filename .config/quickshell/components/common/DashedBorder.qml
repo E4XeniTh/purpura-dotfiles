@@ -11,8 +11,21 @@ Item {
     property real thickness: 2
     property real dash: 6
     property real gap: 4
+    // What's between the dashes: nothing, so what's behind shows - or a color
+    // of its own, as a maximized window's border has (a very dark shade of
+    // the dashes' color - see ~/.config/quickshell/helpers/hypr).
+    property color gapColor: "transparent"
 
     anchors.fill: parent
+
+    // The gaps: the whole outline, under the dashes.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.gapColor.a > 0
+        color: "transparent"
+        border.width: root.thickness
+        border.color: root.gapColor
+    }
 
     // How many dashes go along an edge that long: one at each end at least.
     function count(length) {

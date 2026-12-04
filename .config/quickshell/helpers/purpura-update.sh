@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Purpura's own updates, for the updater (Updater.qml) once "Follow Purpura
-# versioning" is on in Settings > General > Updater - and the one thing a
-# system update needs of purpura: its Qt theme rebuilt after a Qt update.
+# versioning" is on in Settings > General > Updater - and the two things a
+# system update needs of purpura: its Qt theme rebuilt after a Qt update, and
+# its Hyprland plugin after a Hyprland update.
 #
 # A version of purpura is a commit of the checkout it was installed from.
 # purpura.sh records which checkout and which commit it installed (in
@@ -16,6 +17,8 @@
 #                                  run in the updater's terminal
 #        purpura-update.sh qt      after the packages: rebuild purpura's Qt
 #                                  theme if Qt was among them
+#        purpura-update.sh hypr    after the packages: rebuild purpura's
+#                                  Hyprland plugin if Hyprland was among them
 set -uo pipefail
 
 state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/purpura
@@ -245,12 +248,37 @@ qt_theme() {
     return 0
 }
 
+# After the packages too: purpura's Hyprland plugin (helpers/hypr) rebuilt, if
+# Hyprland was among them - a plugin's tied to the very Hyprland it was built
+# for (hypr/hyprland-version: its version, then its commit). The Hyprland
+# running keeps the one it has; the next login's loads the new one (purpura.lua).
+# Only where it's been built before.
+hypr_plugin() {
+    local helpers=$HOME/.config/quickshell/helpers built installed header commit
+    local stamp=$helpers/hypr/hyprland-version
+    [[ -r $stamp ]] && command -v pkg-config >/dev/null || return 0
+    built=$(head -n 1 -- "$stamp")
+    installed=$(pkg-config --modversion hyprland 2>/dev/null) || return 0
+    header="$(pkg-config --variable=prefix hyprland)/hyprland/src/version.h"
+    commit=$(sed -n 's/^#define GIT_COMMIT_HASH *"\(.*\)"/\1/p' "$header" 2>/dev/null)
+    [[ $(<"$stamp") != "$(printf '%s\n%s' "$installed" "$commit")" ]] || return 0
+    say "Hyprland plugin"
+    info "Hyprland went from $built to $installed - rebuilding purpura's Hyprland plugin for it."
+    if ! make -C "$helpers" hypr-plugin >/dev/null; then
+        warn "Building it failed - maximized windows keep a solid border until it builds: make -C ${helpers/#$HOME/\~} hypr-plugin"
+        return 1
+    fi
+    info "Built - maximized windows' borders are dashed again from your next login."
+    return 0
+}
+
 case ${1:-} in
     check) check ;;
     apply) apply ;;
     qt) qt_theme ;;
+    hypr) hypr_plugin ;;
     *)
-        printf 'usage: %s check|apply|qt\n' "${0##*/}" >&2
+        printf 'usage: %s check|apply|qt|hypr\n' "${0##*/}" >&2
         exit 2
         ;;
 esac
