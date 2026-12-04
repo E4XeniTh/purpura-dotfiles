@@ -370,8 +370,16 @@ Scope {
         const s = root.showing
         const e = root.entry
         let current = ""
-        if (s && s.mode !== "purpura" && typeof s.file === "string" && s.file !== "") current = s.file
-        else if (!s && e.mode === "static" && e.image !== "") current = e.image
+        // One picked a moment ago that the wallpaper's still loading or
+        // fading in (the stand-in's drawing it meanwhile): that one, rather
+        // than the one it still shows.
+        if (root.standInFile !== "" && root.standInMonitor === root.monitor) {
+            if (!root.standInPurpura) current = root.standInFile
+        } else if (s && s.mode !== "purpura" && typeof s.file === "string" && s.file !== "") {
+            current = s.file
+        } else if (!s && e.mode === "static" && e.image !== "") {
+            current = e.image
+        }
         if (current !== "" && files.indexOf(current) < 0) files.push(current)
         const list = [{ file: defaultImage, purpura: true }].concat(files.map(f => ({ file: f, purpura: false })))
         // The Mode before the list, so its wallpapers come up as they are,
@@ -1234,8 +1242,10 @@ Scope {
                 }
             }
 
-            // What this monitor's showing, for the hero while it's closed.
+            // What this monitor's showing, for the hero while it's closed -
+            // the stand-in's, while there's one.
             readonly property string restingFile: {
+                if (root.standInFile !== "" && root.standInMonitor === win.modelData.name) return root.standInFile
                 const s = WallpaperCache.shown[win.modelData.name]
                 if (s && s.mode !== "purpura" && typeof s.file === "string" && s.file !== "") return s.file
                 return WallpaperCache.defaultImage
