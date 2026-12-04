@@ -74,6 +74,29 @@ for y in (19, 20, 22, 23, 24, h - 22):
 for x in (20, 22, w - 22):
     print('col', x, runs([(x, y) for y in range(0, h)])[:40])
 EOF
+echo "---- unmaximized, after a reload"
+as 'hyprctl reload'; sleep 3
+as 'hyprctl plugin list' | head -1
+as 'hyprctl dispatch "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"unset\" })"'; sleep 2
+as 'hyprctl clients -j' | jq -c '.[] | {class, at, size, fullscreen, focusHistoryID}'
+as 'timeout 20 grim -o Virtual-1 /tmp/shot2.png'
+python3 - <<'PY'
+from PIL import Image
+im = Image.open('/tmp/shot2.png').convert('RGB')
+w, h = im.size
+def runs(points):
+    out, last, n = [], None, 0
+    for p in points:
+        c = '%02x%02x%02x' % im.getpixel(p)
+        if c == last: n += 1
+        else:
+            if last: out.append((last, n))
+            last, n = c, 1
+    out.append((last, n))
+    return out
+for y in (21, 400):
+    print('row', y, runs([(x, y) for x in range(0, w)])[:30])
+PY
 echo "---- hl.log"
 grep -iv "^\[\?DEBUG\|^DEBUG" /tmp/hl.log | tail -60
 echo "---- plugin lines"
