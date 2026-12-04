@@ -1329,7 +1329,7 @@ Scope {
                     }
                 }
 
-                // The wallpaper's name, under the frame.
+                // The wallpaper's name, under the frame - none for Purpura's.
                 Text {
                     x: win.frameX
                     y: win.frameY + win.entryH + win.borderW + Config.scaled(10, win.uiScale)
@@ -1337,7 +1337,7 @@ Scope {
                     opacity: root.extras
                     elide: Text.ElideMiddle
                     horizontalAlignment: Text.AlignHCenter
-                    text: !root.selectedItem ? "" : root.selectedItem.purpura ? "Purpura"
+                    text: !root.selectedItem || root.selectedItem.purpura ? ""
                         : Logic.tildePath(root.selectedItem.file, Quickshell.env("HOME"))
                     color: Theme.hintOf(root.frameColor)
                     font.family: Config.fontfamily
