@@ -62,3 +62,4 @@ __pycache__/
 .config/quickshell/matugensettings.json
 .config/kitty/purpura-colors.conf
 .config/mpv/purpura-colors.conf
+.config/hypr/hyprtoolkit.conf

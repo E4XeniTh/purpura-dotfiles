@@ -21,8 +21,8 @@ import "controls"
 // From Wallpaper offers the colors matugen finds in the main monitor's
 // wallpaper, and Follow wallpaper color takes the best of them each time it
 // changes (common/Matugen.qml). Palette is the rest of the palette matugen
-// works out from the accent - for the terminal, fish, mpv, Firefox and btop -
-// in the style picked there, and a look at it.
+// works out from the accent - for the terminal, fish, mpv, Firefox, btop and
+// hyprtoolkit - in the style picked there, and a look at it.
 //
 // Wallpaper is WallpaperSettings.qml.
 ColumnLayout {
@@ -502,7 +502,7 @@ ColumnLayout {
         visible: Matugen.available
         uiScale: root.uiScale
         indented: false
-        text: "Colors the terminal, fish, mpv, Firefox and btop from the accent."
+        text: "Colors the terminal, fish, mpv, Firefox, btop and hyprtoolkit from the accent."
     }
 
     // Only with a browser Pywalfox can theme.
