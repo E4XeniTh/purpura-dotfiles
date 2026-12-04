@@ -460,7 +460,7 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   color too, so they change with it at once instead of waiting for matugen
   to set the new highlight color. One that stays there for a moment is the
   monitor's wallpaper: a Static image, or with Mode on Dynamic, that image's
-  folder taking turns from that image on.
+  folder taking turns from that image on, which gets a whole turn.
 - **Left / Right** moves along the columns on the right, each named under
   it: first **Mode** - Purpura, Static, Dynamic, or Dynamic + Shuffle (the
   Style page's Mode and Shuffle in one) - then, with Static or Dynamic,
@@ -471,6 +471,8 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   color on (Up) or off (Down), and moves a slider at one steady speed while
   held. Left from the carousel goes round to the last column, and Right from
   there back to the carousel.
+- With Dynamic, a repeat icon (a shuffle icon with Dynamic + Shuffle) sits
+  under Mode's name, with the time left till the next wallpaper under it.
 - Mode back on Purpura turns Adaptive color off and makes the accent the
   first of the Style page's presets, if you've kept any; Mode off Purpura,
   onto Static or Dynamic, turns it back on.

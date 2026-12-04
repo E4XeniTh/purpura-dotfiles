@@ -2,7 +2,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Widgets
 import QtQuick
+import Qt5Compat.GraphicalEffects
 
 import "../../Config.js" as Config
 import "../../wallpaper/WallpaperLogic.js" as Logic
@@ -22,7 +24,9 @@ import "../common"
 // the monitor's Mode and Shuffle in one (the Style page keeps them apart);
 // then, with Static or Dynamic, Adaptive color (Follow wallpaper color); then
 // the accent color's Hue, Saturation and Lightness sliders, as on the Style
-// page - with Purpura, or with Adaptive color off. Back on Purpura, the
+// page - with Purpura, or with Adaptive color off. With Dynamic, a repeat
+// icon (shuffle, with Shuffle) and the time till the next turn sit under
+// Mode's name. Back on Purpura, the
 // accent's the Style page's first preset, if there is one, and Adaptive color
 // goes off.
 //
@@ -46,7 +50,7 @@ import "../common"
 // Every change counts at once, as on the Style page: a wallpaper that stays in
 // the frame for a moment is the monitor's (wallpapers.json - a Purpura one, a
 // Static image, or with Mode on Dynamic, its folder's images taking turns, from
-// that one on); a slider moves the accent live and saves it a moment after.
+// that one on, it getting a whole turn); a slider moves the accent live and saves it a moment after.
 //
 // purpura.lua tells the shell over Hyprland's event socket -
 // "purpura-carousel,open,<monitor>" and "purpura-carousel,close" - and holds a
@@ -415,6 +419,31 @@ Scope {
     // The monitor's Mode and Shuffle, as the switches have them.
     property string mode: "purpura"
     property bool shuffle: true
+
+    // With Dynamic, the time till the next turn, under Mode: when the
+    // wallpaper said it comes (WallpaperCache.turns), or a whole turn
+    // before it's said.
+    readonly property double turnAt: Number(WallpaperCache.turns[root.monitor]) || 0
+    property double now: Date.now()
+    readonly property bool counting: root.shown && root.mode === "dynamic"
+    onCountingChanged: root.now = Date.now()
+
+    Timer {
+        interval: 250
+        repeat: true
+        running: root.counting
+        onTriggered: root.now = Date.now()
+    }
+
+    readonly property string turnText: {
+        const left = root.turnAt > 0
+            ? Math.max(0, Math.ceil((root.turnAt - root.now) / 1000))
+            : Math.round(root.entry.interval)
+        const h = Math.floor(left / 3600)
+        const m = Math.floor(left / 60) % 60
+        const sec = String(left % 60).padStart(2, "0")
+        return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + sec : m + ":" + sec
+    }
     // The wallpaper as it was when it opened - full size, ready for the
     // first frame.
     property string heroFile: ""
@@ -1354,6 +1383,8 @@ Scope {
                     readonly property real slideIn: Config.scaled(24, win.uiScale)
 
                     CarouselSwitch {
+                        id: modeSwitch
+
                         x: Math.round(panel.modeX - width / 2)
                         y: panel.topFor(panel.modeH)
                         uiScale: win.uiScale
@@ -1364,6 +1395,56 @@ Scope {
                         at: root.modeAt
                         tint: root.frameColor
                         focused: root.focusAt === root.fMode
+                    }
+
+                    // With Dynamic, under Mode's name: a repeat icon (a
+                    // shuffle one with Shuffle) and the time till the next
+                    // wallpaper.
+                    Column {
+                        id: turnBox
+
+                        readonly property color shade: root.focusAt === root.fMode
+                            ? Theme.lightOf(root.frameColor) : Theme.hintOf(root.frameColor)
+
+                        x: Math.round(panel.modeX - width / 2)
+                        y: modeSwitch.y + modeSwitch.height + Config.scaled(10, win.uiScale)
+                        spacing: Config.scaled(4, win.uiScale)
+                        opacity: root.mode === "dynamic" ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 160
+                            }
+                        }
+
+                        Item {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: turnIcon.width
+                            height: turnIcon.height
+
+                            IconImage {
+                                id: turnIcon
+                                // Drawn only by the ColorOverlay: shown too, its own color fringes it.
+                                visible: false
+                                implicitSize: Config.scaled(18, win.uiScale)
+                                source: Quickshell.iconPath(root.shuffle ? "media-playlist-shuffle-symbolic" : "media-playlist-repeat-symbolic")
+                            }
+
+                            ColorOverlay {
+                                anchors.fill: turnIcon
+                                source: turnIcon
+                                color: turnBox.shade
+                            }
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.turnText
+                            color: turnBox.shade
+                            font.family: Config.fontfamily
+                            font.pixelSize: Config.scaled(13, win.uiScale)
+                            font.bold: true
+                        }
                     }
 
                     CarouselSwitch {

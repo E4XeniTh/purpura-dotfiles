@@ -171,6 +171,8 @@ Singleton {
 
     // monitor -> { file, mode }
     property var shown: ({})
+    // monitor -> when its Dynamic wallpaper turns next (ms since the epoch)
+    property var turns: ({})
 
     // ---------------- what the Style page has ----------------
     FileView {
@@ -253,6 +255,7 @@ Singleton {
         } catch (e) {
         }
         root.shown = (shownState && shownState.monitors) || {}
+        root.turns = (shownState && shownState.turns) || {}
         const now = Date.now()
         for (const name of Object.keys(root.shown)) {
             const s = root.shown[name]

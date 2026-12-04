@@ -191,8 +191,24 @@ ShellRoot {
     // mode "purpura" being default.png, drawn in the color picked.
     // With "pending": {"monitor", "file"} too while a followed monitor holds
     // its next image back for the shell (see Backdrop.qml's gated).
+    // And "turns": {"DP-1": ms since the epoch} - when each Dynamic monitor
+    // turns next (the carousel counts down to it).
     property var shownImages: ({})
     property var pending: null
+    property var turnTimes: ({})
+
+    function turn(monitor, at) {
+        const next = {}
+        for (const s of Quickshell.screens) {
+            if (s.name === monitor) {
+                if (at > 0) next[monitor] = at
+            } else if (root.turnTimes[s.name]) {
+                next[s.name] = root.turnTimes[s.name]
+            }
+        }
+        root.turnTimes = next
+        shownWrite.restart()
+    }
 
     function report(monitor, file, mode) {
         const next = {}
@@ -215,6 +231,7 @@ ShellRoot {
     function writeShown() {
         const state = { monitors: root.shownImages }
         if (root.pending) state.pending = root.pending
+        if (Object.keys(root.turnTimes).length > 0) state.turns = root.turnTimes
         shownFile.setText(JSON.stringify(state, null, 2) + "\n")
     }
 
@@ -270,6 +287,8 @@ ShellRoot {
                 pixelSize: Qt.size(Math.round(window.modelData.width * window.modelData.devicePixelRatio),
                                    Math.round(window.modelData.height * window.modelData.devicePixelRatio))
                 onShown: (file, mode) => root.report(window.modelData.name, file, mode)
+                onTurnAtChanged: root.turn(window.modelData.name, backdrop.turnAt)
+                Component.onCompleted: root.turn(window.modelData.name, backdrop.turnAt)
             }
 
             Connections {

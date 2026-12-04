@@ -85,14 +85,28 @@ Item {
     // ---------------- dynamic ----------------
     // Also with one image or none: the folder's still looked at each turn,
     // for images put there since (or a drive that wasn't there yet).
+    // When the next turn comes (ms since the epoch), 0 with none coming:
+    // the carousel counts down to it.
+    property double turnAt: 0
+
     Timer {
+        id: turns
         interval: root.entry.interval * 1000
         repeat: true
         running: root.entry.mode === "dynamic" && root.entry.folder !== ""
+        onRunningChanged: root.timeTurn()
+        // Qt starts a running timer over when its interval changes.
+        onIntervalChanged: root.timeTurn()
         onTriggered: {
+            root.timeTurn()
             root.advancePending = true
             root.relist()
         }
+        Component.onCompleted: root.timeTurn()
+    }
+
+    function timeTurn() {
+        root.turnAt = turns.running ? Date.now() + turns.interval : 0
     }
 
     // The folder's files, by name. One look at a time: one asked for
@@ -163,6 +177,11 @@ Item {
                 root.playlist = list
                 root.position = here
                 root.advancePending = false
+                // A whole turn for the one picked.
+                if (turns.running) {
+                    turns.restart()
+                    root.timeTurn()
+                }
                 return
             }
         }
