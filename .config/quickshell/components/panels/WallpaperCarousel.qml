@@ -14,10 +14,10 @@ import "../common"
 //
 // Pressing it, the bar and the windows fade out, leaving the wallpaper, which
 // shrinks into a frame on the left - a third of the screen's size - over black.
-// Above and below it are the other wallpapers the shell knows (WallpaperCache.qml:
-// every image shown at least once, and every one picked in Settings > General >
-// Style > Wallpaper) - with Mode on Purpura, only Purpura's own, which is
-// shown with no other. To the right, six columns, each named under it: three
+// Above and below it are the other images in the monitor's wallpaper folder
+// (Settings > General > Style > Wallpaper, Static's and Dynamic's both; their
+// thumbnails and colors kept by WallpaperCache.qml) - with Mode on Purpura,
+// only Purpura's own, which is shown with no other. To the right, six columns, each named under it: three
 // sliders - Hue, Saturation and Lightness, the accent color's, as on the Style
 // page - and three switches: Mode (Purpura, Static or Dynamic, the monitor's),
 // Adaptive color (Follow wallpaper color, not there with Purpura) and Shuffle
@@ -366,9 +366,12 @@ Scope {
 
     function prepare() {
         const defaultImage = WallpaperCache.defaultImage
-        const files = WallpaperCache.list.slice()
         const s = root.showing
         const e = root.entry
+        // The monitor's wallpaper folder's images (Static's and Dynamic's,
+        // as the Style page lists them), looked in as the shell started and
+        // whenever the folder's changed since.
+        const files = WallpaperCache.imagesIn(e.folder)
         let current = ""
         // One picked a moment ago that the wallpaper's still loading or
         // fading in (the stand-in's drawing it meanwhile): that one, rather

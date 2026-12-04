@@ -6,13 +6,15 @@ import Quickshell.Io
 import "../../wallpaper/WallpaperLogic.js" as Logic
 
 // The wallpapers the shell knows: every image a monitor has shown at least
-// once, and every one picked in Settings > General > Style > Wallpaper - a
-// Static image, or the images picked from a Dynamic folder - whichever mode
-// is on now. Each keeps a small copy (a thumbnail, made with ImageMagick) and
-// the colors matugen finds in it, so the wallpaper carousel (META + Y, see
-// panels/WallpaperCarousel.qml) scrolls through them without decoding whole
-// photos, and Follow wallpaper color (Matugen.qml) has a known image's color
-// at once instead of asking matugen again.
+// once, and every one in a monitor's wallpaper folder in Settings > General >
+// Style > Wallpaper (Static's and Dynamic's both), with a Static image of its
+// own - whichever mode is on now. Each keeps a small copy (a thumbnail, made
+// with ImageMagick) and the colors matugen finds in it, so the wallpaper
+// carousel (META + Y, see panels/WallpaperCarousel.qml) scrolls through a
+// folder's images without decoding whole photos, and Follow wallpaper color
+// (Matugen.qml) has a known image's color at once instead of asking matugen
+// again. Each folder's looked in as the shell starts, and again whenever a
+// monitor's put on it (imagesIn()).
 //
 // Kept in $XDG_CACHE_HOME/purpura/wallpapers/ (~/.cache unless set):
 // index.json, and the thumbnails beside it. index.json is
@@ -49,6 +51,14 @@ Singleton {
             if (pa !== pb) return Logic.naturalCompare(pa, pb)
             return Logic.naturalCompare(Logic.baseName(a), Logic.baseName(b))
         })
+    }
+
+    // The images in `folder` (a monitor's wallpaper folder), as full paths in
+    // name order - [] till it's been looked in.
+    function imagesIn(folder) {
+        const names = folder ? root.folders[folder] : undefined
+        if (names === undefined) return []
+        return Logic.chosen(names, []).map(n => Logic.joinPath(folder, n))
     }
 
     // What to draw for `path`: its thumbnail, or the image itself without one.
@@ -171,9 +181,12 @@ Singleton {
         onLoaded: root.collect()
     }
 
-    // folder -> its images, as Logic.chosen() has them, once looked at.
+    // folder -> the files in it (Logic.chosen() picks the images), once
+    // looked in.
     property var folders: ({})
     property var folderQueue: []
+    // The folders the monitors were on, last time round (collect()).
+    property var foldersWanted: ({})
 
     function collect() {
         if (!root.ready) return
@@ -196,31 +209,39 @@ Singleton {
             }
         }
 
-        // Picked on the Style page: each monitor's Static image, and its
-        // Dynamic folder's images.
+        // Picked on the Style page: each monitor's Static image, and every
+        // image in its wallpaper folder - all of them, the carousel's.
         const settings = Logic.parse(storeFile.text())
         const picked = {}
         const wantedFolders = {}
         for (const name of Object.keys(settings.monitors)) {
             const entry = settings.monitors[name]
             if (entry.image !== "") picked[entry.image] = true
-            if (entry.folder !== "") {
-                // Two monitors on one folder: what either has picked.
-                const was = wantedFolders[entry.folder]
-                wantedFolders[entry.folder] = was ? was.filter(n => entry.excluded.indexOf(n) >= 0) : entry.excluded
+            if (entry.folder !== "") wantedFolders[entry.folder] = true
+        }
+        // One a monitor's just been put on: looked in again, whatever was
+        // found there before.
+        const folders = Object.assign({}, root.folders)
+        let relist = false
+        for (const folder of Object.keys(wantedFolders)) {
+            if (!root.foldersWanted[folder] && folders[folder] !== undefined) {
+                delete folders[folder]
+                relist = true
             }
         }
+        if (relist) root.folders = folders
+        root.foldersWanted = wantedFolders
         // A folder not looked at yet: its images stay as they are till it is.
         const unlisted = {}
         for (const folder of Object.keys(wantedFolders)) {
             const names = root.folders[folder]
             if (names === undefined) {
                 unlisted[folder] = true
-                if (root.folderQueue.indexOf(folder) < 0 && lister.folder !== folder)
+                if (root.folderQueue.indexOf(folder) < 0 && !(lister.running && lister.folder === folder))
                     root.folderQueue = root.folderQueue.concat([folder])
                 continue
             }
-            for (const n of Logic.chosen(names, wantedFolders[folder])) picked[Logic.joinPath(folder, n)] = true
+            for (const n of Logic.chosen(names, [])) picked[Logic.joinPath(folder, n)] = true
         }
         for (const path of Object.keys(picked)) {
             if (path === root.defaultImage) continue

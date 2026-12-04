@@ -27,7 +27,7 @@ out to be copied straight into place.
 | **Manual dim** | META + BackSpace dims every monitor but the one the mouse is on, each time it's pressed. A dimmed one wakes when the mouse moves onto it. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
 | **Night light** | Settings > General > Night Light: a warm tint over every screen, through hyprsunset, with a strength and a daily schedule that fades it in and out. Disable During Fullscreen (on unless turned off): while an app is fullscreen on any screen, the tint fades out as if switched off, and comes back once nothing is - the setting and the schedule stay as they are |
 | **Highlight color** | Settings > General > Style > Accent Color: slide along the hue spectrum, then set how colorful and how light (never so grey, dark or pale that it stops reading on black), or click the hex under Accent and type one in, and keep up to three as presets beside it. The shell, Hyprland's borders and the Purpura wallpaper follow as you drag, and open GTK and Qt apps fade to it once you let go (see [The highlight color](#the-highlight-color)). Right after, the configs apps only read when they start (kitty, rofi...) are recolored too, without closing anything |
-| **Wallpaper** | Settings > General > Style > Wallpaper, for each monitor: **Purpura**, the default - the wallpaper purpura comes with, in the highlight color and changing with it - or one of your own: **Static** (one image) or **Dynamic** (a folder's images taking turns, every so many seconds, minutes or hours, shuffled or not). Drawn by purpura's own wallpaper, in place of hyprpaper (see [The wallpaper](#the-wallpaper)) |
+| **Wallpaper** | Settings > General > Style > Wallpaper, for each monitor: **Purpura**, the default - the wallpaper purpura comes with, in the highlight color and changing with it - or one of your own, from a wallpaper folder: **Static** (one of its images) or **Dynamic** (its images taking turns, every so many seconds, minutes or hours, shuffled or not). Drawn by purpura's own wallpaper, in place of hyprpaper (see [The wallpaper](#the-wallpaper)) |
 | **Wallpaper carousel** | Hold META + Y: the bar and windows fade out, and the wallpaper shrinks into a frame on the left, with the other wallpapers the shell knows above and below it and the accent's sliders and three switches on the right; let go and it plays back the other way. Up/Down picks a wallpaper, Left/Right moves to the sliders and switches, where Up/Down moves the slider or flips the switch (see [The wallpaper carousel](#the-wallpaper-carousel)) |
 | **Avatar** | Settings > General > Style > Avatar: the image the lock screen, the dashboard and rofi show, `~/.face` unless you type another path, optionally following the highlight color (see [The avatar](#the-avatar)) |
 | **Mouse & input languages** | Settings > General > Input: mouse sensitivity and acceleration, and the keyboard languages you type in. With more than one, META + - switches to the next and shows which is on. Kept after Hyprland config reloads. An existing `hyprland.lua` needs the bind from the `.example` added by hand, or bind it in Settings > Shortcuts |
@@ -389,18 +389,20 @@ more than one monitor, pick which at the top: each one remembers its own.
   (`hypr/wallpapers/default.png`), drawn in the highlight color and changing
   along with it. Putting a monitor back on it turns Follow wallpaper color
   off and makes the highlight color your first preset, if you've kept any.
-- **Static**, one image of your own.
-- **Dynamic**, images of your own from a folder. Setting the folder picks
-  every image in it; click one to leave it out, or back in (the last one
-  stays). They take turns every so many seconds, minutes or hours (5 seconds
-  to a day), shuffled so each comes round once before any comes again, or in
-  name order. The folder's looked in again at each turn, so images added to
-  it join in.
+- **Static**, one image of your own: click it among the wallpaper folder's
+  images, under the folder.
+- **Dynamic**, the wallpaper folder's images taking turns. Setting the folder
+  picks every image in it; click one to leave it out, or back in (the last
+  one stays). They take turns every so many seconds, minutes or hours (5
+  seconds to a day), shuffled so each comes round once before any comes
+  again, or in name order. The folder's looked in again at each turn, so
+  images added to it join in.
 
-For either, type or paste the path to the image or folder and press Enter
-(`~` is your home folder; quotes round it, or a `file://` in front, are fine).
-It has to be there, and an image has to be a `.png`, `.jpg`, `.webp` or
-`.bmp`; if not, what's wrong shows under the box.
+Both use the same wallpaper folder, its images shown under it either way
+(`.png`, `.jpg`, `.webp` and `.bmp`), and the wallpaper carousel goes through
+them too. Type or paste the folder's path and press Enter (`~` is your home
+folder; quotes round it, or a `file://` in front, are fine). It has to be
+there; if not, what's wrong shows under the box.
 
 A custom one can fill the screen (cropping what doesn't fit), show all of the
 image (black bars where it doesn't fill), or stretch to fit. **Use on Every
@@ -439,9 +441,8 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
 - The bar and the windows fade out, leaving the wallpaper, which shrinks
   into a frame on the left, a third of the screen's size, over black. Above
   and below it are the Mode's other wallpapers: with Mode on Static or
-  Dynamic, every image a monitor has shown and every one picked on the Style
-  page (a Static image, or the images picked from a Dynamic folder), folder by
-  folder; with Mode on Purpura, only Purpura's own wallpaper.
+  Dynamic, every image in the monitor's wallpaper folder (the Style page's),
+  in name order; with Mode on Purpura, only Purpura's own wallpaper.
 - **Up / Down** slides the next one into the frame, which stays put, its
   border in that wallpaper's color with Adaptive color on (the highlight
   color it'll make), otherwise in the highlight color as it is. One that
@@ -472,8 +473,9 @@ another bind.
 The wallpapers it shows are cached in `~/.cache/purpura/wallpapers/`
 (`$XDG_CACHE_HOME`): a thumbnail of each, made with ImageMagick, and the
 colors matugen finds in it, which Follow wallpaper color uses too, rather
-than asking matugen again for an image it's seen. They fill in in the
-background as images are shown or picked; an image that's gone is
+than asking matugen again for an image it's seen. Each monitor's wallpaper
+folder is looked in as the shell starts, and again whenever it's changed,
+and its images fill in in the background; an image that's gone is
 forgotten.
 
 ## The avatar

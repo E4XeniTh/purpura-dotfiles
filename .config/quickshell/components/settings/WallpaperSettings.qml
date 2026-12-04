@@ -14,11 +14,13 @@ import "controls"
 //
 // Purpura is the default: the wallpaper purpura comes with, drawn in the
 // accent color above - put back on it, the accent's the first preset
-// (purpuraPicked). Static and Dynamic are your own: one image, or the
-// images of a folder taking turns - each a path typed in (PathField.qml).
-// Each monitor keeps its own, and keeps everything it was set to: going
-// back to Dynamic finds the folder, and the images picked from it, as they
-// were left.
+// (purpuraPicked). Static and Dynamic are your own, from one wallpaper
+// folder (a path typed in, PathField.qml) whose images show under it with
+// either: Static shows the one clicked; Dynamic takes turns with them, each
+// ticked to be one of them or not. The wallpaper carousel (META + Y) goes
+// through the same folder's images. Each monitor keeps its own, and keeps
+// everything it was set to: going back to Dynamic finds the images picked
+// from the folder as they were left.
 ColumnLayout {
     id: root
 
@@ -87,34 +89,30 @@ ColumnLayout {
         ? root.monitorScreen.height / root.monitorScreen.width : 9 / 16
 
     readonly property var entry: Logic.entryFor(root.wallpapers, root.monitor)
-    onMonitorChanged: {
-        imageField.reset()
-        folderField.reset()
-    }
+    onMonitorChanged: folderField.reset()
 
     function pickMode(mode) {
         const was = root.entry.mode
         root.change({ mode: mode })
         if (mode === "purpura" && was !== "purpura") root.purpuraPicked()
-        // Nothing to show yet: straight to typing it in.
-        if (mode === "static" && root.entry.image === "") Qt.callLater(() => imageField.focusInput())
-        if (mode === "dynamic" && root.entry.folder === "") Qt.callLater(() => folderField.focusInput())
+        // No folder yet: straight to typing it in.
+        if (mode !== "purpura" && root.entry.folder === "") Qt.callLater(() => folderField.focusInput())
     }
 
-    // ---------------- Dynamic's folder ----------------
-    // The image files in it, by name - looked at again whenever it changes,
-    // and as this page opens.
+    // ---------------- the wallpaper folder ----------------
+    // Static's and Dynamic's. The image files in it, by name - looked at
+    // again whenever it changes, and as this page opens.
     property var folderImages: []
     property string listedFolder: ""
     property bool relistPending: false
     readonly property var pickedImages: root.folderImages.filter(n => root.entry.excluded.indexOf(n) < 0)
 
-    readonly property string dynamicFolder: root.entry.mode === "dynamic" ? root.entry.folder : ""
-    onDynamicFolderChanged: root.listImages()
+    readonly property string shownFolder: root.entry.mode !== "purpura" ? root.entry.folder : ""
+    onShownFolderChanged: root.listImages()
     Component.onCompleted: root.listImages()
 
     function listImages() {
-        const folder = root.dynamicFolder
+        const folder = root.shownFolder
         if (folder === "") {
             root.folderImages = []
             root.listedFolder = ""
@@ -144,7 +142,7 @@ ColumnLayout {
                 root.listImages()
                 return
             }
-            if (imageLister.folder !== root.dynamicFolder) return
+            if (imageLister.folder !== root.shownFolder) return
             root.folderImages = Logic.chosen(imageNames.text.split("\0").filter(n => n.length > 0), [])
             root.listedFolder = imageLister.folder
         }
@@ -276,7 +274,8 @@ ColumnLayout {
             width: parent.width - Config.scaled(24, root.uiScale)
             visible: root.entry.image === "" || staticPreview.status === Image.Error
             text: root.entry.image === ""
-                ? "No image yet."
+                ? (root.entry.folder === "" ? "No image yet: type in the folder it's in below, then click it."
+                    : "No image yet: click one of the folder's below.")
                 : "This image can't be opened."
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
@@ -286,44 +285,10 @@ ColumnLayout {
         }
     }
 
-    // ---------------- Static ----------------
+    // ---------------- Static / Dynamic: the folder ----------------
     RowLayout {
         Layout.fillWidth: true
-        visible: root.entry.mode === "static"
-        spacing: Config.scaled(8, root.uiScale)
-
-        // Level with the box, when what's wrong with the path shows under it.
-        Text {
-            Layout.preferredWidth: root.labelWidth
-            Layout.preferredHeight: Config.scaled(32, root.uiScale)
-            Layout.alignment: Qt.AlignTop
-            verticalAlignment: Text.AlignVCenter
-            text: "Image:"
-            color: Theme.fgcolor
-            font.family: Config.fontfamily
-            font.pixelSize: Config.scaled(13, root.uiScale)
-            font.bold: true
-        }
-
-        PathField {
-            id: imageField
-
-            Layout.fillWidth: true
-            uiScale: root.uiScale
-            value: root.entry.image
-            placeholder: "~/Pictures/wallpaper.png"
-            kind: "file"
-            wrongKindText: "That's a folder. For its images taking turns, pick Dynamic."
-            suffixes: Logic.NAME_FILTERS.map(f => f.slice(1))
-            wrongSuffixText: "That isn't a .png, .jpg, .webp or .bmp image."
-            onPicked: (path) => root.change({ image: path })
-        }
-    }
-
-    // ---------------- Dynamic ----------------
-    RowLayout {
-        Layout.fillWidth: true
-        visible: root.entry.mode === "dynamic"
+        visible: root.entry.mode !== "purpura"
         spacing: Config.scaled(8, root.uiScale)
 
         // Level with the box, when what's wrong with the path shows under it.
@@ -347,18 +312,21 @@ ColumnLayout {
             value: root.entry.folder
             placeholder: "~/Pictures/Wallpapers"
             kind: "folder"
-            wrongKindText: "That's one image. For it alone, pick Static."
+            wrongKindText: "That's one image: type the folder it's in, then click it below."
             onPicked: (path) => root.change({ folder: path, excluded: [] })
         }
     }
 
-    // The folder's images: click one to leave it out, or put it back.
+    // The folder's images. Static: click one to show it. Dynamic: click one
+    // to leave it out of the turns, or put it back.
     ColumnLayout {
-        id: dynamicImages
+        id: folderList
+
+        readonly property bool isStatic: root.entry.mode === "static"
 
         Layout.fillWidth: true
         Layout.leftMargin: root.labelWidth + Config.scaled(8, root.uiScale)
-        visible: root.entry.mode === "dynamic" && root.entry.folder !== ""
+        visible: root.entry.mode !== "purpura" && root.entry.folder !== ""
         spacing: Config.scaled(6, root.uiScale)
 
         readonly property real tileWidth: Config.scaled(112, root.uiScale)
@@ -373,6 +341,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: root.listedFolder !== root.entry.folder ? "Looking in the folder..."
                     : root.folderImages.length === 0 ? "There are no images in this folder."
+                    : folderList.isStatic
+                        ? (root.folderImages.length === 1 ? "1 image" : root.folderImages.length + " images")
+                            + ": click one to show it."
                     : root.pickedImages.length + " of " + root.folderImages.length + " images picked."
                 wrapMode: Text.WordWrap
                 color: Theme.fgcolorhint
@@ -383,6 +354,7 @@ ColumnLayout {
             ActionButton {
                 uiScale: root.uiScale
                 text: "Pick All"
+                visible: !folderList.isStatic
                 enabled: root.pickedImages.length < root.folderImages.length
                 onClicked: root.change({ excluded: [] })
             }
@@ -404,8 +376,8 @@ ColumnLayout {
                     rightMargin: Config.scaled(16, root.uiScale)
                 }
                 clip: true
-                cellWidth: dynamicImages.tileWidth + dynamicImages.gap
-                cellHeight: dynamicImages.tileHeight + dynamicImages.gap
+                cellWidth: folderList.tileWidth + folderList.gap
+                cellHeight: folderList.tileHeight + folderList.gap
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.folderImages
 
@@ -413,22 +385,26 @@ ColumnLayout {
                     id: tile
 
                     required property var modelData
-                    readonly property bool picked: root.entry.excluded.indexOf(tile.modelData) < 0
+                    readonly property string path: Logic.joinPath(root.entry.folder, tile.modelData)
+                    // Static: the one shown. Dynamic: one of those taking turns.
+                    readonly property bool picked: folderList.isStatic ? root.entry.image === tile.path
+                        : root.entry.excluded.indexOf(tile.modelData) < 0
 
-                    width: dynamicImages.tileWidth
-                    height: dynamicImages.tileHeight
+                    width: folderList.tileWidth
+                    height: folderList.tileHeight
 
                     Image {
                         anchors {
                             fill: parent
                             margins: Config.scaled(3, root.uiScale)
                         }
-                        source: Logic.fileUrl(Logic.joinPath(root.entry.folder, tile.modelData))
+                        source: Logic.fileUrl(tile.path)
                         asynchronous: true
                         fillMode: Image.PreserveAspectCrop
                         sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
                         smooth: true
-                        opacity: tile.picked ? 1 : 0.3
+                        // Dynamic's left out, dimmed.
+                        opacity: tile.picked || folderList.isStatic ? 1 : 0.3
                     }
 
                     Rectangle {
@@ -439,8 +415,10 @@ ColumnLayout {
                             : tileMouse.containsMouse ? Theme.fgcolor : Theme.fgcolordark
                     }
 
-                    // Every one has its box, ticked while it's picked.
+                    // Dynamic's: every one has its box, ticked while it's
+                    // picked.
                     CheckSquare {
+                        visible: !folderList.isStatic
                         anchors {
                             top: parent.top
                             right: parent.right
@@ -460,7 +438,10 @@ ColumnLayout {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.toggleImage(tile.modelData)
+                        onClicked: {
+                            if (folderList.isStatic) root.change({ image: tile.path })
+                            else root.toggleImage(tile.modelData)
+                        }
                     }
                 }
             }

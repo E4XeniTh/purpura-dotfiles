@@ -12,8 +12,11 @@
 //   { mode: "purpura" (the wallpaper purpura comes with, in the color
 //            picked) | "static" (one image) | "dynamic" (a folder's images,
 //            taking turns),
+//     folder: the wallpaper folder, static's and dynamic's both - static
+//            picks one of its images, dynamic takes turns with them; a
+//            static image's own folder, for an entry from before it was,
 //     image: static's image,
-//     folder, excluded (the folder's images left out, by file name),
+//     excluded (the folder's images left out, by file name),
 //     interval (seconds), shuffle: dynamic's,
 //     first, firstAt: dynamic's image to show next, by file name - the
 //            wallpaper carousel (META + Y) picks one this way - once for
@@ -70,10 +73,12 @@ function clampInterval(n) {
 
 function normalizeEntry(raw) {
     const e = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}
+    const image = typeof e.image === "string" ? e.image : ""
+    const folder = typeof e.folder === "string" ? e.folder.replace(/(.)\/+$/, "$1") : ""
     return {
         mode: MODES.some(m => m.value === e.mode) ? e.mode : "purpura",
-        image: typeof e.image === "string" ? e.image : "",
-        folder: typeof e.folder === "string" ? e.folder.replace(/(.)\/+$/, "$1") : "",
+        image: image,
+        folder: folder !== "" ? folder : image.startsWith("/") ? parentOf(image) : "",
         excluded: Array.isArray(e.excluded) ? e.excluded.filter(n => typeof n === "string") : [],
         interval: clampInterval(e.interval),
         shuffle: e.shuffle !== false,
