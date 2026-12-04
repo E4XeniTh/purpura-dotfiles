@@ -528,9 +528,9 @@ Scope {
     }
 
     // Mode, a place up (towards Purpura) or down (towards Dynamic). Off
-    // Purpura's own, onto the image the monitor had (or the first there is);
-    // with no image at all, it stays on Purpura. Back on Purpura, the accent's
-    // the first preset (purpuraAccent()).
+    // Purpura's own, onto the image the monitor had (or the first there is),
+    // Adaptive color on; with no image at all, it stays on Purpura. Back on
+    // Purpura, the accent's the first preset (purpuraAccent()).
     function stepMode(dir) {
         const at = root.modes.indexOf(root.mode) + dir
         if (at < 0 || at >= root.modes.length) return
@@ -544,6 +544,7 @@ Scope {
             return
         }
         if (root.imageCount === 0) return
+        const fromPurpura = root.mode === "purpura"
         if (root.selectedItem.purpura) {
             const e = root.entry
             let found = root.items.findIndex(i => !i.purpura && i.file === e.image)
@@ -556,7 +557,9 @@ Scope {
             root.scrollTo(found, true)
         }
         root.mode = next
-        root.glideToSelected()
+        // Off Purpura, the accent follows the wallpaper again.
+        if (fromPurpura && Matugen.available && !Matugen.followWallpaper) root.setAdaptive(true)
+        else root.glideToSelected()
         applyTimer.restart()
     }
 

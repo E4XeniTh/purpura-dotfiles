@@ -388,7 +388,9 @@ more than one monitor, pick which at the top: each one remembers its own.
 - **Purpura**, the default: the wallpaper purpura comes with
   (`hypr/wallpapers/default.png`), drawn in the highlight color and changing
   along with it. Putting a monitor back on it turns Follow wallpaper color
-  off and makes the highlight color your first preset, if you've kept any.
+  off and makes the highlight color your first preset, if you've kept any;
+  taking it off Purpura, for Static or Dynamic, turns Follow wallpaper color
+  back on.
 - **Static**, one image of your own: click it among the wallpaper folder's
   images, under the folder.
 - **Dynamic**, the wallpaper folder's images taking turns. Setting the folder
@@ -457,8 +459,9 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   Down off (Mode: a place up or down). Left from the carousel goes round to
   the last column, and Right from there back to the carousel.
 - Mode back on Purpura turns Adaptive color off and makes the accent the
-  first of the Style page's presets, if you've kept any. A slider turns
-  Adaptive color off too, as it does on the Style page.
+  first of the Style page's presets, if you've kept any; Mode off Purpura,
+  onto Static or Dynamic, turns it back on. A slider turns Adaptive color
+  off too, as it does on the Style page.
 - Letting go of META or Y plays it all back the other way: the wallpaper in
   the frame grows to fill the screen and the windows and bar fade back in -
   at once, even with a wallpaper picked a moment before, which the carousel

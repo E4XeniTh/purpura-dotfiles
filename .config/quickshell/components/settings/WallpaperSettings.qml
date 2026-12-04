@@ -14,13 +14,14 @@ import "controls"
 //
 // Purpura is the default: the wallpaper purpura comes with, drawn in the
 // accent color above - put back on it, the accent's the first preset
-// (purpuraPicked). Static and Dynamic are your own, from one wallpaper
-// folder (a path typed in, PathField.qml) whose images show under it with
-// either: Static shows the one clicked; Dynamic takes turns with them, each
-// ticked to be one of them or not. The wallpaper carousel (META + Y) goes
-// through the same folder's images. Each monitor keeps its own, and keeps
-// everything it was set to: going back to Dynamic finds the images picked
-// from the folder as they were left.
+// (purpuraPicked); off it, Follow wallpaper color's turned on. Static and
+// Dynamic are your own, from one wallpaper folder (a path typed in,
+// PathField.qml) whose images show under it with either: Static shows the
+// one clicked; Dynamic takes turns with them, each ticked to be one of them
+// or not. The wallpaper carousel (META + Y) goes through the same folder's
+// images. Each monitor keeps its own, and keeps everything it was set to:
+// going back to Dynamic finds the images picked from the folder as they
+// were left.
 ColumnLayout {
     id: root
 
@@ -95,6 +96,9 @@ ColumnLayout {
         const was = root.entry.mode
         root.change({ mode: mode })
         if (mode === "purpura" && was !== "purpura") root.purpuraPicked()
+        // Off Purpura, the accent follows the wallpaper again, as with the
+        // wallpaper carousel.
+        if (mode !== "purpura" && was === "purpura" && Matugen.available) Matugen.setFollowWallpaper(true)
         // No folder yet: straight to typing it in.
         if (mode !== "purpura" && root.entry.folder === "") Qt.callLater(() => folderField.focusInput())
     }
