@@ -566,6 +566,13 @@ part("layer rules", function()
         match   = { namespace = "purpura-carousel" },
         no_anim = true,
     })
+
+    -- Nor of its stand-in for the wallpaper just picked, there at once under the
+    -- windows as it closes, and gone without a trace once the wallpaper's the same.
+    hl.layer_rule({
+        match   = { namespace = "purpura-carousel-standin" },
+        no_anim = true,
+    })
 end)
 
 --#######################################################################################

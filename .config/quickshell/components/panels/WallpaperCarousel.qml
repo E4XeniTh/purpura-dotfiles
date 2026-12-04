@@ -20,8 +20,8 @@ import "../common"
 // shown with no other. To the right, six columns, each named under it: three
 // sliders - Hue, Saturation and Lightness, the accent color's, as on the Style
 // page - and three switches: Mode (Purpura, Static or Dynamic, the monitor's),
-// Shuffle (Dynamic's, only there with Dynamic) and Adaptive color (Follow
-// wallpaper color, not there with Purpura). Back on Purpura, the accent's the
+// Adaptive color (Follow wallpaper color, not there with Purpura) and Shuffle
+// (Dynamic's, only there with Dynamic). Back on Purpura, the accent's the
 // Style page's first preset, if there is one, and Adaptive color goes off.
 //
 // While it's held:
@@ -34,7 +34,9 @@ import "../common"
 //   Escape         closes it, as letting go does
 // Letting go of the shortcut closes it: the same animation, backwards - the
 // wallpaper in the frame grows back to fill the screen, and the bar and the
-// windows fade back in over it.
+// windows fade back in over it. Let go right after a new one's picked, the
+// wallpaper's still loading it: the carousel draws it under the windows
+// meanwhile (the stand-in, below), so they needn't wait.
 //
 // Every change counts at once, as on the Style page: a wallpaper that stays in
 // the frame for a moment is the monitor's (wallpapers.json - a Purpura one, a
@@ -64,8 +66,13 @@ Scope {
     property real progress: 0
     readonly property bool shown: root.active || root.progress > 0
 
-    readonly property int openMs: 900
-    readonly property int closeMs: 800
+    // How long each part takes, the whole way (part of the way, part of the
+    // time): the fade over the windows and the bar, in and out, and the
+    // shrink into the carousel and the grow back.
+    readonly property int fadeInMs: 135
+    readonly property int fadeOutMs: 168
+    readonly property int carouselInMs: 315
+    readonly property int carouselOutMs: 280
 
     // The phases: first the wallpaper fades in over the windows and the bar
     // (cover), then it shrinks into the frame (shrink, the border growing round
@@ -105,8 +112,7 @@ Scope {
             root.prepare()
         }
         root.active = true
-        closeA.stop()
-        closeB.stop()
+        root.stopProgress()
         holdTimer.stop()
         // From the desktop, only once the wallpaper's copy is there to fade
         // in - fading in black first would flash the windows away and back.
@@ -133,9 +139,10 @@ Scope {
 
     function startOpening() {
         if (!root.active) return
-        openAnim.from = root.progress
-        openAnim.duration = Math.max(1, (1 - root.progress) * root.openMs)
-        openAnim.start()
+        if (root.progress < root.coverEnd)
+            root.runProgress(root.coverEnd, (root.coverEnd - root.progress) / root.coverEnd * root.fadeInMs, "carousel")
+        else
+            root.runProgress(1, (1 - root.progress) / (1 - root.coverEnd) * root.carouselInMs, "")
     }
 
     function close() {
@@ -145,69 +152,114 @@ Scope {
         root.stopHold()
         root.applyNow()
         root.commitAccent()
-        openAnim.stop()
-        if (root.progress > root.coverEnd) {
-            closeA.from = root.progress
-            closeA.duration = Math.max(1, (root.progress - root.coverEnd) * root.closeMs)
-            closeA.start()
-        } else {
+        root.stopProgress()
+        if (root.progress > root.coverEnd)
+            root.runProgress(root.coverEnd, (root.progress - root.coverEnd) / (1 - root.coverEnd) * root.carouselOutMs, "covered")
+        else
             root.uncover()
-        }
         // The submap's left whichever way it closed (Escape, IPC).
         root.resetSubmap()
     }
 
-    NumberAnimation {
-        id: openAnim
+    // Grown back to fill the screen: uncovered once the wallpaper under the
+    // windows is the one picked - the wallpaper's own, or the stand-in (see
+    // below) till it is - or it's waited long enough.
+    readonly property bool uncoverable: root.settled || root.standInReady
 
-        target: root
-        property: "progress"
-        to: 1
+    function covered() {
+        if (root.uncoverable) root.uncover()
+        else holdTimer.start()
     }
 
-    // Back to where the wallpaper fills the screen; then, once the wallpaper
-    // underneath is the one picked (or it's waited long enough), uncovered.
-    NumberAnimation {
-        id: closeA
-
-        target: root
-        property: "progress"
-        to: root.coverEnd
-        onFinished: {
-            holdTimer.waited = 0
-            if (root.settled()) root.uncover()
-            else holdTimer.start()
-        }
-    }
+    onUncoverableChanged: if (root.uncoverable && holdTimer.running) root.uncover()
 
     Timer {
         id: holdTimer
 
-        property int waited: 0
-
-        interval: 50
-        repeat: true
-        onTriggered: {
-            holdTimer.waited += interval
-            if (root.settled() || holdTimer.waited >= 1500) {
-                holdTimer.stop()
-                root.uncover()
-            }
-        }
+        interval: 1500
+        onTriggered: root.uncover()
     }
 
     function uncover() {
-        closeB.from = root.progress
-        closeB.duration = Math.max(1, root.progress * root.closeMs * 1.4)
-        closeB.start()
+        holdTimer.stop()
+        root.runProgress(0, root.progress / root.coverEnd * root.fadeOutMs, "")
     }
 
-    NumberAnimation {
-        id: closeB
+    // ---------------- the clock ----------------
+    // The carousel's own animations - opening and closing (progress), the
+    // scrolling (pos), the sliders' glide and hold - are stepped here once a
+    // frame, as the window it's on draws them (frameSwapped), each from the
+    // time it's been going: at the monitor's own rate, 144 times a second on
+    // a 144 Hz one. Qt's own animations aren't, with more than one window up
+    // (each bar is one): it steps them all on a timer at the first monitor's
+    // rate, 60 times a second there. A timer at that goes on alongside, for a
+    // frame that doesn't come.
+    property var frameWindow: null
+    readonly property bool ticking: root.progressRunning || root.posRunning || root.glideRunning
+        || (root.holdDir !== 0 && root.focusAt >= root.fHue && root.focusAt <= root.fLight)
 
-        target: root
-        property: "progress"
-        to: 0
+    function frameTick() {
+        const now = Date.now()
+        root.stepProgress(now)
+        root.stepPos(now)
+        root.stepGlide(now)
+        root.stepHold(now)
+        if (root.ticking) root.nextFrame()
+    }
+
+    // Another frame, drawn even with nothing changed in it.
+    function nextFrame() {
+        if (root.frameWindow) root.frameWindow.update()
+    }
+
+    Timer {
+        interval: 16
+        repeat: true
+        running: root.ticking
+        onTriggered: root.frameTick()
+    }
+
+    // progress on its way from progFrom to progTo, over progMs from
+    // progStart (-1: from the first step), then progThen: "carousel" (on into
+    // it, once covered), "covered" (grown back, see covered()) or "".
+    property bool progressRunning: false
+    property real progFrom: 0
+    property real progTo: 0
+    property real progMs: 1
+    property double progStart: -1
+    property string progThen: ""
+
+    function runProgress(to, ms, then, start) {
+        root.progFrom = root.progress
+        root.progTo = to
+        root.progMs = Math.max(1, ms)
+        root.progStart = start === undefined ? -1 : start
+        root.progThen = then
+        root.progressRunning = true
+        root.nextFrame()
+    }
+
+    function stopProgress() {
+        root.progressRunning = false
+        root.progThen = ""
+    }
+
+    function stepProgress(now) {
+        if (!root.progressRunning) return
+        if (root.progStart < 0) root.progStart = now
+        const t = Math.min(1, (now - root.progStart) / root.progMs)
+        root.progress = root.lerp(root.progFrom, root.progTo, t)
+        if (t < 1) return
+        root.progressRunning = false
+        const then = root.progThen
+        root.progThen = ""
+        if (then === "carousel") {
+            // On without a pause, from the moment the fade ended.
+            root.runProgress(1, root.carouselInMs, "", root.progStart + root.progMs)
+            root.stepProgress(now)
+        } else if (then === "covered") {
+            root.covered()
+        }
     }
 
     Process {
@@ -274,16 +326,33 @@ Scope {
     // { file, purpura }
     property var items: []
     property int selected: 0
-    // Where the carousel is, following selected (Behavior below).
+    // Where the carousel is, following selected (scrollTo()).
     property real pos: 0
-    property bool posAnimated: true
-    Behavior on pos {
-        enabled: root.posAnimated
+    readonly property int scrollMs: 260
+    property bool posRunning: false
+    property real posFrom: 0
+    property real posTo: 0
+    property double posStart: 0
 
-        NumberAnimation {
-            duration: 260
-            easing.type: Easing.OutCubic
+    // Easing out, from where it is now; or at once.
+    function scrollTo(index, animated) {
+        if (!animated) {
+            root.posRunning = false
+            root.pos = index
+            return
         }
+        root.posFrom = root.pos
+        root.posTo = index
+        root.posStart = Date.now()
+        root.posRunning = true
+        root.nextFrame()
+    }
+
+    function stepPos(now) {
+        if (!root.posRunning) return
+        const t = Math.min(1, (now - root.posStart) / root.scrollMs)
+        root.pos = root.lerp(root.posFrom, root.posTo, 1 - Math.pow(1 - t, 3))
+        if (t >= 1) root.posRunning = false
     }
 
     // The monitor's Mode and Shuffle, as the switches have them.
@@ -311,9 +380,7 @@ Scope {
         if (root.mode === "purpura") at = 0
         else if (at === 0 && list.length > 1) at = Math.max(1, list.findIndex(i => !i.purpura && i.file === e.image))
         root.selected = at
-        root.posAnimated = false
-        root.pos = at
-        root.posAnimated = true
+        root.scrollTo(at, false)
         root.heroFile = list[at].file
         root.shuffle = e.shuffle
         root.focusAt = root.fCarousel
@@ -352,7 +419,7 @@ Scope {
         const next = Math.max(first, Math.min(last, root.selected + step))
         if (next === root.selected) return
         root.selected = next
-        root.pos = next
+        root.scrollTo(next, true)
         root.glideToSelected()
         applyTimer.restart()
     }
@@ -420,10 +487,11 @@ Scope {
         const next = Logic.withEntry(root.wallpapers, root.monitor, fields)
         root.written = next
         storeFile.setText(Logic.stringify(next))
+        root.standInFor(item)
     }
 
     // The monitor shows what was picked: the carousel can uncover the desktop.
-    function settled() {
+    readonly property bool settled: {
         if (!root.changedAny) return true
         const s = root.showing
         if (!s) return false
@@ -457,7 +525,7 @@ Scope {
         if (next === "purpura") {
             root.mode = "purpura"
             root.selected = 0
-            root.pos = 0
+            root.scrollTo(0, true)
             root.purpuraAccent()
             applyTimer.restart()
             return
@@ -472,7 +540,7 @@ Scope {
             }
             if (found < 0) found = 1
             root.selected = found
-            root.pos = found
+            root.scrollTo(found, true)
         }
         root.mode = next
         root.glideToSelected()
@@ -542,7 +610,10 @@ Scope {
             s: Math.max(Theme.minSaturation, Math.min(1, p.s)),
             l: Math.max(Theme.minLightness, Math.min(Theme.maxLightness, p.l))
         }
-        glide.restart()
+        root.glideT = 0
+        root.glideStart = Date.now()
+        root.glideRunning = true
+        root.nextFrame()
     }
 
     onGlideTChanged: {
@@ -555,15 +626,16 @@ Scope {
         root.pickL = root.lerp(root.glideFrom.l, root.glideTo.l, t)
     }
 
-    NumberAnimation {
-        id: glide
+    // Easing out over glideMs.
+    readonly property int glideMs: 350
+    property bool glideRunning: false
+    property double glideStart: 0
 
-        target: root
-        property: "glideT"
-        from: 0
-        to: 1
-        duration: 350
-        easing.type: Easing.OutCubic
+    function stepGlide(now) {
+        if (!root.glideRunning) return
+        const t = Math.min(1, (now - root.glideStart) / root.glideMs)
+        root.glideT = 1 - Math.pow(1 - t, 3)
+        if (t >= 1) root.glideRunning = false
     }
 
     // With Adaptive color on, the wallpaper in the frame is the accent to
@@ -584,7 +656,7 @@ Scope {
     function sync() {
         if (root.sliding) return
         // Mid-glide: it's going there anyway.
-        if (glide.running) {
+        if (root.glideRunning) {
             root.glideTowards(Theme.picked)
             return
         }
@@ -606,7 +678,7 @@ Scope {
     // The shell follows a few times a second while it moves (every frame
     // would hold the keys up behind it), and the accent's saved once it rests.
     function slide(which, amount) {
-        glide.stop()
+        root.glideRunning = false
         root.sliding = true
         if (which === root.fHue) {
             root.pickH = ((root.pickH + amount * 360) % 360 + 360) % 360
@@ -654,15 +726,15 @@ Scope {
     readonly property int fLight: 3
     // The switches, from here on.
     readonly property int fMode: 4
-    readonly property int fShuffle: 5
-    readonly property int fAdaptive: 6
+    readonly property int fAdaptive: 5
+    readonly property int fShuffle: 6
     property int focusAt: 0
 
     // Up / Down held on a slider: it moves at one steady speed, from the
     // moment it's pressed till it's let go - the whole way in a second and a
-    // half, by the clock rather than by the keyboard's repeats, which are
-    // passed over (as is any press of the key already held). On the
-    // carousel, the next wallpaper every 160ms.
+    // half, a step every frame (stepHold()) rather than by the keyboard's
+    // repeats, which are passed over (as is any press of the key already
+    // held). On the carousel, the next wallpaper every 160ms.
     readonly property real slideStep: 1 / 90
     readonly property real slidePerMs: 1 / 1500
     property int holdDir: 0
@@ -678,28 +750,32 @@ Scope {
     Timer {
         id: holdRepeat
 
-        interval: root.focusAt === root.fCarousel ? 160 : 16
+        interval: 160
         repeat: true
         onTriggered: {
-            if (!root.active || root.holdDir === 0 || root.focusAt >= root.fMode) {
+            if (!root.active || root.holdDir === 0 || root.focusAt !== root.fCarousel) {
                 root.stopHold()
                 return
             }
-            const now = Date.now()
-            if (root.focusAt === root.fCarousel) {
-                root.moveBy(root.holdDir)
-            } else {
-                // Up (-1) raises the value.
-                root.slide(root.focusAt, -root.holdDir * (now - root.holdLast) * root.slidePerMs)
-            }
-            root.holdLast = now
+            root.moveBy(root.holdDir)
         }
+    }
+
+    function stepHold(now) {
+        if (root.holdDir === 0 || root.focusAt < root.fHue || root.focusAt > root.fLight) return
+        if (!root.active) {
+            root.stopHold()
+            return
+        }
+        // Up (-1) raises the value.
+        root.slide(root.focusAt, -root.holdDir * (now - root.holdLast) * root.slidePerMs)
+        root.holdLast = now
     }
 
     function focusStops() {
         return [root.fCarousel, root.fHue, root.fSat, root.fLight, root.fMode]
-            .concat(root.mode === "dynamic" ? [root.fShuffle] : [])
             .concat(root.mode !== "purpura" ? [root.fAdaptive] : [])
+            .concat(root.mode === "dynamic" ? [root.fShuffle] : [])
     }
 
     function handleRelease(event) {
@@ -721,8 +797,8 @@ Scope {
             if (event.isAutoRepeat) return true
             root.stopHold()
             // Round from one end to the other, over the columns that are
-            // there: Shuffle only with Dynamic, Adaptive color not with
-            // Purpura.
+            // there: Adaptive color not with Purpura, Shuffle only with
+            // Dynamic.
             const stops = root.focusStops()
             const at = Math.max(0, stops.indexOf(f))
             root.focusAt = stops[(at + (k === Qt.Key_Left ? -1 : 1) + stops.length) % stops.length]
@@ -743,7 +819,8 @@ Scope {
                 root.holdLast = Date.now()
                 root.holdDir = dir
                 root.holdKey = k
-                holdRepeat.restart()
+                if (f === root.fCarousel) holdRepeat.restart()
+                else root.nextFrame()
                 return true
             }
             root.holdKey = k
@@ -787,6 +864,22 @@ Scope {
                 target: root
                 property: "heroReady"
                 value: heroImage.status === Image.Ready && heroImage.heroPath === root.heroFile
+            }
+
+            // Its frames are the carousel's clock (frameTick()).
+            Binding {
+                when: win.here
+                target: root
+                property: "frameWindow"
+                value: keys.Window.window
+            }
+
+            Connections {
+                target: win.here ? keys.Window.window : null
+
+                function onFrameSwapped() {
+                    root.frameTick()
+                }
             }
 
             // ---------------- layout ----------------
@@ -1035,7 +1128,7 @@ Scope {
 
                 // ---------------- the sliders and switches ----------------
                 // Six columns, left to right as Left / Right goes: the three
-                // sliders, then Mode, Shuffle and Adaptive color - each named
+                // sliders, then Mode, Adaptive color and Shuffle - each named
                 // under it.
                 Item {
                     id: panel
@@ -1048,7 +1141,7 @@ Scope {
                     readonly property real trackW: Config.scaled(56, win.uiScale)
                     readonly property real sliderW: Config.scaled(64, win.uiScale)
                     readonly property real sliderH: Math.round(win.sh * 0.42)
-                    readonly property real switchH: Math.round(win.sh * 0.08)
+                    readonly property real switchH: Math.round(win.sh * 0.12)
                     readonly property real modeH: Math.round(win.sh * 0.3)
 
                     Row {
@@ -1111,13 +1204,15 @@ Scope {
                             uiScale: win.uiScale
                             trackW: panel.trackW
                             trackH: panel.switchH
-                            label: "SHUFFLE"
-                            // Only with Dynamic, whose it is - its place kept
-                            // all the same, so nothing moves as it comes.
-                            present: root.mode === "dynamic"
+                            label: "ADAPTIVE COLOR"
+                            // Not with Purpura, whose wallpaper is in the
+                            // accent already - its place kept, so Shuffle
+                            // never moves.
+                            present: root.mode !== "purpura"
                             choices: ["On", "Off"]
-                            at: root.shuffle ? 0 : 1
-                            focused: root.focusAt === root.fShuffle
+                            at: Matugen.followWallpaper ? 0 : 1
+                            dimmed: !Matugen.available
+                            focused: root.focusAt === root.fAdaptive
                         }
 
                         CarouselSwitch {
@@ -1125,14 +1220,13 @@ Scope {
                             uiScale: win.uiScale
                             trackW: panel.trackW
                             trackH: panel.switchH
-                            label: "ADAPTIVE COLOR"
-                            // Not with Purpura, whose wallpaper is in the
-                            // accent already - its place kept, as Shuffle's.
-                            present: root.mode !== "purpura"
+                            label: "SHUFFLE"
+                            // Only with Dynamic, whose it is - its place kept
+                            // all the same, so nothing moves as it comes.
+                            present: root.mode === "dynamic"
                             choices: ["On", "Off"]
-                            at: Matugen.followWallpaper ? 0 : 1
-                            dimmed: !Matugen.available
-                            focused: root.focusAt === root.fAdaptive
+                            at: root.shuffle ? 0 : 1
+                            focused: root.focusAt === root.fShuffle
                         }
                     }
                 }
@@ -1143,6 +1237,114 @@ Scope {
                 const s = WallpaperCache.shown[win.modelData.name]
                 if (s && s.mode !== "purpura" && typeof s.file === "string" && s.file !== "") return s.file
                 return WallpaperCache.defaultImage
+            }
+        }
+    }
+
+    // ---------------- the stand-in ----------------
+    // The wallpaper last picked, drawn under the windows and the bar (on the
+    // Bottom layer, over the wallpaper's own) till the wallpaper shows it
+    // itself - loading it and fading it in takes it a while, longer than the
+    // carousel takes to close. So it uncovers the desktop at once, rather
+    // than wait for it.
+    property string standInMonitor: ""
+    // The image, Purpura's own included ("" for none).
+    property string standInFile: ""
+    property bool standInPurpura: false
+    // Set by its window: drawn, its image loaded.
+    property bool standInDrawn: false
+    readonly property bool standInReady: root.standInFile !== "" && root.standInDrawn
+        && root.standInMonitor === root.monitor
+
+    onStandInFileChanged: root.standInDrawn = false
+
+    function standInFor(item) {
+        root.standInMonitor = root.monitor
+        root.standInPurpura = !!item.purpura
+        root.standInFile = item.purpura ? WallpaperCache.defaultImage : item.file
+        standInLimit.restart()
+        root.checkStandIn()
+    }
+
+    // Gone once the wallpaper shows the same (faded in all the way).
+    function checkStandIn() {
+        if (root.standInFile === "") return
+        const s = WallpaperCache.shown[root.standInMonitor] || null
+        if (!s) return
+        if (root.standInPurpura ? s.mode === "purpura" : s.file === root.standInFile) {
+            standInLimit.stop()
+            root.standInFile = ""
+        }
+    }
+
+    Connections {
+        target: WallpaperCache
+
+        function onShownChanged() {
+            root.checkStandIn()
+        }
+    }
+
+    // Never longer than this, should the wallpaper not get there.
+    Timer {
+        id: standInLimit
+
+        interval: 6000
+        onTriggered: root.standInFile = ""
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: standIn
+
+            required property ShellScreen modelData
+            readonly property bool here: standIn.modelData.name === root.standInMonitor
+            // How this monitor's wallpaper fits it (wallpapers.json).
+            readonly property string fit: Logic.entryFor(root.wallpapers, standIn.modelData.name).fit
+
+            screen: standIn.modelData
+            visible: standIn.here && root.standInFile !== ""
+            // As the wallpaper's own window is, round an image that fits.
+            color: "black"
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.namespace: "purpura-carousel-standin"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            exclusionMode: ExclusionMode.Ignore
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+            // Clicks go through it.
+            mask: Region {}
+
+            // Drawn as the wallpaper draws it (Backdrop.qml), at the size
+            // the carousel had it, so it's the copy that's loaded already.
+            Recolored {
+                id: standInImage
+
+                anchors.fill: parent
+                source: standIn.visible ? Logic.fileUrl(root.standInFile) : ""
+                asynchronous: true
+                smooth: true
+                fillMode: root.standInPurpura || standIn.fit === "fill" ? Image.PreserveAspectCrop
+                    : standIn.fit === "fit" ? Image.PreserveAspectFit : Image.Stretch
+                sourceSize: Qt.size(Math.round(standIn.modelData.width * standIn.modelData.devicePixelRatio),
+                                    Math.round(standIn.modelData.height * standIn.modelData.devicePixelRatio))
+                recolored: root.standInPurpura
+                accent: Theme.hexOf(Theme.primary)
+                shader: Avatar.shader
+            }
+
+            Connections {
+                target: standIn.here ? standInImage.Window.window : null
+
+                function onFrameSwapped() {
+                    if (standInImage.status === Image.Ready && root.standInFile !== "") root.standInDrawn = true
+                }
             }
         }
     }

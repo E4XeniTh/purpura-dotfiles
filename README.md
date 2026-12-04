@@ -449,15 +449,17 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   it: the sliders **Hue**, **Saturation** and **Lightness** (the accent's, as
   on the Style page), where Up / Down moves the slider at one steady speed
   while held; then the switches **Mode** (Purpura, Static or Dynamic),
-  **Shuffle** (only there with Mode on Dynamic) and **Adaptive color** (Follow
-  wallpaper color, not there with Mode on Purpura), where Up turns one on and
+  **Adaptive color** (Follow wallpaper color, not there with Mode on Purpura)
+  and **Shuffle** (only there with Mode on Dynamic), where Up turns one on and
   Down off (Mode: a place up or down). Left from the carousel goes round to
   the last column, and Right from there back to the carousel.
 - Mode back on Purpura turns Adaptive color off and makes the accent the
   first of the Style page's presets, if you've kept any. A slider turns
   Adaptive color off too, as it does on the Style page.
 - Letting go of META or Y plays it all back the other way: the wallpaper in
-  the frame grows to fill the screen and the windows and bar fade back in.
+  the frame grows to fill the screen and the windows and bar fade back in -
+  at once, even with a wallpaper picked a moment before, which the carousel
+  draws under them until the wallpaper itself has faded it in.
   Escape, or a click, closes it too.
 
 `hypr/purpura.lua` makes the bind (unless your config has META + Y bound to
