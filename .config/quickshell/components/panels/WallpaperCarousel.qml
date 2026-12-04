@@ -324,10 +324,23 @@ Scope {
     // What the monitor's showing (the wallpaper's own record).
     readonly property var showing: WallpaperCache.shown[root.monitor] || null
 
-    // The carousel, taken as it opens: Purpura's own, then the images.
-    // { file, purpura }
+    // The carousel, taken as it opens: Purpura's own, then the images - and
+    // following the folder while it's open (refreshItems()). { file, purpura }
     property var items: []
     property int selected: 0
+
+    // The same, for the tiles to be made from: changed a row at a time
+    // (Logic.syncModel()), so an image added or removed leaves the other
+    // tiles be.
+    ListModel {
+        id: tileModel
+    }
+
+    function setItems(list) {
+        root.items = list
+        Logic.syncModel(tileModel, list.map(i => ({ key: i.purpura ? "purpura" : i.file, file: i.file, purpura: !!i.purpura })), "key")
+    }
+
     // Where the carousel is, following selected (scrollTo()).
     property real pos: 0
     readonly property int scrollMs: 260
@@ -369,8 +382,8 @@ Scope {
         const s = root.showing
         const e = root.entry
         // The monitor's wallpaper folder's images (Static's and Dynamic's,
-        // as the Style page lists them), looked in as the shell started and
-        // whenever the folder's changed since.
+        // as the Style page lists them), as the folder is now - it's
+        // watched (WallpaperCache.qml).
         const files = WallpaperCache.imagesIn(e.folder)
         let current = ""
         // One picked a moment ago that the wallpaper's still loading or
@@ -383,12 +396,13 @@ Scope {
         } else if (!s && e.mode === "static" && e.image !== "") {
             current = e.image
         }
-        if (current !== "" && files.indexOf(current) < 0) files.push(current)
-        const list = [{ file: defaultImage, purpura: true }].concat(files.map(f => ({ file: f, purpura: false })))
+        root.openedOn = current
+        const list = [{ file: defaultImage, purpura: true }]
+            .concat(root.withFile(files, e.folder, current).map(f => ({ file: f, purpura: false })))
         // The Mode before the list, so its wallpapers come up as they are,
         // without fading.
         root.mode = e.mode
-        root.items = list
+        root.setItems(list)
         let at = current === "" ? 0 : Math.max(0, list.findIndex(i => !i.purpura && i.file === current))
         if (root.mode === "purpura") at = 0
         else if (at === 0 && list.length > 1) at = Math.max(1, list.findIndex(i => !i.purpura && i.file === e.image))
@@ -405,6 +419,67 @@ Scope {
     }
 
     readonly property var selectedItem: root.items[root.selected] || null
+
+    // The folder's images while it's open, as WallpaperCache has them: it
+    // watches the folder, so an image added to it joins the carousel and one
+    // removed leaves it, as it happens.
+    readonly property var folderFiles: root.shown ? WallpaperCache.imagesIn(root.entry.folder) : []
+    onFolderFilesChanged: if (root.shown && root.items.length > 0) root.refreshItems()
+
+    // The wallpaper it opened on (prepare()): what's on screen.
+    property string openedOn: ""
+
+    // `files` (the folder's images) with `file` among them, if it isn't
+    // already: where it goes in name order, if it's one of the folder's
+    // (gone from it since), otherwise at the end.
+    function withFile(files, folder, file) {
+        if (file === "" || files.indexOf(file) >= 0) return files
+        let at = files.length
+        if (Logic.parentOf(file) === folder) {
+            const name = Logic.baseName(file)
+            const after = files.findIndex(f => Logic.naturalCompare(Logic.baseName(f), name) > 0)
+            if (after >= 0) at = after
+        }
+        return files.slice(0, at).concat([file], files.slice(at))
+    }
+
+    // The carousel, the folder's images as they are now - and, gone from it
+    // or never in it, the one on screen and the one in the frame still.
+    function refreshItems() {
+        const folder = root.entry.folder
+        const item = root.selectedItem
+        let files = root.withFile(root.folderFiles, folder, root.openedOn)
+        if (item && !item.purpura) files = root.withFile(files, folder, item.file)
+        const list = [root.items[0]].concat(files.map(f => ({ file: f, purpura: false })))
+        if (list.length === root.items.length && list.every((i, n) => i.file === root.items[n].file)) return
+        const at = !item ? 0 : item.purpura ? 0 : Math.max(0, list.findIndex(i => !i.purpura && i.file === item.file))
+        const was = {}
+        root.items.forEach((i, n) => {
+            if (!i.purpura) was[i.file] = n - root.pos
+        })
+        root.setItems(list)
+        // Still on the same one: the carousel moves along with it, so it
+        // stays in the frame.
+        const step = at - root.selected
+        if (step !== 0) {
+            root.selected = at
+            root.pos += step
+            root.posFrom += step
+            root.posTo += step
+        }
+        // The rest slide over to where they are now (a place up or down,
+        // as one's added or removed between them and the frame).
+        const moves = {}
+        list.forEach((i, n) => {
+            const by = i.purpura || was[i.file] === undefined ? 0 : was[i.file] - (n - root.pos)
+            if (Math.abs(by) > 0.001) moves[i.file] = by
+        })
+        root.itemsShifted(moves)
+    }
+
+    // file -> where its tile was, from where it is now (in entries, + down
+    // the carousel), to slide from there.
+    signal itemsShifted(var moves)
 
     // The accent a wallpaper makes (Matugen.qml's, from WallpaperCache's
     // colors): the frame's border is in it. Purpura's own is drawn in the
@@ -973,24 +1048,60 @@ Scope {
 
                 // ---------------- the carousel ----------------
                 Repeater {
-                    model: win.here ? root.items : []
+                    model: win.here ? tileModel : null
 
                     Item {
                         id: tile
 
-                        required property var modelData
+                        required property string file
+                        required property bool purpura
                         required property int index
-                        readonly property real offset: tile.index - root.pos
+                        readonly property real offset: tile.index - root.pos + tile.shift
+                        // Moved by an image added or removed while it's
+                        // open: from where it was, sliding to its place.
+                        property real shift: 0
+
+                        NumberAnimation {
+                            id: slide
+
+                            target: tile
+                            property: "shift"
+                            to: 0
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
+
+                        Connections {
+                            target: root
+
+                            function onItemsShifted(moves) {
+                                const by = moves[tile.file]
+                                if (by === undefined) return
+                                tile.shift += by
+                                slide.restart()
+                            }
+                        }
                         readonly property bool inFrame: tile.index === root.selected
                         // Close enough to be seen, or about to be.
                         readonly property bool near: Math.abs(tile.index - root.selected) <= 3
                         // The wallpaper it opened on draws as the hero (below).
-                        readonly property bool isHero: tile.inFrame && tile.modelData.file === root.heroFile && heroImage.ready
+                        readonly property bool isHero: tile.inFrame && tile.file === root.heroFile && heroImage.ready
                         readonly property rect box: tile.inFrame ? win.rectFor(tile.offset, win.grow) : win.rectFor(tile.offset, 0)
                         // One of the Mode's (Purpura's own, or the images),
-                        // fading in and out as the Mode changes.
-                        property real kept: root.belongs(tile.modelData) ? 1 : 0
+                        // fading in and out as the Mode changes - or in the
+                        // frame still: Purpura's, with Static or Dynamic on
+                        // and their first images come into an empty folder.
+                        property real kept: root.belongs(tile) || (tile.purpura && tile.inFrame) ? 1 : 0
                         Behavior on kept {
+                            NumberAnimation {
+                                duration: 200
+                            }
+                        }
+                        // One come into the folder while it's open: faded
+                        // in.
+                        property real born: root.progress >= 1 ? 0 : 1
+                        Component.onCompleted: tile.born = 1
+                        Behavior on born {
                             NumberAnimation {
                                 duration: 200
                             }
@@ -1003,21 +1114,21 @@ Scope {
                         visible: tile.kept > 0 && tile.near && tile.box.y < win.sh && tile.box.y + tile.box.height > 0
                         // The others fade in after the one in the frame has
                         // shrunk into it, dimmer the further they are.
-                        opacity: tile.kept * (tile.inFrame ? 1 : root.extras) * (1 - 0.45 * Math.min(1, Math.abs(tile.offset)))
+                        opacity: tile.kept * tile.born * (tile.inFrame ? 1 : root.extras) * (1 - 0.45 * Math.min(1, Math.abs(tile.offset)))
 
                         Recolored {
                             id: thumb
 
                             anchors.fill: parent
                             visible: !tile.isHero && !(full.status === Image.Ready && full.visible)
-                            source: tile.near ? Logic.fileUrl(tile.modelData.purpura ? tile.modelData.file
-                                : WallpaperCache.thumbOf(tile.modelData.file)) : ""
+                            source: tile.near ? Logic.fileUrl(tile.purpura ? tile.file
+                                : WallpaperCache.thumbOf(tile.file)) : ""
                             asynchronous: true
                             smooth: true
-                            fillMode: tile.modelData.purpura || win.fit === "fill" ? Image.PreserveAspectCrop
+                            fillMode: tile.purpura || win.fit === "fill" ? Image.PreserveAspectCrop
                                 : win.fit === "fit" ? Image.PreserveAspectFit : Image.Stretch
                             sourceSize: Qt.size(1280, 1280)
-                            recolored: tile.modelData.purpura
+                            recolored: tile.purpura
                             accent: Theme.hexOf(Theme.primary)
                             shader: Avatar.shader
                         }
@@ -1029,12 +1140,12 @@ Scope {
 
                             anchors.fill: parent
                             visible: !tile.isHero && full.status === Image.Ready
-                            source: tile.inFrame && !tile.isHero ? Logic.fileUrl(tile.modelData.file) : ""
+                            source: tile.inFrame && !tile.isHero ? Logic.fileUrl(tile.file) : ""
                             asynchronous: true
                             smooth: true
                             fillMode: thumb.fillMode
                             sourceSize: win.fullPixels
-                            recolored: tile.modelData.purpura
+                            recolored: tile.purpura
                             accent: Theme.hexOf(Theme.primary)
                             shader: Avatar.shader
                         }

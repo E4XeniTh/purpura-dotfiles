@@ -14,7 +14,8 @@ import "../../wallpaper/WallpaperLogic.js" as Logic
 // folder's images without decoding whole photos, and Follow wallpaper color
 // (Matugen.qml) has a known image's color at once instead of asking matugen
 // again. Each folder's looked in as the shell starts, and again whenever a
-// monitor's put on it (imagesIn()).
+// monitor's put on it (imagesIn()) - and watched meanwhile (FolderWatch.qml),
+// so an image added to it, removed or renamed is in the list at once.
 //
 // Kept in $XDG_CACHE_HOME/purpura/wallpapers/ (~/.cache unless set):
 // index.json, and the thumbnails beside it. index.json is
@@ -54,11 +55,12 @@ Singleton {
     }
 
     // The images in `folder` (a monitor's wallpaper folder), as full paths in
-    // name order - [] till it's been looked in.
+    // name order - [] till it's been looked in. Bound to, it follows the
+    // folder as it changes.
     function imagesIn(folder) {
         const names = folder ? root.folders[folder] : undefined
         if (names === undefined) return []
-        return Logic.chosen(names, []).map(n => Logic.joinPath(folder, n))
+        return names.map(n => Logic.joinPath(folder, n))
     }
 
     // What to draw for `path`: its thumbnail, or the image itself without one.
@@ -181,12 +183,67 @@ Singleton {
         onLoaded: root.collect()
     }
 
-    // folder -> the files in it (Logic.chosen() picks the images), once
-    // looked in.
+    // folder -> the images in it, by name (Logic.chosen()'s: in name order),
+    // once looked in.
     property var folders: ({})
     property var folderQueue: []
     // The folders the monitors were on, last time round (collect()).
     property var foldersWanted: ({})
+
+    // Each one's looked in with `find` first, which also says it's there,
+    // and then watched (FolderWatch.qml, Qt's FolderListModel) till no
+    // monitor's on it - unless Qt's Qt.labs.folderlistmodel isn't there, when
+    // `find` looks in them again only as the Style page opens
+    // (refreshFolders()).
+    // folder -> its FolderWatch
+    property var watchers: ({})
+    property var watchComponent: null
+
+    function canWatch() {
+        if (root.watchComponent === null) {
+            root.watchComponent = Qt.createComponent(Qt.resolvedUrl("FolderWatch.qml"))
+            if (root.watchComponent.status === Component.Error)
+                console.warn("WallpaperCache: wallpaper folders aren't watched, only looked in (" + root.watchComponent.errorString().trim() + ")")
+        }
+        return root.watchComponent.status === Component.Ready
+    }
+
+    function watch(folder) {
+        if (root.watchers[folder] || !root.foldersWanted[folder] || !root.canWatch()) return
+        // What `find` found is there already: none of it held back as new.
+        const seen = {}
+        for (const n of root.folders[folder] || []) seen[n] = true
+        const w = root.watchComponent.createObject(root, { path: folder, reported: seen })
+        if (!w) return
+        w.listed.connect(root.gotFolder)
+        const next = Object.assign({}, root.watchers)
+        next[folder] = w
+        root.watchers = next
+    }
+
+    // Those no monitor's on now.
+    function unwatch(wanted) {
+        const gone = Object.keys(root.watchers).filter(folder => !wanted[folder])
+        if (gone.length === 0) return
+        const next = Object.assign({}, root.watchers)
+        for (const folder of gone) {
+            next[folder].destroy()
+            delete next[folder]
+        }
+        root.watchers = next
+    }
+
+    // What's in `folder` now (its files' names, all of them or the images),
+    // from `find` or its FolderWatch.
+    function gotFolder(folder, names) {
+        const images = Logic.chosen(names, [])
+        const old = root.folders[folder]
+        if (old !== undefined && old.length === images.length && old.every((n, i) => n === images[i])) return
+        const next = Object.assign({}, root.folders)
+        next[folder] = images
+        root.folders = next
+        root.collect()
+    }
 
     function collect() {
         if (!root.ready) return
@@ -231,6 +288,7 @@ Singleton {
         }
         if (relist) root.folders = folders
         root.foldersWanted = wantedFolders
+        root.unwatch(wantedFolders)
         // A folder not looked at yet: its images stay as they are till it is.
         const unlisted = {}
         for (const folder of Object.keys(wantedFolders)) {
@@ -241,7 +299,7 @@ Singleton {
                     root.folderQueue = root.folderQueue.concat([folder])
                 continue
             }
-            for (const n of Logic.chosen(names, [])) picked[Logic.joinPath(folder, n)] = true
+            for (const n of names) picked[Logic.joinPath(folder, n)] = true
         }
         for (const path of Object.keys(picked)) {
             if (path === root.defaultImage) continue
@@ -279,17 +337,19 @@ Singleton {
         stdout: StdioCollector {
             id: listed
         }
-        onExited: {
-            const next = Object.assign({}, root.folders)
-            next[lister.folder] = listed.text.split("\0").filter(n => n.length > 0)
-            root.folders = next
-            root.collect()
+        onExited: exitCode => {
+            const folder = lister.folder
+            root.gotFolder(folder, listed.text.split("\0").filter(n => n.length > 0))
+            // There: watched from now on.
+            if (exitCode === 0) root.watch(folder)
             Qt.callLater(root.listFolders)
         }
     }
 
-    // The Style page's folder may have new images: looked at again.
+    // The Style page, opening: without watching, each folder's looked in
+    // again, so it lists what's there now.
     function refreshFolders() {
+        if (root.canWatch()) return
         root.folders = ({})
         root.collect()
     }
@@ -323,11 +383,17 @@ Singleton {
 
     // Prints "gone", or "thumb <mtime> <file>" (no file without ImageMagick,
     // or for an image it can't read) and then, when the colors are wanted,
-    // "colors" and matugen's lines.
+    // "colors" and matugen's lines. One written in the last couple of
+    // seconds - a folder's watched, so it's here as it's being copied in -
+    // is given a moment to finish first.
     readonly property string script:
         'f=$1 dir=$2 known=$3 have=$4 cfg=$5\n'
         + '[ -f "$f" ] || { echo gone; exit 0; }\n'
         + 'm=$(stat -L -c %Y "$f" 2>/dev/null) || { echo gone; exit 0; }\n'
+        + 'if [ $(($(date +%s) - m)) -lt 2 ]; then\n'
+        + '  sleep 2\n'
+        + '  m=$(stat -L -c %Y "$f" 2>/dev/null) || { echo gone; exit 0; }\n'
+        + 'fi\n'
         + 'key=$(printf %s "$f" | sha1sum | cut -c1-20)\n'
         + 't="$dir/$key-$m.jpg"\n'
         + 'if [ ! -s "$t" ] && command -v magick >/dev/null; then\n'

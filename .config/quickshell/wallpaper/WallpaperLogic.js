@@ -222,6 +222,36 @@ function chosen(names, excluded) {
     return kept.length > 0 ? kept : images
 }
 
+// Brings `model` (a ListModel) in line with `rows` (objects with its roles),
+// matching them by their `key`: the rows gone are taken out and the new ones
+// put in where they go, the rest left be - so a view keeps those delegates,
+// and the place it's scrolled to, rather than making every one again. Should
+// the ones that stay have come in another order, it's all put in again.
+function syncModel(model, rows, key) {
+    const wanted = {}
+    for (const r of rows) wanted[r[key]] = true
+    for (let i = model.count - 1; i >= 0; i--) {
+        if (!wanted[model.get(i)[key]]) model.remove(i)
+    }
+    const kept = []
+    const have = {}
+    for (let i = 0; i < model.count; i++) {
+        const k = model.get(i)[key]
+        kept.push(k)
+        have[k] = true
+    }
+    const order = rows.filter(r => have[r[key]])
+    if (order.length !== kept.length || order.some((r, i) => r[key] !== kept[i])) {
+        model.clear()
+        for (const r of rows) model.append(r)
+        return
+    }
+    for (let i = 0; i < rows.length; i++) {
+        if (i < model.count && model.get(i)[key] === rows[i][key]) continue
+        model.insert(i, rows[i])
+    }
+}
+
 // A new order for `names`: shuffled, or as they are, with `notFirst` (the
 // image showing now) never coming straight back.
 function order(names, shuffle, notFirst) {

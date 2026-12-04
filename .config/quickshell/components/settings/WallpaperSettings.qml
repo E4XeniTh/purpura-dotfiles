@@ -41,7 +41,7 @@ ColumnLayout {
     onActiveChanged: {
         if (!root.active) return
         storeFile.reload()
-        root.listImages()
+        WallpaperCache.refreshFolders()
     }
 
     // ---------------- wallpapers.json ----------------
@@ -104,53 +104,31 @@ ColumnLayout {
     }
 
     // ---------------- the wallpaper folder ----------------
-    // Static's and Dynamic's. The image files in it, by name - looked at
-    // again whenever it changes, and as this page opens.
-    property var folderImages: []
-    property string listedFolder: ""
-    property bool relistPending: false
+    // Static's and Dynamic's. The images in it, by name, as WallpaperCache
+    // has them: it watches the folder, so an image added to it, removed or
+    // renamed shows here at once.
+    readonly property string shownFolder: root.entry.mode !== "purpura" ? root.entry.folder : ""
+    readonly property var listedImages: root.shownFolder !== "" ? WallpaperCache.folders[root.shownFolder] : undefined
+    readonly property var folderImages: root.listedImages !== undefined ? root.listedImages : []
+    // The folder they're of, once it's been looked in.
+    readonly property string listedFolder: root.listedImages !== undefined ? root.shownFolder : ""
     readonly property var pickedImages: root.folderImages.filter(n => root.entry.excluded.indexOf(n) < 0)
 
-    readonly property string shownFolder: root.entry.mode !== "purpura" ? root.entry.folder : ""
-    onShownFolderChanged: root.listImages()
-    Component.onCompleted: root.listImages()
-
-    function listImages() {
-        const folder = root.shownFolder
-        if (folder === "") {
-            root.folderImages = []
-            root.listedFolder = ""
-            return
-        }
-        if (imageLister.running) {
-            root.relistPending = true
-            return
-        }
-        imageLister.folder = folder
-        imageLister.command = ["find", "-L", folder, "-mindepth", "1", "-maxdepth", "1", "-type", "f", "-printf", "%f\\0"]
-        imageLister.running = true
+    // The grid's, changed a row at a time (Logic.syncModel()): an image
+    // added or removed leaves the other tiles, and where it's scrolled to,
+    // be.
+    ListModel {
+        id: imageModel
     }
 
-    Process {
-        id: imageLister
-
-        property string folder: ""
-
-        stdout: StdioCollector {
-            id: imageNames
-        }
-
-        onExited: {
-            if (root.relistPending) {
-                root.relistPending = false
-                root.listImages()
-                return
-            }
-            if (imageLister.folder !== root.shownFolder) return
-            root.folderImages = Logic.chosen(imageNames.text.split("\0").filter(n => n.length > 0), [])
-            root.listedFolder = imageLister.folder
-        }
+    function syncImages() {
+        Logic.syncModel(imageModel, root.folderImages.map(n => ({ name: n })), "name")
     }
+
+    onFolderImagesChanged: root.syncImages()
+    Component.onCompleted: root.syncImages()
+    // Another folder's, from the top.
+    onShownFolderChanged: imageGrid.positionViewAtBeginning()
 
     // Left out, or put back - the last one picked always stays.
     function toggleImage(name) {
@@ -383,16 +361,16 @@ ColumnLayout {
                 cellWidth: folderList.tileWidth + folderList.gap
                 cellHeight: folderList.tileHeight + folderList.gap
                 boundsBehavior: Flickable.StopAtBounds
-                model: root.folderImages
+                model: imageModel
 
                 delegate: Item {
                     id: tile
 
-                    required property var modelData
-                    readonly property string path: Logic.joinPath(root.entry.folder, tile.modelData)
+                    required property string name
+                    readonly property string path: Logic.joinPath(root.entry.folder, tile.name)
                     // Static: the one shown. Dynamic: one of those taking turns.
                     readonly property bool picked: folderList.isStatic ? root.entry.image === tile.path
-                        : root.entry.excluded.indexOf(tile.modelData) < 0
+                        : root.entry.excluded.indexOf(tile.name) < 0
 
                     width: folderList.tileWidth
                     height: folderList.tileHeight
@@ -444,7 +422,7 @@ ColumnLayout {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (folderList.isStatic) root.change({ image: tile.path })
-                            else root.toggleImage(tile.modelData)
+                            else root.toggleImage(tile.name)
                         }
                     }
                 }

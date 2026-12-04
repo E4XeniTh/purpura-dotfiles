@@ -408,7 +408,9 @@ more than one monitor, pick which at the top: each one remembers its own.
 
 Both use the same wallpaper folder, its images shown under it either way
 (`.png`, `.jpg`, `.webp` and `.bmp`), and the wallpaper carousel goes through
-them too. Type or paste the folder's path and press Enter (`~` is your home
+them too. Both lists follow the folder as it changes: an image added to it,
+removed or renamed shows up or goes at once, even with the page or the
+carousel open. Type or paste the folder's path and press Enter (`~` is your home
 folder; quotes round it, or a `file://` in front, are fine). It has to be
 there; if not, what's wrong shows under the box.
 
@@ -486,9 +488,12 @@ The wallpapers it shows are cached in `~/.cache/purpura/wallpapers/`
 (`$XDG_CACHE_HOME`): a thumbnail of each, made with ImageMagick, and the
 colors matugen finds in it, which Follow wallpaper color uses too, rather
 than asking matugen again for an image it's seen. Each monitor's wallpaper
-folder is looked in as the shell starts, and again whenever it's changed,
-and its images fill in in the background; an image that's gone is
-forgotten.
+folder is looked in as the shell starts and whenever it's changed, and
+watched in between (Qt's `FolderListModel`, which inotify tells of each
+change), so the carousel and the Style page's list follow it as it changes.
+An image copied in shows a second after it lands, so a half-copied one is
+never drawn; one moved or downloaded in shows at once. The images fill in in
+the background; one that's gone is forgotten.
 
 ## The avatar
 
