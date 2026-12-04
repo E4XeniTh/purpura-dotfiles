@@ -1332,7 +1332,7 @@ Scope {
                 // The wallpaper's name, under the frame.
                 Text {
                     x: win.frameX
-                    y: win.frameY + win.entryH + win.borderW + Config.scaled(20, win.uiScale)
+                    y: win.frameY + win.entryH + win.borderW + Config.scaled(10, win.uiScale)
                     width: win.entryW
                     opacity: root.extras
                     elide: Text.ElideMiddle
