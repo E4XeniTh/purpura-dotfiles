@@ -486,6 +486,10 @@ monitor the cursor's on turns into a wallpaper picker until you let go:
   there back to the carousel.
 - With Dynamic, a repeat icon (a shuffle icon with Dynamic + Shuffle) sits
   under Mode's name, with the time left till the next wallpaper under it.
+- Without a wallpaper folder set in Style settings (or with one that's gone or
+  has no images), Mode stays on Purpura: the lower three quarters of its track
+  are dashed, and trying to move it down says "wallpaper path invalid/not set
+  in style settings." at the bottom of the screen.
 - Mode back on Purpura turns Adaptive color off and makes the accent the
   first of the Style page's presets, if you've kept any; Mode off Purpura,
   onto Static or Dynamic, turns it back on.

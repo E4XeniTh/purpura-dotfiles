@@ -40,7 +40,10 @@ import "../common"
 //                  the accent - and the columns and the wallpaper's name with
 //                  it, at once rather than once the accent's been set
 //                  a slider: its value up or down, steadily while it's held
-//                  a switch: Up on, Down off (Mode: a place up or down)
+//                  a switch: Up on, Down off (Mode: a place up or down -
+//                  off Purpura only with a wallpaper folder that has images
+//                  in it; without, Mode's lower places are dashed, and
+//                  trying says so at the bottom)
 //   Escape         closes it, as letting go does
 // Letting go of the shortcut closes it: the same animation, backwards - the
 // wallpaper in the frame grows back to fill the screen, and the bar and the
@@ -450,6 +453,7 @@ Scope {
     property string heroFile: ""
 
     function prepare() {
+        root.noticeShown = false
         const defaultImage = WallpaperCache.defaultImage
         const s = root.showing
         const e = root.entry
@@ -705,7 +709,11 @@ Scope {
             applyTimer.restart()
             return
         }
-        if (root.imageCount === 0) return
+        // No wallpaper folder (or none with images in it): no further.
+        if (root.imageCount === 0) {
+            root.tell("wallpaper path invalid/not set in style settings.")
+            return
+        }
         const fromPurpura = root.mode === "purpura"
         if (next === "dynamic") root.shuffle = place.shuffle
         if (root.selectedItem.purpura) {
@@ -724,6 +732,23 @@ Scope {
         if (fromPurpura && Matugen.available && !Matugen.followWallpaper) root.setAdaptive(true)
         else root.glideToSelected()
         applyTimer.restart()
+    }
+
+    // A line at the bottom of the screen, for a moment.
+    property string notice: ""
+    property bool noticeShown: false
+
+    function tell(text) {
+        root.notice = text
+        root.noticeShown = true
+        noticeTimer.restart()
+    }
+
+    Timer {
+        id: noticeTimer
+
+        interval: 2500
+        onTriggered: root.noticeShown = false
     }
 
     // Back on Purpura: Adaptive color off (it's hidden there), and the accent
@@ -1344,6 +1369,25 @@ Scope {
                     font.pixelSize: Config.scaled(13, win.uiScale)
                 }
 
+                // The notice (tell()), at the bottom.
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: win.sh - height - Config.scaled(48, win.uiScale)
+                    opacity: root.noticeShown && root.active ? root.extras : 0
+                    visible: opacity > 0
+                    text: root.notice
+                    color: Theme.lightOf(root.frameColor)
+                    font.family: Config.fontfamily
+                    font.pixelSize: Config.scaled(14, win.uiScale)
+                    font.bold: true
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 160
+                        }
+                    }
+                }
+
                 // ---------------- the sliders and switches ----------------
                 // Columns, left to right as Left / Right goes, each named
                 // under it and all in the frame's color (tint): Mode, which
@@ -1392,6 +1436,8 @@ Scope {
                         label: "MODE"
                         choices: root.modePlaces.map(p => p.label)
                         at: root.modeAt
+                        // Off Purpura only with images to show.
+                        lockedFrom: root.imageCount === 0 ? 1 : -1
                         tint: root.frameColor
                         focused: root.focusAt === root.fMode
                     }
@@ -1847,6 +1893,34 @@ Scope {
 
     // A tall switch: its knob on one of `choices` (top first). Up / Down move
     // it while it's picked.
+    // A dashed line along its length: across, or down with vertical.
+    component DashLine: Item {
+        id: dashes
+
+        property bool vertical: false
+        property color color: "white"
+        property real uiScale: 1.0
+        readonly property real dash: Config.scaled(6, dashes.uiScale)
+        readonly property real gap: Config.scaled(5, dashes.uiScale)
+        readonly property real length: dashes.vertical ? dashes.height : dashes.width
+
+        clip: true
+
+        Repeater {
+            model: Math.max(0, Math.ceil(dashes.length / (dashes.dash + dashes.gap)))
+
+            Rectangle {
+                required property int index
+
+                x: dashes.vertical ? 0 : index * (dashes.dash + dashes.gap)
+                y: dashes.vertical ? index * (dashes.dash + dashes.gap) : 0
+                width: dashes.vertical ? dashes.width : dashes.dash
+                height: dashes.vertical ? dashes.dash : dashes.height
+                color: dashes.color
+            }
+        }
+    }
+
     component CarouselSwitch: Column {
         id: toggle
 
@@ -1862,6 +1936,14 @@ Scope {
         property color tint: Theme.fgcolor
         // How much of it's there (0-1), coming or going.
         property real shownAmount: 1
+        // The first place it can't go to, -1 with none: from there down,
+        // its edges are dashed.
+        property int lockedFrom: -1
+        readonly property real edge: Config.scaled(toggle.focused ? 3 : 2, toggle.uiScale)
+        readonly property color edgeColor: toggle.focused ? Theme.lightOf(toggle.tint) : Theme.darkOf(toggle.tint)
+        // Where the dashes start, down the track.
+        readonly property real solidH: toggle.lockedFrom < 0 ? toggle.trackH
+            : Math.round(toggle.trackH * toggle.lockedFrom / toggle.choices.length)
         // Dimmed, it's faint till it's picked.
         property real dim: toggle.dimmed && !toggle.focused ? 0.45 : 1
         Behavior on dim {
@@ -1882,15 +1964,65 @@ Scope {
             width: toggle.trackW
             height: toggle.trackH
             color: Config.fillcolor
-            border.width: Config.scaled(toggle.focused ? 3 : 2, toggle.uiScale)
-            border.color: toggle.focused ? Theme.lightOf(toggle.tint) : Theme.darkOf(toggle.tint)
+            // Drawn by hand below while some places are locked.
+            border.width: toggle.lockedFrom < 0 ? toggle.edge : 0
+            border.color: toggle.edgeColor
+
+            // Locked: solid edges down to the first place it can't go to,
+            // dashed from there.
+            Item {
+                anchors.fill: parent
+                visible: toggle.lockedFrom >= 0
+
+                Rectangle {
+                    width: parent.width
+                    height: toggle.edge
+                    visible: toggle.solidH > 0
+                    color: toggle.edgeColor
+                }
+                Rectangle {
+                    width: toggle.edge
+                    height: toggle.solidH
+                    color: toggle.edgeColor
+                }
+                Rectangle {
+                    x: parent.width - toggle.edge
+                    width: toggle.edge
+                    height: toggle.solidH
+                    color: toggle.edgeColor
+                }
+                DashLine {
+                    y: toggle.solidH
+                    width: toggle.edge
+                    height: parent.height - toggle.solidH
+                    vertical: true
+                    color: toggle.edgeColor
+                    uiScale: toggle.uiScale
+                }
+                DashLine {
+                    x: parent.width - toggle.edge
+                    y: toggle.solidH
+                    width: toggle.edge
+                    height: parent.height - toggle.solidH
+                    vertical: true
+                    color: toggle.edgeColor
+                    uiScale: toggle.uiScale
+                }
+                DashLine {
+                    y: parent.height - toggle.edge
+                    width: parent.width
+                    height: toggle.edge
+                    color: toggle.edgeColor
+                    uiScale: toggle.uiScale
+                }
+            }
 
             Item {
                 id: inside
 
                 anchors {
                     fill: parent
-                    margins: switchTrack.border.width + Config.scaled(4, toggle.uiScale)
+                    margins: toggle.edge + Config.scaled(4, toggle.uiScale)
                 }
 
                 // A notch for each place it can be.
