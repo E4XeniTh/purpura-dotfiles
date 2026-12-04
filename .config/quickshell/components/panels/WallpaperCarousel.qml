@@ -1349,8 +1349,8 @@ Scope {
                 // under it and all in the frame's color (tint): Mode, which
                 // stays put; then Adaptive color, with Static or Dynamic;
                 // then the sliders, with Purpura or with Adaptive color off -
-                // those two sliding in and out as they come and go
-                // (adaptiveIn, slidersIn).
+                // those two fading in and out where they stand as they come
+                // and go (adaptiveIn, slidersIn).
                 Item {
                     id: panel
 
@@ -1380,8 +1380,6 @@ Scope {
                     // The first slider's: always after Adaptive color's
                     // place - with Purpura, a gap where it'd be.
                     readonly property real slidersX: panel.modeX + 2 * panel.pitch
-                    // Coming in from a little to the left, going back there.
-                    readonly property real slideIn: Config.scaled(24, win.uiScale)
 
                     CarouselSwitch {
                         id: modeSwitch
@@ -1449,7 +1447,7 @@ Scope {
                     }
 
                     CarouselSwitch {
-                        x: Math.round(panel.modeX + panel.pitch - width / 2 - (1 - root.adaptiveIn) * panel.slideIn)
+                        x: Math.round(panel.modeX + panel.pitch - width / 2)
                         y: panel.topFor(panel.switchH)
                         // Not with Purpura, whose wallpaper is in the accent
                         // already.
@@ -1469,7 +1467,7 @@ Scope {
                     // With Adaptive color on, the accent's the wallpaper's:
                     // no sliders.
                     CarouselSlider {
-                        x: Math.round(panel.slidersX - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        x: Math.round(panel.slidersX - width / 2)
                         y: panel.topFor(panel.sliderH)
                         visible: root.slidersIn > 0
                         shownAmount: root.slidersIn
@@ -1486,7 +1484,7 @@ Scope {
                     }
 
                     CarouselSlider {
-                        x: Math.round(panel.slidersX + panel.pitch - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        x: Math.round(panel.slidersX + panel.pitch - width / 2)
                         y: panel.topFor(panel.sliderH)
                         visible: root.slidersIn > 0
                         shownAmount: root.slidersIn
@@ -1503,7 +1501,7 @@ Scope {
                     }
 
                     CarouselSlider {
-                        x: Math.round(panel.slidersX + 2 * panel.pitch - width / 2 - (1 - root.slidersIn) * panel.slideIn)
+                        x: Math.round(panel.slidersX + 2 * panel.pitch - width / 2)
                         y: panel.topFor(panel.sliderH)
                         visible: root.slidersIn > 0
                         shownAmount: root.slidersIn
@@ -1540,10 +1538,10 @@ Scope {
                             }
                             let cx = panel.modeX, w = panel.trackW, h = panel.modeH
                             if (f === root.fAdaptive) {
-                                cx = panel.modeX + panel.pitch - (1 - root.adaptiveIn) * panel.slideIn
+                                cx = panel.modeX + panel.pitch
                                 h = panel.switchH
                             } else if (f === root.fHue || f === root.fSat || f === root.fLight) {
-                                cx = panel.slidersX + (f - root.fHue) * panel.pitch - (1 - root.slidersIn) * panel.slideIn
+                                cx = panel.slidersX + (f - root.fHue) * panel.pitch
                                 w = panel.sliderW
                                 h = panel.sliderH
                             }
