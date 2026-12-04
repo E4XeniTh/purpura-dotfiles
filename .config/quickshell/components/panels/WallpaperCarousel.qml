@@ -79,10 +79,13 @@ Scope {
 
     // The phases: first the wallpaper fades in over the windows and the bar
     // (cover), then it shrinks into the frame (shrink, the border growing round
-    // it), then the rest fades in (extras).
+    // it), then the rest fades in (extras). The fade goes at an even pace and
+    // the shrink's eased in and out only gently (a sine), so it's moving a
+    // frame or two after the fade's done: the fade easing to a stop and the
+    // shrink easing out of one (a cubic) read as a pause between them.
     readonly property real coverEnd: 0.3
-    readonly property real cover: root.easeSine(root.clamp01(root.progress / root.coverEnd))
-    readonly property real shrink: root.easeInOut(root.clamp01((root.progress - root.coverEnd) / 0.45))
+    readonly property real cover: root.clamp01(root.progress / root.coverEnd)
+    readonly property real shrink: root.easeSine(root.clamp01((root.progress - root.coverEnd) / 0.45))
     readonly property real extras: root.clamp01((root.progress - 0.7) / 0.3)
 
     function clamp01(v) {
@@ -91,10 +94,6 @@ Scope {
 
     function easeSine(t) {
         return (1 - Math.cos(Math.PI * t)) / 2
-    }
-
-    function easeInOut(t) {
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
     }
 
     function lerp(a, b, t) {
