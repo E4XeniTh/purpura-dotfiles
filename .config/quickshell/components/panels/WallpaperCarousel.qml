@@ -72,8 +72,8 @@ Scope {
     // How long each part takes, the whole way (part of the way, part of the
     // time): the fade over the windows and the bar, in and out, and the
     // shrink into the carousel and the grow back.
-    readonly property int fadeInMs: 185
-    readonly property int fadeOutMs: 218
+    readonly property int fadeInMs: 150
+    readonly property int fadeOutMs: 150
     readonly property int carouselInMs: 315
     readonly property int carouselOutMs: 280
 
