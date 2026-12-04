@@ -39,8 +39,9 @@ out to be copied straight into place.
 | **Tray** | System tray with a themed right-click menu per item |
 
 Also included: the Hyprland config (`hypr/`), and configs for kitty,
-fish, rofi, fastfetch, GTK, ZapZap, and mpv (with the uosc, thumbfast,
-chapters and slicing scripts).
+fish, rofi, fastfetch, GTK, ZapZap, hyprpolkitagent's password dialog
+(wider and shorter than its own, so more of its text fits) and mpv (with
+the uosc, thumbfast, chapters and slicing scripts).
 
 The shell (`.config/quickshell/`) is `shell.qml`, which puts it all
 together, `Config.js` (colors, font, sizes), `helpers/` (the C helpers and
@@ -362,10 +363,10 @@ work out a whole Material palette from the color instead:
   changes - the windows they open from then on come up in the new colors.
   With the Purpura style the accent and its shades on black, as before; with
   the others the palette's colors (primary for the accent, its surfaces for
-  the fields), still on black. Both have the shell's font (Hack), Breeze's
-  dark icons and square corners. It's matugen's now, not one of the configs
-  the installer copies: the one from before is kept in
-  `~/.config/purpura-backups/` the first time.
+  the fields), still on black. Both have the shell's font at its size
+  (Hack, 10pt), Breeze's dark icons and square corners. It's matugen's now,
+  not one of the configs the installer copies: the one from before is kept
+  in `~/.config/purpura-backups/` the first time.
 - **Your own matugen config**: with a `~/.config/matugen/config.toml` of your
   own, it runs right after purpura's, with the same color and style - so
   any app you've a matugen template for follows the color too (Settings >
