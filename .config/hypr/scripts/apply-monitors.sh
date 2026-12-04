@@ -34,9 +34,12 @@
 # screens.json (remembered per-monitor geometry, used only by the QML
 # side).
 #
-# Run once at startup (see hyprland.lua's autostart block) so a layout
-# built through the settings panel survives a restart - hyprland.lua
-# itself only defines the primary display now.
+# Run once at startup (see hyprland.lua's autostart block). The layout
+# itself is Hyprland's from the start now - ~/.config/hypr/monitordefault.lua
+# reads the same lines out of monitors.json as the config loads, so a reload
+# keeps it too - which leaves the lines below re-sending what's already
+# there (for a hyprland.lua that doesn't load monitordefault.lua, they're
+# still what sets the layout), and the workspaces.
 CONF="$HOME/.config/quickshell/monitors.json"
 
 [ -f "$CONF" ] || exit 0

@@ -57,6 +57,12 @@ CONFIGS_CHANGED=0
 CLOSE_APPS=0
 SHELL_STOPPED=0
 APPS_RESTARTED=0
+# --update's: Hyprland's config reloaded at the end (reload_hyprland).
+RELOAD_HYPRLAND=0
+HYPR_RELOADED=0
+# The line in hyprland.lua that has Hyprland's monitors set by
+# .config/hypr/monitordefault.lua (see move_monitors_out).
+MONITORS_LINE='pcall(dofile, os.getenv("HOME") .. "/.config/hypr/monitordefault.lua")'
 
 PRESETS=(
     "purple 9600fa"
@@ -182,7 +188,9 @@ nothing: open apps fade to it along with the shell.
       --update       what the shell's updater runs after pulling a new
                      version: --install --yes, keeping your color, and
                      only adding core packages that are missing (never
-                     the optional apps)
+                     the optional apps); then, inside Hyprland, reloads
+                     its config (hyprctl reload) - the monitors stay
+                     where they are
       --link         link the configs to this checkout instead of installing
                      anything, so editing the repo edits the live config; if
                      anything is linked already, every link is replaced with
@@ -220,6 +228,7 @@ parse_args() {
                 INSTALL=1
                 ASSUME_YES=1
                 CORE_ONLY=1
+                RELOAD_HYPRLAND=1
                 ;;
             -y | --yes) ASSUME_YES=1 ;;
             --no-packages) INSTALL_PACKAGES=0 ;;
@@ -550,6 +559,46 @@ move_off_hyprpaper() {
     info "hyprland.lua starts purpura's wallpaper now, in hyprpaper's place."
 }
 
+# An older hyprland.lua sets the monitors itself, with one rule for them all
+# (preferred mode, placed automatically) - and a reload, the updater's too,
+# puts every monitor back to that rule, whatever layout Settings > Display
+# set. monitordefault.lua has that rule now, and the layout Set Default saved
+# on top of it, so a reload leaves the monitors where they are: the line that
+# loads it takes the old rule's place. hyprland.lua being personal, that's
+# the one thing changed in it. One linked to this checkout is changed where it
+# is - it's yours (gitignored), not the repo's, and the stage can't reach it.
+move_monitors_out() {
+    local live=$HOME/.config/hypr/hyprland.lua staged=$STAGE/.config/hypr/hyprland.lua
+    local rule='^([[:space:]]*)hl\.monitor\(\{[[:space:]]*output[[:space:]]*=[[:space:]]*""'
+    local file backup
+    if [[ -f $live && $(realpath -m -- "$live") == "$REPO"/* ]]; then
+        file=$(realpath -- "$live")
+    elif [[ -f $staged ]]; then
+        file=$staged
+    elif [[ -f $live ]]; then
+        file=$live
+    else
+        return 0
+    fi
+    grep -qF -- 'monitordefault.lua' "$file" && return 0
+    if ! grep -qE -- "$rule" "$file"; then
+        info "hyprland.lua sets its monitors its own way, so a reload puts them back to that. For it to keep the layout Settings > Display saved instead, add this line where it sets them: $MONITORS_LINE"
+        return 0
+    fi
+    if [[ $file == "$live" ]]; then
+        mkdir -p -- "$(dirname -- "$staged")"
+        cp -p -- "$live" "$staged"
+        file=$staged
+    elif [[ $file != "$staged" ]]; then
+        backup=$HOME/.config/purpura-backups/$(date +%Y%m%d-%H%M%S)/.config/hypr
+        mkdir -p -- "$backup"
+        cp -p -- "$file" "$backup/hyprland.lua"
+        info "Previous version of hyprland.lua: ${backup/#$HOME/\~}/hyprland.lua"
+    fi
+    sed -i -E "0,/${rule}/s#${rule}.*#\\1${MONITORS_LINE}#" -- "$file"
+    info "hyprland.lua has its monitors set by monitordefault.lua now, so a reload keeps their layout."
+}
+
 # hyprland.lua is personal, so its live copy is recolored from whatever
 # color it has instead of being replaced. Read from the file itself: the
 # state file also moves on when this one was left alone or edited by hand.
@@ -636,6 +685,21 @@ detach_other_checkouts() {
     done
 }
 
+# The stage's files, NUL-separated and sorted - but hyprland.lua last:
+# Hyprland reloads the moment it changes, and that reload should find what it
+# loads (monitordefault.lua, purpura.lua...) new already.
+stage_files() {
+    local rel last=""
+    while IFS= read -r -d '' rel; do
+        if [[ $rel == .config/hypr/hyprland.lua ]]; then
+            last=$rel
+        else
+            printf '%s\0' "$rel"
+        fi
+    done < <(cd "$STAGE" && find . -type f -printf '%P\0' | sort -z)
+    [[ -z $last ]] || printf '%s\0' "$last"
+}
+
 sync_stage() {
     local backup rel src dst added=0 updated=0 same=0 linked=0
     backup=${SYNC_BACKUP:-$HOME/.config/purpura-backups/$(date +%Y%m%d-%H%M%S)}
@@ -665,7 +729,7 @@ sync_stage() {
         mkdir -p -- "$(dirname -- "$dst")"
         cp -p -- "$src" "$dst"
         SYNCED+=("$rel")
-    done < <(cd "$STAGE" && find . -type f -printf '%P\0' | sort -z)
+    done < <(stage_files)
 
     # The shell's own code is all the repo's, so anything in it the repo no
     # longer has - moved elsewhere or deleted - goes too (into the backup):
@@ -709,6 +773,7 @@ install_dotfiles() {
     recolor_stage_text
     recolor_live_hyprland
     move_off_hyprpaper
+    move_monitors_out
     apply_live_gtk "$STAGE"
     lock_recolor
     # Before hyprland.lua's replaced: Hyprland reloads the moment it is, and
@@ -1817,8 +1882,9 @@ stop_pids() {
 restart_apps() {
     local entry pattern cmd out
     local -a pids=() found=()
-    # The reload below reverts what these two replay: the monitor layout and
-    # the mouse sensitivity.
+    # The reload below reverts what these two replay: the mouse sensitivity,
+    # and the monitor layout for a hyprland.lua that doesn't load
+    # monitordefault.lua (apply-monitors.sh also sends each monitor home).
     local -a commands=("$HOME/.config/hypr/scripts/apply-monitors.sh" "$HOME/.config/hypr/scripts/apply-peripherals.sh")
     say "Closing everything open"
     if command -v jq >/dev/null; then
@@ -1854,6 +1920,25 @@ restart_apps() {
     APPS_RESTARTED=1
 }
 
+# What --update (the updater) does last, inside Hyprland: its config
+# reloaded, so it runs what the update brought - Hyprland reloads by itself
+# only when hyprland.lua changes, not purpura.lua, workspace.lua and the rest
+# it loads with loadfile/dofile. The monitors stay where they are
+# (monitordefault.lua has the saved layout), the book of workspaces is
+# remembered across it, and the shell puts back what it set at runtime (the
+# mouse, the input languages, the borders) - or sets it as it starts, if it's
+# stopped for the update just now.
+reload_hyprland() {
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null || return 0
+    say "Hyprland"
+    if hyprctl reload >/dev/null; then
+        HYPR_RELOADED=1
+        info "Reloaded its config."
+    else
+        warn "hyprctl reload failed - run it by hand for the new config."
+    fi
+}
+
 final_notes() {
     local svc
     say "Done"
@@ -1865,7 +1950,7 @@ final_notes() {
     if ((APPS_RESTARTED)); then
         info "Everything's now running in #$COLOR - reopen your apps whenever you're ready."
     else
-        info "Log into Hyprland, or if you're already in it run: hyprctl reload"
+        ((HYPR_RELOADED)) || info "Log into Hyprland, or if you're already in it run: hyprctl reload"
         info "Apps that were open keep their old colors until restarted."
     fi
 }
@@ -1903,6 +1988,11 @@ main() {
     fi
     if ((CLOSE_APPS && CONFIGS_CHANGED)); then
         restart_apps
+    fi
+    # Before the shell's started again, if it was stopped: it comes up on the
+    # reloaded config.
+    if ((RELOAD_HYPRLAND && DOTFILES_INSTALLED && !APPS_RESTARTED)); then
+        reload_hyprland
     fi
     start_shell
     final_notes
