@@ -617,15 +617,10 @@ Row {
             width: wsBox.height * wsBox.aspect
             color: wsBox.dropTarget ? Theme.fgcolorhover : Config.fillcolor
             border.width: wsBox.exclusiveFullscreen || wsBox.maximizedBorder ? 0 : Config.scaled(2, root.uiScale)
-            // A workspace holding a fullscreen app takes the border
-            // Hyprland gives that app (fgcolorfullscreen) - dimmed the way
-            // fgcolordarklight is to fgcolorlight when it isn't the one
-            // shown on its monitor - so it always reads as more prominent
-            // than one that doesn't, active or not. (One holding a maximized
-            // app draws its two-tone dashes instead - see maximizedBorder.)
+            // The same colors with a fullscreen app on it, whose corner
+            // marks take them (one holding a maximized app draws its
+            // two-tone dashes instead - see maximizedBorder).
             border.color: wsBox.dropTarget ? Theme.fgcolorlight
-                : wsBox.modelData.hasFullscreen
-                ? (wsBox.isActive ? Theme.fgcolorfullscreen : Qt.darker(Theme.fgcolorfullscreen, 1.3))
                 : (wsBox.isActive ? Theme.fgcolor : Theme.fgcolordark)
             radius: 0
             // A window that's fullscreened, off-monitor mid-drag, or
@@ -682,7 +677,9 @@ Row {
                         && !(root.windowDragging && root.dragOverAnywhere && winBox.modelData === root.draggedToplevel)
 
                     color: "transparent"
-                    border.width: Config.scaled(1, root.uiScale)
+                    // None round a fullscreen one, which fills the box: the
+                    // box's corner marks are all its border shows.
+                    border.width: winBox.isFullscreen ? 0 : Config.scaled(1, root.uiScale)
                     // Only lit up fgcolor when BOTH this window is the
                     // focused one ("activated") AND its workspace is the
                     // currently active one on its monitor - a focused

@@ -70,9 +70,6 @@ Singleton {
     // states that are still fgcolorlight-worthy but shouldn't compete with
     // something that's also currently active/selected.
     readonly property color fgcolordarklight: Qt.darker(root.fgcolorlight, 1.3)
-    // What the workspace widget and OSD mark a workspace holding a fullscreen
-    // app with: primary, lighter and less saturated (softer()).
-    readonly property color fgcolorfullscreen: root.softer(root.primary)
     readonly property color fgcolorhover: Qt.darker(root.fgfillcolor, 2.5)
     // The fill of what's picked where its border can be the dark shade
     // (Display's monitors): well below fgcolordark, and solid, so what's
@@ -478,20 +475,6 @@ Singleton {
     function fromOklab(L, a, b, alpha) {
         const rgb = root.oklabToLinear(L, a, b)
         return Qt.rgba(root.linearToSrgb(rgb[0]), root.linearToSrgb(rgb[1]), root.linearToSrgb(rgb[2]), alpha)
-    }
-
-    // c lighter and less saturated: 35% of the way to white in OKLab, at half
-    // the colorfulness (less, if sRGB has no such color - so the hue stays
-    // put). fgcolorfullscreen.
-    function softer(c) {
-        const lab = root.toOklab(c)
-        const L = lab[0] + (1 - lab[0]) * 0.35
-        for (let k = 0.5; k > 0.01; k *= 0.95) {
-            const rgb = root.oklabToLinear(L, lab[1] * k, lab[2] * k)
-            if (rgb.every(v => v >= -0.0001 && v <= 1.0001))
-                return Qt.rgba(root.linearToSrgb(rgb[0]), root.linearToSrgb(rgb[1]), root.linearToSrgb(rgb[2]), c.a)
-        }
-        return root.fromOklab(L, 0, 0, c.a)
     }
 
     function mixOklab(from, to, t) {

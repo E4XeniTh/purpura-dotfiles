@@ -404,7 +404,7 @@ Scope {
 
                             // A window on it fullscreen (fullscreenOf): its border
                             // as the workspace widget draws it - only its corners,
-                            // in the fullscreen color, for real fullscreen (the one
+                            // in the usual color, for real fullscreen (the one
                             // a fullscreen app's just been given too); for one
                             // maximized, a maximized window's own border: the color
                             // in dashes, a very dark shade of it between.
@@ -420,7 +420,7 @@ Scope {
                             DashedBorder {
                                 visible: osdBox.fullscreen === 2
                                 cornersOnly: true
-                                color: Theme.fgcolorfullscreen
+                                color: Theme.fgcolor
                                 thickness: Config.scaled(2, osdWindow.baseScale)
                                 dash: osdWindow.cornerLength
                             }
@@ -458,15 +458,12 @@ Scope {
                 // border rather than under/behind it. Round one with a
                 // window fullscreen (activeFullscreen) it takes after that
                 // box's border, laid over it in the same places: for real
-                // fullscreen its corners only, in the fullscreen color
-                // lightened a little further; for one maximized, dashes in
-                // the lighter shade with the very dark one between.
+                // fullscreen its corners only; for one maximized, dashes
+                // with the very dark shade between - in its usual shade.
                 Rectangle {
                     id: activeHighlight
 
-                    readonly property color tone: osdWindow.activeFullscreen > 0
-                        ? Qt.lighter(Theme.fgcolorfullscreen, 1.2)
-                        : Theme.fgcolorlight
+                    readonly property color tone: Theme.fgcolorlight
 
                     z: 1
                     y: contentRow.y
