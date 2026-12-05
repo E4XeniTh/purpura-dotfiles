@@ -587,8 +587,7 @@ end)
 -- it, the build's) - or one already in, kept: after a Hyprland update rebuilds it, the
 -- Hyprland still running keeps the one it has till the next login. A rebuild of the
 -- plugin itself is likewise only loaded at the next login. Without it (not built yet, or
--- not for this Hyprland), hyprland.lua's "fullscreenrule" border stays: solid, lighter
--- and softer.
+-- not for this Hyprland), a maximized window's border is solid, as any other's.
 
 part("dashed maximized border", function()
     local dir = os.getenv("HOME") .. "/.config/quickshell/helpers/hypr"

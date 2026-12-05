@@ -13,8 +13,7 @@
 // Built by purpura.sh against the Hyprland installed (make -C
 // ~/.config/quickshell/helpers hypr-plugin) and loaded by ~/.config/hypr/purpura.lua -
 // into that Hyprland only, as a plugin's tied to the very Hyprland it was built for.
-// Without it, a maximized window has fullscreenrule's border: solid, the color made
-// lighter and softer.
+// Without it, a maximized window's border is solid, as any other's.
 
 #define WLR_USE_UNSTABLE
 

@@ -308,19 +308,8 @@ pcall(dofile, os.getenv("HOME") .. "/.config/hypr/monitordefault.lua")
         immediate = true,
     })
 
-    -- MAXIMIZED WINDOWS GET A SOFTER BORDER: the highlight color, lighter and less
-    -- saturated. purpura-live.lua keeps this rule's color in step with the one picked
-    -- in Settings > General > Style, whatever it says here. With purpura's Hyprland
-    -- plugin loaded (purpura.lua, A maximized window's border, dashed), the border's
-    -- dashed instead - active_border's colors and a very dark shade of them - and this
-    -- color's only what it falls back to.
-    hl.window_rule({
-        name = "fullscreenrule",
-        match = {
-            fullscreen_state_internal = 1,
-        },
-        border_color = "rgb(B289EC)",
-    })
+    -- A maximized window's border is dashed - purpura.lua's (A maximized window's border,
+    -- dashed) - in the border colors above, so it needs no rule of its own here.
 
     -- KITTY STARTS AS FLOATING WINDOW
     -- Settings > General > Windows lists this as kitty's, and takes it over - turning

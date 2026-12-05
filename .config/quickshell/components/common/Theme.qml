@@ -70,10 +70,8 @@ Singleton {
     // states that are still fgcolorlight-worthy but shouldn't compete with
     // something that's also currently active/selected.
     readonly property color fgcolordarklight: Qt.darker(root.fgcolorlight, 1.3)
-    // The border Hyprland gives a maximized window (hyprland.lua's
-    // "fullscreenrule", handed over from here as the color fades - see
-    // handFullscreen()), and the workspace widget a box holding a maximized
-    // or fullscreen one: primary, lighter and less saturated (softer()).
+    // What the workspace widget and OSD mark a workspace holding a fullscreen
+    // app with: primary, lighter and less saturated (softer()).
     readonly property color fgcolorfullscreen: root.softer(root.primary)
     readonly property color fgcolorhover: Qt.darker(root.fgfillcolor, 2.5)
     // The fill of what's picked where its border can be the dark shade
@@ -182,7 +180,6 @@ Singleton {
         root.fadeProgress = 1
         root.bordersFollow = true
         if (!bordersTimer.running) bordersTimer.start()
-        fullscreenTimer.restart()
     }
 
     function fadeTowards(hex) {
@@ -190,7 +187,6 @@ Singleton {
         root.picked = hex
         root.bordersFollow = true
         fade.restart()
-        fullscreenTimer.restart()
     }
 
     // Written by set() and by purpura.sh --install (with the color installed);
@@ -295,48 +291,6 @@ Singleton {
             const lua = root.bordersPending
             root.bordersPending = ""
             if (lua !== "") Qt.callLater(root.runBorders, lua)
-        }
-    }
-
-    // The border hyprland.lua's "fullscreenrule" gives a maximized window, in
-    // the color picked (fgcolorfullscreen's shade of it). Handed over once the
-    // picking settles, not with every frame: Hyprland adds the color to the
-    // rule's others rather than replacing it (see purpura.lua, How apps
-    // open), so this keeps their number down - its own border fade carries
-    // the window there, alongside the shell's. purpura-live.lua hands it over
-    // again after each of Hyprland's reloads. Without a "fullscreenrule" in
-    // hyprland.lua, the rule this names has nothing to match, and does
-    // nothing.
-    Timer {
-        id: fullscreenTimer
-        interval: 150
-        onTriggered: root.handFullscreen(root.picked)
-    }
-
-    function handFullscreen(c) {
-        if (!root.inHyprland) return
-        const lua = 'hl.window_rule({ name = "fullscreenrule", border_color = "rgb('
-            + root.hexOf(root.softer(c)).slice(1) + ')" })'
-        if (fullscreenProcess.running) {
-            root.fullscreenPending = lua
-            return
-        }
-        root.runFullscreen(lua)
-    }
-
-    property string fullscreenPending: ""
-
-    function runFullscreen(lua) {
-        fullscreenProcess.command = ["hyprctl", "eval", lua]
-        fullscreenProcess.running = true
-    }
-
-    Process {
-        id: fullscreenProcess
-        onExited: {
-            const lua = root.fullscreenPending
-            root.fullscreenPending = ""
-            if (lua !== "") Qt.callLater(root.runFullscreen, lua)
         }
     }
 
@@ -528,8 +482,7 @@ Singleton {
 
     // c lighter and less saturated: 35% of the way to white in OKLab, at half
     // the colorfulness (less, if sRGB has no such color - so the hue stays
-    // put). fgcolorfullscreen; ~/.config/hypr/purpura-live.lua works it out
-    // the same way, step for step.
+    // put). fgcolorfullscreen.
     function softer(c) {
         const lab = root.toOklab(c)
         const L = lab[0] + (1 - lab[0]) * 0.35
