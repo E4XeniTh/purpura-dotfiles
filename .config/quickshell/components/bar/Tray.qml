@@ -111,11 +111,15 @@ Rectangle {
                 MouseArea {
                     anchors.fill: parent
 
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
                     onClicked: (mouse) => {
                         if (mouse.button === Qt.LeftButton) {
                             trayItem.modelData.activate()
+                        }
+
+                        if (mouse.button === Qt.MiddleButton) {
+                            trayItem.modelData.secondaryActivate()
                         }
 
                         if (mouse.button === Qt.RightButton) {
@@ -131,7 +135,14 @@ Rectangle {
                                 root.menuScreen = root.screen
                                 root.openMenu = trayItem.modelData.menu
                             } else {
-                                trayItem.modelData.secondaryActivate()
+                                // No menu to show here, so the item's asked
+                                // to open its own - a Wine/Proton app's icon
+                                // (by way of xembedsniproxy) opens the app's
+                                // menu. Quickshell can't ask that itself; see
+                                // helpers/tray-context-menu.sh.
+                                root.closeMenu()
+                                Quickshell.execDetached(["bash", Quickshell.shellDir + "/helpers/tray-context-menu.sh",
+                                                         trayItem.modelData.id ?? "", trayItem.modelData.title ?? ""])
                             }
                         }
                     }

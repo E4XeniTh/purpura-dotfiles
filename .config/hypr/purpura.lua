@@ -577,6 +577,33 @@ part("layer rules", function()
 end)
 
 --#######################################################################################
+--## TRAY ICONS FROM X11 APPS                                                           #
+--#######################################################################################
+-- Wine and Proton apps (Bottles', Steam's) and other X11 ones put their tray icons in
+-- the old XEmbed tray, and xembedsniproxy (hyprland.lua starts it) hands each to the
+-- bar's tray as an ordinary item. It holds the icons in a window of its own, which it
+-- moves under the mouse to pass a click on (a right click too - see
+-- components/bar/Tray.qml). KWin keeps that window out of sight; Hyprland draws it, a
+-- black box on whichever workspace was on view when the app started. So: none of it
+-- drawn, never focused, and floating so it takes no room from tiled windows - but left
+-- wherever xembedsniproxy puts it, or the clicks miss the icon.
+
+part("xembedsniproxy's window", function()
+    hl.window_rule({
+        name  = "xembedsniproxy-hidden",
+        match = { class = "^(xembedsniproxy)$" },
+        float            = true,
+        opacity          = "0",
+        border_size      = 0,
+        no_blur          = true,
+        no_shadow        = true,
+        no_anim          = true,
+        no_focus         = true,
+        no_initial_focus = true,
+    })
+end)
+
+--#######################################################################################
 --## A MAXIMIZED WINDOW'S BORDER, DASHED                                                #
 --#######################################################################################
 -- A maximized window's border is dashed: the highlight color (hyprland.lua's active

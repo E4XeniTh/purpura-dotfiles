@@ -37,7 +37,7 @@ out to be copied straight into place.
 | **Sound** | Settings tab with the playback and recording devices - right click makes one the default, scrolling changes its volume, middle click renames it for the shell only (the bar's volume menu uses the name too) - and a volume mixer for the apps playing |
 | **Connections** | Settings tab with everything this computer connects through as a directory tree, an icon on every row: user@host branches into its devices (Solaar, Wi-Fi, Bluetooth, ZeroTier, Ethernet), each into what's connected through it (Logitech peripherals, remembered and connected Wi-Fi networks, paired Bluetooth devices, ZeroTier networks, the wired connection). Borders show the state - lit for connected, brighter for connected and remembered, dark for remembered or disabled - and anything with a battery (a laptop, a mouse, a controller) gets a segmented bar beside its row showing its charge, red when low. Left click shows its details on the right (addresses, signal, live traffic, a Wi-Fi network search to join, nearby Bluetooth devices to pair...), middle click renames it for the shell only, right click disables/disconnects it; one that's only remembered is forgotten from its details. Solaar is asked often while the tab is open, and otherwise once as the shell starts and every 5 minutes while neither the dashboard nor Settings is open, so its devices are there the first time the tab opens |
 | **Power menu** | Shutdown / reboot / suspend / logout / lock. Right-click one to run it later (a hint in the screen's bottom right corner says so; not while one's already waiting): type a number, pick Hours or Minutes, Enter (Escape or a click outside backs out). While it waits, the menu shows the time left above the buttons, with an X to cancel, and its button in red |
-| **Tray** | System tray with a themed right-click menu per item |
+| **Tray** | System tray with a themed right-click menu per item; middle click is the item's secondary action. An icon with no menu of its own - a Wine/Proton app's, through `xembedsniproxy` - opens the app's own menu on a right click (`helpers/tray-context-menu.sh`) |
 
 Also included: the Hyprland config (`hypr/`), and configs for kitty,
 fish, rofi, fastfetch, GTK, ZapZap, hyprpolkitagent's password dialog
@@ -629,7 +629,7 @@ package lists are the exact set):
 - `jq`
 - `curl`
 - `pam`
-- `xembedsniproxy` (AUR) - (useful if you emulate windows applications through Wayland)
+- `xembedsniproxy` (AUR) - (useful if you emulate windows applications through Wayland) - puts Wine/Proton apps' tray icons in the bar's tray. `hypr/purpura.lua` keeps the window it holds them in out of sight (Hyprland would draw it as a black box)
 - `kservice` - `kbuildsycoca6`, run at login so KDE apps like Dolphin see installed apps
 - `networkmanager` - provides `nmcli`, which the Connections tab also uses for addresses, DNS and the Wi-Fi access point's details, and to detect a ZeroTier interface (`Quickshell.Networking` never sees it directly); `iproute2`'s `ip` gives the addresses and routes
 - `zerotier-one` (AUR, optional, not installed by `purpura.sh`) - only if you actually use ZeroTier; its `zt*` interface shows up via `nmcli` on its own, nothing here calls `zerotier-cli` (it needs root and isn't used). The Connections tab starts and stops `zerotier-one.service` through systemctl, which asks for your password
