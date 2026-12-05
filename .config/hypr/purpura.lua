@@ -193,7 +193,7 @@ end)
 -- A window that's the only one on its workspace isn't let be maximized. A maximize bind
 -- (one made with hl.dsp.window.fullscreen({ mode = "maximized" }), as
 -- hyprland.lua.example's META + W and Settings > Shortcuts' Maximize are) does nothing
--- on one, though it still takes one that's maximized out of it. Maximized any other
+-- on one - fullscreen or not - though it still takes one that's maximized out of it. Maximized any other
 -- way (the app itself asking, or a window rule, Settings > General > Windows'
 -- "maximized" among them), it's taken back out a moment later; and one left on its
 -- own while maximized, the others there closed or moved off, comes out of it too.
@@ -233,7 +233,8 @@ part("no maximizing a window on its own", function()
             action = function()
                 local ok, err = pcall(function()
                     local window = type(opts.window) == "string" and hl.get_window(opts.window) or hl.get_active_window()
-                    if isObject(window) and (window.fullscreen or 0) == 0 and alone(window) then return end
+                    -- Fullscreen too: it'd go from that to maximized, alone.
+                    if isObject(window) and (window.fullscreen or 0) ~= 1 and alone(window) then return end
                     hl.dispatch(maximize)
                 end)
                 if not ok then report(NAME, err) end
