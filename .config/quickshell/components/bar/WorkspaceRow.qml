@@ -711,13 +711,13 @@ Row {
             }
 
             // The border of one holding a maximized window (see
-            // maximizedBorder): the color in dashes, dimmed the same way when
-            // it isn't the one shown on its monitor, with the very dark shade
-            // between them.
+            // maximizedBorder): the box's own border color in dashes - dark
+            // when it isn't the one shown on its monitor, as any box's - with
+            // the very dark shade between them.
             DashedBorder {
                 z: 5
                 visible: wsBox.maximizedBorder
-                color: wsBox.isActive ? Theme.fgcolor : Qt.darker(Theme.fgcolor, 1.3)
+                color: wsBox.border.color
                 gapColor: Theme.fgcolorselected
                 thickness: Config.scaled(2, root.uiScale)
                 dash: Config.scaled(6, root.uiScale)
