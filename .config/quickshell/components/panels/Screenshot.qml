@@ -7,6 +7,7 @@ import QtQuick.Layouts
 
 import "../../Config.js" as Config
 import "../common"
+import "../common/HyprlandWindows.js" as HyprlandWindows
 
 // Custom interactive screenshot picker - META + X opens it (bound via
 // hyprland.lua's `hl.bind(mainMod .. " + X", hl.dsp.global("quickshell:screenshot"))`).
@@ -184,12 +185,13 @@ Scope {
                 const monById = {}
                 for (const m of root.monitors) monById[m.id] = m
 
-                // Only windows that are actually mapped, not hidden, and
+                // Only windows that are actually mapped, not hidden (nor
+                // xembedsniproxy's, never drawn - see HyprlandWindows.js), and
                 // on the workspace CURRENTLY SHOWING on their monitor -
                 // hyprctl clients lists every window on every workspace,
                 // including ones nowhere near visible right now.
                 root.clients = parsed.filter(c => {
-                    if (!c.mapped || c.hidden) return false
+                    if (!c.mapped || c.hidden || HyprlandWindows.unseen(c)) return false
                     const mon = monById[c.monitor]
                     if (!mon) return false
                     return c.workspace && mon.activeWorkspace && c.workspace.id === mon.activeWorkspace.id

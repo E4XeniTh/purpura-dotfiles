@@ -26,6 +26,9 @@ if type(shared) ~= "table" then error("run by purpura.lua, not on its own", 0) e
 local mainMod = shared.mainMod
 local report = shared.reporter("workspace.lua")
 local isObject, pair, contains = shared.isObject, shared.pair, shared.contains
+-- xembedsniproxy's never-drawn window isn't one, and isn't counted (see purpura.lua).
+local unseen = shared.unseen or function() return false end
+local windowCount = shared.windowCount or function(ws) return isObject(ws) and ws.windows or 0 end
 local windowUnderCursor = shared.windowUnderCursor
 
 local function part(name, fn)
@@ -344,7 +347,7 @@ part("dropping a window on a workspace", function()
                 local best, bestRank, bestHistory
                 for _, window in ipairs(hl.get_windows({ mapped = true })) do
                     local workspace = window.workspace
-                    if not window.hidden and workspace and workspaceSelector(workspace) == box.workspace then
+                    if not window.hidden and not unseen(window) and workspace and workspaceSelector(workspace) == box.workspace then
                         local fullscreen = (window.fullscreen or 0) > 0
                         local wx, wy = pair(window.at, "x", "y")
                         local ww, wh = pair(window.size, "x", "y")
@@ -1447,7 +1450,7 @@ part("workspaces", function()
         local current = monitor.active_workspace
         local e = isObject(current) and register(current) or nil
         if e and e.type ~= "pinned" and e.number >= FIRST then
-            local others = (current.windows or 0) - (here == current.id and 1 or 0)
+            local others = windowCount(current) - (here == current.id and 1 or 0)
             if others <= 0 then
                 e.type, e.window = kind, window.address
                 e.app = type(app) == "string" and app ~= "" and app:sub(1, 256) or nil
@@ -1477,7 +1480,7 @@ part("workspaces", function()
         for _, ws in ipairs(live()) do
             if isObject(ws.monitor) and ws.monitor.name == name then
                 local e = register(ws)
-                list[#list + 1] = { id = ws.id, number = e and e.number or ws.id, windows = ws.windows or 0 }
+                list[#list + 1] = { id = ws.id, number = e and e.number or ws.id, windows = windowCount(ws) }
             end
         end
         table.sort(list, function(a, b) return a.number < b.number end)
@@ -1756,7 +1759,7 @@ part("workspaces of their own", function()
                 local monitor = workspace and isObject(workspace.monitor) and workspace.monitor or window.monitor
                 if not isObject(monitor) or not monitor.name then return end
                 local here = workspace and workspace.id or nil
-                if here and not workspace.special and book.unmanaged(here) and (workspace.windows or 0) <= 1 then return end
+                if here and not workspace.special and book.unmanaged(here) and windowCount(workspace) <= 1 then return end
                 local target
                 for _, ws in ipairs(book.onMonitor(monitor.name)) do
                     if ws.id ~= here and ws.windows == 0 and book.unmanaged(ws.id) then

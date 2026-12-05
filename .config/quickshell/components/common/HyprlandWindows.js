@@ -9,7 +9,15 @@
 // it out of that list. `toplevels` is Hyprland.toplevels.values.
 function on(toplevels, workspace) {
     if (!workspace || !toplevels) return []
-    return toplevels.filter(t => same(t.workspace, workspace))
+    return toplevels.filter(t => same(t.workspace, workspace) && !unseen(t.lastIpcObject))
+}
+
+// xembedsniproxy's window, holding X11 (Wine/Proton) apps' tray icons: Hyprland
+// never draws it (hypr/purpura.lua's TRAY ICONS FROM X11 APPS), so to the shell it's
+// no window - on no workspace, picked by nothing, no app. `client` is a toplevel's
+// lastIpcObject or a `hyprctl clients -j` entry.
+function unseen(client) {
+    return !!client && (client.class === "xembedsniproxy" || client.initialClass === "xembedsniproxy")
 }
 
 // The same workspace: the same one, or numbered alike (Quickshell can hold two

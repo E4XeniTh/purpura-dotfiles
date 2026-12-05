@@ -6,6 +6,7 @@ import Quickshell.Widgets
 import Quickshell.Hyprland
 import "../../Config.js" as Config
 import "../common"
+import "../common/HyprlandWindows.js" as HyprlandWindows
 import "controls"
 import "WindowRulesLogic.js" as Logic
 
@@ -134,6 +135,7 @@ ColumnLayout {
         const out = []
         for (const toplevel of Hyprland.toplevels.values) {
             const ipc = toplevel.lastIpcObject || {}
+            if (HyprlandWindows.unseen(ipc)) continue
             const app = String(ipc.initialClass || ipc.class || "")
             if (!Logic.validApp(app) || seen[app] || root.rules.some(r => r.app === app)) continue
             seen[app] = true

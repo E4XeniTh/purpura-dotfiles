@@ -66,6 +66,27 @@ local function contains(x, y, w, h, cursor)
     return cursor.x >= x and cursor.x < x + w and cursor.y >= y and cursor.y < y + h
 end
 
+-- xembedsniproxy's window, which holds X11 apps' tray icons and is never drawn (see
+-- TRAY ICONS FROM X11 APPS): no window at all as far as this file and workspace.lua
+-- go - not one under the mouse to close or pick up, nor one that keeps another
+-- company on its workspace or the workspace from being empty.
+local function unseen(window)
+    return isObject(window) and window.class == "xembedsniproxy"
+end
+
+-- How many windows a workspace holds, an unseen one not counted.
+local function windowCount(workspace)
+    if not isObject(workspace) then return 0 end
+    local n = workspace.windows or 0
+    if n == 0 then return 0 end
+    local ok, windows = pcall(hl.get_workspace_windows, tostring(workspace.id))
+    if not ok or type(windows) ~= "table" then return n end
+    for _, window in ipairs(windows) do
+        if unseen(window) then n = n - 1 end
+    end
+    return math.max(n, 0)
+end
+
 -- Hyprland can't say which window is on top, so this goes by the order it draws them
 -- in: a shown special workspace over the rest, pinned windows over the rest of theirs,
 -- then - with a fullscreen or maximized window there - the floating windows it lets
@@ -80,7 +101,7 @@ local function windowUnderCursor(cursor)
     local best, bestRank, bestHistory
     for _, window in ipairs(hl.get_windows({ mapped = true })) do
         local workspace = window.workspace
-        if window.visible ~= false and not window.hidden and workspace and workspace.visible then
+        if window.visible ~= false and not window.hidden and not unseen(window) and workspace and workspace.visible then
             local x, y = pair(window.at, "x", "y")
             local w, h = pair(window.size, "x", "y")
             if contains(x, y, w, h, cursor) then
@@ -182,6 +203,8 @@ part("workspace.lua", function()
         isObject = isObject,
         pair = pair,
         contains = contains,
+        unseen = unseen,
+        windowCount = windowCount,
         windowUnderCursor = windowUnderCursor,
         closeOnWidget = function(fn) widgetUnderCursor = fn end,
     })
@@ -211,7 +234,7 @@ part("no maximizing a window on its own", function()
 
     local function alone(window)
         local workspace = isObject(window) and window.workspace
-        return isObject(workspace) and not workspace.special and workspace.windows == 1
+        return isObject(workspace) and not workspace.special and windowCount(workspace) == 1
     end
 
     -- The binds (see above): each maximize action as it's made, with what it was made
@@ -586,7 +609,10 @@ end)
 -- components/bar/Tray.qml). KWin keeps that window out of sight; Hyprland draws it, a
 -- black box on whichever workspace was on view when the app started. So: none of it
 -- drawn, never focused, and floating so it takes no room from tiled windows - but left
--- wherever xembedsniproxy puts it, or the clicks miss the icon.
+-- wherever xembedsniproxy puts it, or the clicks miss the icon. Nor is it counted as a
+-- window, here (unseen() above) or in the shell (components/common/HyprlandWindows.js):
+-- its workspace still looks empty in the workspace widget, and is empty to Next
+-- unmanaged workspace and the rest.
 
 part("xembedsniproxy's window", function()
     hl.window_rule({
