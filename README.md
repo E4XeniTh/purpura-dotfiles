@@ -629,7 +629,7 @@ package lists are the exact set):
 - `jq`
 - `curl`
 - `pam`
-- `xembedsniproxy` (AUR) - (useful if you emulate windows applications through Wayland) - puts Wine/Proton apps' tray icons in the bar's tray. `hypr/purpura.lua` keeps the window it holds them in out of sight (Hyprland would draw it as a black box), and nothing in the shell counts it as a window - its workspace still looks, and is, empty
+- `xembedsniproxy` (AUR) - (useful if you emulate windows applications through Wayland) - puts Wine/Proton apps' tray icons in the bar's tray. `hypr/purpura.lua` keeps the window it holds them in out of sight (Hyprland would draw it as a black box), and nothing in the shell counts it as a window - its workspace still looks, and is, empty. The shell registers its icons again as it starts (`helpers/tray-register-xembed.sh`): kded6, which KDE apps like Dolphin start, takes the tray over when the shell restarts, and xembedsniproxy doesn't notice
 - `kservice` - `kbuildsycoca6`, run at login so KDE apps like Dolphin see installed apps
 - `networkmanager` - provides `nmcli`, which the Connections tab also uses for addresses, DNS and the Wi-Fi access point's details, and to detect a ZeroTier interface (`Quickshell.Networking` never sees it directly); `iproute2`'s `ip` gives the addresses and routes
 - `zerotier-one` (AUR, optional, not installed by `purpura.sh`) - only if you actually use ZeroTier; its `zt*` interface shows up via `nmcli` on its own, nothing here calls `zerotier-cli` (it needs root and isn't used). The Connections tab starts and stops `zerotier-one.service` through systemctl, which asks for your password

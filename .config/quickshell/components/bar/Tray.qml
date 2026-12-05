@@ -78,6 +78,17 @@ Rectangle {
         function hide(): void { root.closeMenu() }
     }
 
+    // Wine/Proton apps' icons (by way of xembedsniproxy) registered again with
+    // whichever tray watcher is running, as the shell starts: kded6 takes the
+    // watcher over as the shell's last process ends, and xembedsniproxy doesn't
+    // notice, so they'd be missing till the app restarts. Once, from the
+    // primary screen's Tray; a reload's run again is harmless. See
+    // helpers/tray-register-xembed.sh.
+    Component.onCompleted: {
+        if (root.isPrimary)
+            Quickshell.execDetached(["bash", Quickshell.shellDir + "/helpers/tray-register-xembed.sh"])
+    }
+
     Process {
         id: killProcess
     }
