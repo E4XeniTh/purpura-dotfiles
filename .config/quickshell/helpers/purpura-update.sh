@@ -254,16 +254,28 @@ qt_theme() {
 # running keeps the one it has; the next login's loads the new one (purpura.lua).
 # Only where it's been built before.
 hypr_plugin() {
-    local helpers=$HOME/.config/quickshell/helpers built installed header commit
+    local helpers=$HOME/.config/quickshell/helpers built installed header commit deps binary
     local stamp=$helpers/hypr/hyprland-version
     [[ -r $stamp ]] && command -v pkg-config >/dev/null || return 0
     built=$(head -n 1 -- "$stamp")
     installed=$(pkg-config --modversion hyprland 2>/dev/null) || return 0
     header="$(pkg-config --variable=prefix hyprland)/hyprland/src/version.h"
     commit=$(sed -n 's/^#define GIT_COMMIT_HASH *"\(.*\)"/\1/p' "$header" 2>/dev/null)
-    [[ $(<"$stamp") != "$(printf '%s\n%s' "$installed" "$commit")" ]] || return 0
+    deps=$(pkg-config --modversion aquamarine hyprutils hyprgraphics hyprcursor hyprlang 2>/dev/null | paste -sd ' ')
+    binary=$(command -v Hyprland || echo /usr/bin/Hyprland)
+    # Built again for another Hyprland, or the same one rebuilt (Arch does, for
+    # a new aquamarine, hyprutils...): Hyprland won't load a plugin built
+    # against other versions of those.
+    if [[ $(<"$stamp") == "$(printf '%s\n%s\n%s' "$installed" "$commit" "$deps")" ]] \
+        && ! [[ -e $binary && $binary -nt $helpers/hypr/purpura.so ]]; then
+        return 0
+    fi
     say "Hyprland plugin"
-    info "Hyprland went from $built to $installed - rebuilding purpura's Hyprland plugin for it."
+    if [[ $built == "$installed" ]]; then
+        info "Hyprland $installed was rebuilt - rebuilding purpura's Hyprland plugin for it."
+    else
+        info "Hyprland went from $built to $installed - rebuilding purpura's Hyprland plugin for it."
+    fi
     if ! make -C "$helpers" hypr-plugin >/dev/null; then
         warn "Building it failed - maximized windows keep a solid border until it builds: make -C ${helpers/#$HOME/\~} hypr-plugin"
         return 1
