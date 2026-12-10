@@ -788,6 +788,7 @@ install_dotfiles() {
     write_theme_settings
     hand_hypr_borders
     poke_kde_colors
+    set_gnome_interface
     apply_matugen
     refresh_avatar
     DOTFILES_INSTALLED=1
@@ -1157,8 +1158,7 @@ read_live_accent() {
 portal_serves_accent() {
     local ours theirs try
     [[ -x $LIVE_THEME/purpura-themed ]] || return 1
-    if ! gdbus call --session --timeout 3 --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
-        --method org.freedesktop.DBus.GetId >/dev/null 2>&1; then
+    if ! have_session_bus; then
         [[ -f ${XDG_DATA_HOME:-$HOME/.local/share}/xdg-desktop-portal/portals/purpura.portal ]]
         return
     fi
@@ -1263,6 +1263,76 @@ poke_kde_colors() {
             return 0
         fi
     done
+}
+
+# GTK on Wayland takes its theme, icons, cursor and font from GNOME's
+# settings (org.gnome.desktop.interface) - Adwaita unless they're set - and
+# not from gtk-3.0/settings.ini, so they're set to what settings.ini names.
+# And the desktop's said to prefer dark there: the GTK portal hands that on
+# as color-scheme, which Firefox (141 on) goes by over settings.ini's
+# gtk-application-prefer-dark-theme, reading GNOME's unset "default" as
+# light - its GTK dialogs (save, open, print) come up white. purpura-themed
+# answers color-scheme too, ahead of the GTK portal; this is for when it
+# isn't running, and for apps that read GNOME's settings themselves.
+set_gnome_interface() {
+    local schema=org.gnome.desktop.interface ini=$HOME/.config/gtk-3.0/settings.ini
+    local keys pair key value want changed=()
+    command -v gsettings >/dev/null || return 0
+    keys=$(gsettings list-keys "$schema" 2>/dev/null) || return 0
+    if ! have_session_bus; then
+        info "No D-Bus session to set GNOME's interface settings in (GTK's theme on Wayland, and dark) - the next ./purpura.sh --update inside Hyprland does."
+        return 0
+    fi
+    local pairs=(
+        "gtk-theme=$(gtk_setting "$ini" gtk-theme-name)"
+        "icon-theme=$(gtk_setting "$ini" gtk-icon-theme-name)"
+        "cursor-theme=$(gtk_setting "$ini" gtk-cursor-theme-name)"
+        "cursor-size=$(gtk_setting "$ini" gtk-cursor-theme-size)"
+        "font-name=$(gtk_setting "$ini" gtk-font-name)"
+        "color-scheme=prefer-dark"
+    )
+    for pair in "${pairs[@]}"; do
+        key=${pair%%=*} value=${pair#*=}
+        [[ -n $value ]] && grep -qxF -- "$key" <<<"$keys" || continue
+        if [[ $key == cursor-size ]]; then
+            want=$value
+        else
+            # As GVariant text, the way gsettings prints it.
+            want=${value//\\/\\\\}
+            want="'${want//\'/\\\'}'"
+        fi
+        [[ $(gsettings get "$schema" "$key" 2>/dev/null) == "$want" ]] && continue
+        if gsettings set "$schema" "$key" "$want" 2>/dev/null; then
+            changed+=("$key")
+        else
+            warn "Couldn't set GNOME's $key to $value (gsettings set $schema $key \"$want\")."
+        fi
+    done
+    if ((${#changed[@]})); then
+        info "Set GNOME's interface settings to purpura's (${changed[*]}) - GTK reads them on Wayland, and Firefox's dialogs go dark."
+    fi
+}
+
+# KEY's value in a GTK settings.ini's [Settings], or nothing.
+gtk_setting() {
+    [[ -f $1 ]] || return 0
+    awk -v key="$2" '
+        /^[[:space:]]*\[/ { inside = ($0 ~ /^[[:space:]]*\[Settings\][[:space:]]*$/); next }
+        inside {
+            name = $0; sub(/[[:space:]]*=.*/, "", name); gsub(/^[[:space:]]+/, "", name)
+            if (name == key && index($0, "=")) {
+                value = substr($0, index($0, "=") + 1)
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+                print value; exit
+            }
+        }' "$1"
+}
+
+# Whether there's a D-Bus session to talk to - not when installing from a
+# console.
+have_session_bus() {
+    gdbus call --session --timeout 3 --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+        --method org.freedesktop.DBus.GetId >/dev/null 2>&1
 }
 
 # One recolor at a time: an install and --recolor-live, or two of those.

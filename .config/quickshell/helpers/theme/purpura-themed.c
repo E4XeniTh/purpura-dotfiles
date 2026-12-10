@@ -2,11 +2,20 @@
  * purpura-themed: the desktop's accent color, live.
  *
  * A Settings portal backend (org.freedesktop.impl.portal.Settings) that
- * gives one setting, org.freedesktop.appearance accent-color - the
- * standard place apps look for the desktop's accent color - and keeps it on
- * the shell's highlight color: the one picked in Settings > General > Style
- * (themesettings.json, see components/common/Theme.qml), or with none
- * picked, the one purpura.sh installed (Config.js's fgcolor).
+ * gives two settings in org.freedesktop.appearance:
+ *   - accent-color - the standard place apps look for the desktop's accent
+ *     color - kept on the shell's highlight color: the one picked in
+ *     Settings > General > Style (themesettings.json, see
+ *     components/common/Theme.qml), or with none picked, the one purpura.sh
+ *     installed (Config.js's fgcolor);
+ *   - color-scheme, always "prefer dark" (1), as purpura is black. Without
+ *     it the portal only has the GTK portal's answer, GNOME's color-scheme,
+ *     which is "no preference" (0) unless set - and Firefox (141 on) reads
+ *     that as light, over gtk-application-prefer-dark-theme, and opens its
+ *     GTK dialogs (save, open, print) in a light theme: white. libadwaita,
+ *     GTK 4, Chromium and Electron apps, and web pages' prefers-color-scheme
+ *     go by it too. purpura.sh sets GNOME's to "prefer-dark" as well, for
+ *     when this isn't running.
  *
  * When the color's changed, it doesn't jump: SettingChanged goes out about
  * 30 times a second while it fades there, mixed and eased exactly as the
@@ -38,6 +47,8 @@
 #define INTERFACE "org.freedesktop.impl.portal.Settings"
 #define NAMESPACE "org.freedesktop.appearance"
 #define KEY "accent-color"
+#define SCHEME_KEY "color-scheme"
+#define PREFER_DARK 1
 
 #define FRAME_MS 33
 #define DEFAULT_FADE_MS 500
@@ -246,6 +257,8 @@ static void on_method_call(GDBusConnection *connection, const char *sender, cons
         g_variant_get(parameters, "(&s&s)", &ns, &key);
         if (strcmp(ns, NAMESPACE) == 0 && strcmp(key, KEY) == 0)
             g_dbus_method_invocation_return_value(invocation, g_variant_new("(v)", color_variant(shown)));
+        else if (strcmp(ns, NAMESPACE) == 0 && strcmp(key, SCHEME_KEY) == 0)
+            g_dbus_method_invocation_return_value(invocation, g_variant_new("(v)", g_variant_new_uint32(PREFER_DARK)));
         else
             g_dbus_method_invocation_return_dbus_error(invocation, "org.freedesktop.portal.Error.NotFound",
                                                        "Requested setting not found");
@@ -267,6 +280,7 @@ static void on_method_call(GDBusConnection *connection, const char *sender, cons
         if (wanted) {
             g_variant_builder_init(&keys, G_VARIANT_TYPE("a{sv}"));
             g_variant_builder_add(&keys, "{sv}", KEY, color_variant(shown));
+            g_variant_builder_add(&keys, "{sv}", SCHEME_KEY, g_variant_new_uint32(PREFER_DARK));
             g_variant_builder_add(&all, "{sa{sv}}", NAMESPACE, &keys);
         }
         g_dbus_method_invocation_return_value(invocation, g_variant_new("(a{sa{sv}})", &all));

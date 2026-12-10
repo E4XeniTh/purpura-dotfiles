@@ -124,6 +124,12 @@ The installer:
   (`helpers/theme`): it points D-Bus and xdg-desktop-portal at
   `purpura-themed` (see [The highlight color](#the-highlight-color)), and
   GTK 3 at its module
+- sets GNOME's interface settings (`gsettings`, `org.gnome.desktop.interface`)
+  to the theme, icons, cursor and font `gtk-3.0/settings.ini` names - on
+  Wayland GTK reads those from there, not from `settings.ini` - and the
+  desktop to prefer dark. Firefox goes by that (through the portal) for its
+  own GTK dialogs - save, open, print - and with no preference set they
+  come up white
 - stops hyprpaper and starts purpura's wallpaper in its place, carrying
   over what hyprpaper showed (see [The wallpaper](#the-wallpaper))
 - if you changed the color from inside Hyprland, **closes everything that's
@@ -278,7 +284,10 @@ fades to it in half a second:
   accent color; the installer leaves that line out where GTK 4 can't fill
   it in (older GTK, or the portal not answering with `purpura-themed`'s
   color). libadwaita (GNOME) apps may round it to the nearest of their own
-  accent colors where they draw it themselves.
+  accent colors where they draw it themselves. `purpura-themed` also tells
+  apps the desktop prefers dark (the portal's `color-scheme`), ahead of the
+  GTK portal's "no preference": Firefox, libadwaita, Chromium and Electron
+  apps go by it, and so do pages' `prefers-color-scheme`.
 - **GTK 3** apps follow through a GTK module (`gtk-3.0/settings.ini`'s
   `gtk-modules`), which moves the colors of `gtk-3.0`'s stylesheets to the
   accent color as it changes.
