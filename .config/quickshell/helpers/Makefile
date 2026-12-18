@@ -1,7 +1,7 @@
 CC ?= cc
 CFLAGS ?= -O2 -Wall -Wextra
 
-all: auth cava_bridge idle_inhibit theme
+all: auth cava_bridge idle_inhibit bt_agent theme
 
 auth: auth.c
 	$(CC) $(CFLAGS) -o auth auth.c -lpam
@@ -17,6 +17,11 @@ cava_bridge: cava_bridge.c
 # idle_inhibit.c) - sd-bus, from libsystemd (systemd-libs).
 idle_inhibit: idle_inhibit.c
 	$(CC) $(CFLAGS) -o idle_inhibit idle_inhibit.c $$(pkg-config --cflags --libs libsystemd)
+
+# Settings > Connections' Bluetooth pairing agent (see bt_agent.c) - GDBus,
+# from GLib.
+bt_agent: bt_agent.c
+	$(CC) $(CFLAGS) -o bt_agent bt_agent.c $$(pkg-config --cflags --libs gio-2.0)
 
 # The live highlight color (see theme/): purpura-themed, which serves the
 # shell's color to the desktop as its accent color, and what makes GTK 3 and Qt
@@ -89,7 +94,7 @@ hypr-plugin:
 
 .PHONY: all clean theme theme-daemon theme-gtk3 theme-qt wallpaper hypr-plugin
 clean:
-	rm -f auth cava_bridge idle_inhibit theme/purpura-themed theme/libpurpura-gtk3-module.so
+	rm -f auth cava_bridge idle_inhibit bt_agent theme/purpura-themed theme/libpurpura-gtk3-module.so
 	rm -f theme/qt/plugins/platformthemes/libpurpura.so theme/qt/plugins/qt-version
 	rm -f ../wallpaper/recolor.frag.qsb ../wallpaper/edges.frag.qsb
 	rm -f hypr/purpura.so hypr/hyprland-version hypr/purpura.so.new hypr/hyprland-version.new

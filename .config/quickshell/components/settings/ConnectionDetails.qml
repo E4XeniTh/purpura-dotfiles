@@ -16,6 +16,12 @@ import "ConnectionsLogic.js" as Logic
 // a searchable list of the networks in range to join, and for a Bluetooth
 // adapter, the devices nearby to pair.
 //
+// A new Wi-Fi network is joined through helpers/wifi-join.sh (nmcli), which
+// gives it a profile with its password in it. Bluetooth pairs through
+// helpers/bt_agent (BluetoothAgent.qml), and whatever a device asks on the
+// way - a code to compare, one to type - is asked at the top of this panel,
+// whichever box is picked.
+//
 // An interface's addresses, routes and DNS come from `ip -j` and nmcli every
 // few seconds, and its traffic from /sys/class/net/<name>/statistics every
 // second - only while it's picked and the tab is open.
@@ -348,6 +354,12 @@ Item {
             add("Trusted", root.yesNo(r.trusted))
             if (r.blocked) add("Blocked", "yes")
             if (root.node.battery >= 0) add("Battery", root.page.percent(root.node.battery) + (root.node.charging ? " · charging" : ""))
+            // Just paired from here (helpers/bt_agent).
+            if (root.agent && !r.connected) {
+                const stage = root.agent.stageOf(r.address)
+                if (stage === "connecting") add("Just paired", "connecting…")
+                else if (stage === "connectFailed") add("Just paired", "but couldn't connect: " + root.agent.messageOf(r.address))
+            }
             add("Adapter", r.adapter ? r.adapter.name : "")
             break
         case "ztService":
@@ -448,7 +460,10 @@ Item {
             break
         case "connect":
             if (root.kind === "wifiNetwork") root.join(root.ref)
-            else root.page.perform(n, action)
+            else {
+                if (root.kind === "btDevice" && root.agent) root.agent.forget(root.ref.address)
+                root.page.perform(n, action)
+            }
             break
         default:
             root.page.perform(n, action)
@@ -467,27 +482,91 @@ Item {
         if (!root.wifiListShown || !root.page) return []
         const query = root.search.trim().toLowerCase()
         const names = root.page.names
+        // A hidden network has no name to join it by.
         return Logic.sortNetworks(root.wifiDevice.networks.values
+            .filter(n => n.name.length > 0)
             .filter(n => query.length === 0 || n.name.toLowerCase().includes(query)
                 || names.name("wifi:" + n.name, n.name).toLowerCase().includes(query))
             .map(n => ({ net: n, name: n.name, connected: n.connected, signal: n.signalStrength || 0 })))
             .map(e => e.net)
     }
 
-    function needsPassword(net) {
-        return net.security === WifiSecurityType.WpaPsk || net.security === WifiSecurityType.Wpa2Psk || net.security === WifiSecurityType.Sae
+    // What joining it takes (ConnectionsLogic.js's wifiSecurityKind): open,
+    // owe, psk, sae, wep or enterprise - from nmcli's list of what's in range,
+    // or Quickshell's own name for its security while that's not caught up.
+    function securityKind(net) {
+        const ap = root.accessPointFor(net.name)
+        return ap ? Logic.wifiSecurityKind(ap.security) : Logic.wifiSecurityKindFromName(WifiSecurityType.toString(net.security))
     }
 
-    // A network it knows, or an open one, just connects; one wanting a
-    // password asks for it first. Anything else (enterprise, WEP) is left to
-    // NetworkManager, and a failure says why.
+    function needsPassword(net) {
+        return Logic.wifiNeedsPassword(root.securityKind(net))
+    }
+
+    // A network it knows just connects (and asks for its password again if
+    // that's turned down - see onConnectionFailed). A new one is joined
+    // through helpers/wifi-join.sh, its password asked for first when it has
+    // one. Enterprise networks want a username or certificate as well: that's
+    // left to nmtui.
     function join(net) {
         root.joinError = ""
-        if (net.known || !root.needsPassword(net)) {
+        if (net.known) {
             root.joining = null
             net.connect()
-        } else {
+            return
+        }
+        const kind = root.securityKind(net)
+        if (kind === "enterprise") {
+            root.joining = null
+            root.joinError = root.page.names.name("wifi:" + net.name, net.name)
+                + " is a WPA Enterprise network, which needs a username or certificate - set it up with nmtui (or nm-connection-editor) once, and it joins from here after that."
+        } else if (Logic.wifiNeedsPassword(kind)) {
             root.joining = net
+        } else {
+            root.joinWith(net, "")
+        }
+    }
+
+    // The network helpers/wifi-join.sh is joining, and when it last finished.
+    property string joinBusy: ""
+    property real joinEndedAt: 0
+
+    function joinWith(net, password) {
+        if (joinProcess.running || !root.wifiDevice) return
+        const kind = root.securityKind(net)
+        root.joinError = ""
+        root.joining = null
+        root.joinBusy = net.name
+        joinProcess.ssid = net.name
+        joinProcess.displayName = root.page.names.name("wifi:" + net.name, net.name)
+        joinProcess.command = ["bash", Quickshell.shellDir + "/helpers/wifi-join.sh", root.wifiDevice.name, net.name, kind]
+        joinProcess.running = true
+        // The password on stdin, not the command line.
+        if (Logic.wifiNeedsPassword(kind)) joinProcess.write(password + "\n")
+    }
+
+    Process {
+        id: joinProcess
+
+        property string ssid: ""
+        property string displayName: ""
+
+        stdinEnabled: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.joinEndedAt = Date.now()
+                const result = Logic.wifiJoinResult(text, joinProcess.displayName)
+                if (result.ok) return
+                root.joinError = result.message
+                // A wrong password: asked for again.
+                if (result.askAgain && root.wifiDevice)
+                    root.joining = root.wifiDevice.networks.values.find(n => n.name === joinProcess.ssid) || null
+            }
+        }
+
+        onRunningChanged: {
+            if (!joinProcess.running) root.joinBusy = ""
         }
     }
 
@@ -497,6 +576,43 @@ Item {
             .filter(d => !d.paired && !d.connected)
             .slice()
             .sort((a, b) => (b.name.length > 0) - (a.name.length > 0) || (a.name || a.address).localeCompare(b.name || b.address))
+
+    // helpers/bt_agent (BluetoothAgent.qml) pairs when it's running; until
+    // then - or if it isn't built - Quickshell's own pair(), which manages
+    // devices that ask for no code.
+    readonly property var agent: root.page ? root.page.bluetoothAgent : null
+    readonly property bool agentReady: !!root.agent && root.agent.ready
+
+    function pairDevice(device) {
+        if (root.agentReady) root.agent.pair(root.adapter.adapterId, device.address)
+        else device.pair()
+    }
+
+    // The question at the top of the panel: the oldest waiting on an answer,
+    // or else a code to type on the device.
+    readonly property var pairingRequest: root.agent && root.agent.requests.length > 0 ? root.agent.requests[0] : null
+    readonly property var pairingDisplay: !root.pairingRequest && root.agent && root.agent.displays.length > 0 ? root.agent.displays[0] : null
+    readonly property var pairingItem: root.pairingRequest || root.pairingDisplay
+    readonly property bool pairingWantsCode: !!root.pairingRequest && (root.pairingRequest.type === "pin" || root.pairingRequest.type === "passkey")
+
+    function codeValid(text) {
+        if (!root.pairingRequest) return false
+        return root.pairingRequest.type === "passkey" ? /^[0-9]{1,6}$/.test(text) : text.length > 0 && text.length <= 16
+    }
+
+    function answerPairing(accept) {
+        const r = root.pairingRequest
+        if (!r) {
+            if (root.pairingDisplay) root.agent.cancelFor(root.pairingDisplay)
+            return
+        }
+        if (!accept) root.agent.reject(r)
+        else if (root.pairingWantsCode) {
+            if (!root.codeValid(pairingCode.text)) return
+            root.agent.answer(r, pairingCode.text)
+        } else root.agent.answer(r, "yes")
+        pairingCode.text = ""
+    }
 
     // ---------------- pieces ----------------
     // A bordered one-line text field.
@@ -587,6 +703,86 @@ Item {
 
             width: scroller.width
             spacing: Config.scaled(10, root.uiScale)
+
+            // ---------------- Bluetooth: what pairing asks ----------------
+            // At the top whichever box is picked: a phone pairing with this
+            // computer can ask at any moment.
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: Config.scaled(8, root.uiScale)
+                visible: !!root.pairingItem
+                spacing: Config.scaled(8, root.uiScale)
+
+                SectionHeader {
+                    uiScale: root.uiScale
+                    text: "Bluetooth pairing"
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: root.pairingItem ? Logic.bluetoothQuestion(root.pairingRequest ? "request" : "display", root.pairingItem) : ""
+                    textFormat: Text.PlainText
+                    color: Theme.fgcolor
+                    font.family: Config.fontfamily
+                    font.pixelSize: Config.scaled(13, root.uiScale)
+                    wrapMode: Text.Wrap
+                }
+
+                // The code to compare, or to type on the device.
+                Text {
+                    readonly property string code: root.pairingRequest ? (root.pairingRequest.passkey || "")
+                        : root.pairingDisplay ? root.pairingDisplay.code : ""
+
+                    visible: code.length > 0
+                    text: code.length === 6 ? code.slice(0, 3) + " " + code.slice(3) : code
+                    textFormat: Text.PlainText
+                    color: Theme.fgcolorlight
+                    font.family: Config.fontfamily
+                    font.pixelSize: Config.scaled(28, root.uiScale)
+                    font.bold: true
+                    font.letterSpacing: Config.scaled(2, root.uiScale)
+                }
+
+                Field {
+                    id: pairingCode
+
+                    Layout.fillWidth: true
+                    visible: root.pairingWantsCode
+                    placeholder: root.pairingRequest && root.pairingRequest.type === "passkey" ? "The 6-digit code it shows" : "PIN"
+                    onAccepted: root.answerPairing(true)
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Config.scaled(8, root.uiScale)
+
+                    ActionButton {
+                        visible: !!root.pairingRequest
+                        uiScale: root.uiScale
+                        lit: true
+                        enabled: !root.pairingWantsCode || root.codeValid(pairingCode.text)
+                        text: root.pairingRequest && (root.pairingRequest.type === "authorize" || root.pairingRequest.type === "service") ? "Allow" : "Pair"
+                        onClicked: root.answerPairing(true)
+                    }
+
+                    ActionButton {
+                        uiScale: root.uiScale
+                        danger: !!root.pairingRequest && !root.pairingWantsCode
+                        text: !root.pairingRequest ? "Cancel pairing" : root.pairingWantsCode ? "Cancel" : "Reject"
+                        onClicked: root.answerPairing(false)
+                    }
+                }
+
+                // A new question gets a clean field, focused when it wants a code.
+                Connections {
+                    target: root
+
+                    function onPairingRequestChanged() {
+                        pairingCode.text = ""
+                        if (root.pairingWantsCode) pairingCode.focusInput()
+                    }
+                }
+            }
 
             // ---------------- what it is ----------------
             RowLayout {
@@ -832,6 +1028,8 @@ Item {
                         target: networkRow.net
 
                         function onConnectionFailed(reason) {
+                            // helpers/wifi-join.sh says what went wrong with its own.
+                            if (joinProcess.running || Date.now() - root.joinEndedAt < 3000) return
                             if (reason === ConnectionFailReason.NoSecrets && root.needsPassword(networkRow.net)) {
                                 root.joining = networkRow.net
                                 root.joinError = "Wrong or missing password for " + networkRow.displayName + "."
@@ -897,10 +1095,12 @@ Item {
                             }
 
                             ActionButton {
+                                readonly property bool busy: networkRow.net.stateChanging || root.joinBusy === networkRow.net.name
+
                                 Layout.preferredHeight: Config.scaled(28, root.uiScale)
                                 uiScale: root.uiScale
-                                enabled: !networkRow.net.stateChanging
-                                text: networkRow.net.stateChanging ? "…" : networkRow.net.connected ? "Disconnect" : "Connect"
+                                enabled: !busy && (networkRow.net.connected || !joinProcess.running)
+                                text: busy ? "…" : networkRow.net.connected ? "Disconnect" : "Connect"
                                 onClicked: {
                                     if (networkRow.net.connected) networkRow.net.disconnect()
                                     else root.join(networkRow.net)
@@ -931,11 +1131,9 @@ Item {
                             uiScale: root.uiScale
                             text: "Join"
                             lit: true
-                            enabled: passwordField.text.length > 0
+                            enabled: passwordField.text.length > 0 && !joinProcess.running
                             onClicked: {
-                                root.joinError = ""
-                                root.joining = null
-                                networkRow.net.connectWithPsk(passwordField.text)
+                                root.joinWith(networkRow.net, passwordField.text)
                                 passwordField.text = ""
                             }
                         }
@@ -988,21 +1186,25 @@ Item {
                     values: root.nearbyDevices
                 }
 
-                delegate: DashCard {
+                delegate: ColumnLayout {
                     id: nearbyRow
 
                     required property var modelData
 
                     readonly property var device: nearbyRow.modelData
+                    // helpers/bt_agent's pairing of it: "pairing", "failed"...
+                    readonly property string stage: root.agent ? root.agent.stageOf(nearbyRow.device.address) : ""
+                    readonly property bool pairing: nearbyRow.stage === "pairing" || nearbyRow.device.pairing
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Config.scaled(40, root.uiScale)
-                    uiScale: root.uiScale
+                    spacing: Config.scaled(4, root.uiScale)
 
-                    // Paired: trusted, so it can reconnect by itself, and
-                    // connected - it then shows up in the tree.
+                    // Paired through Quickshell's own pair() (no bt_agent):
+                    // trusted, so it can reconnect by itself, and connected -
+                    // it then shows up in the tree. bt_agent does both itself.
                     Connections {
                         target: nearbyRow.device
+                        enabled: !root.agentReady
 
                         function onPairedChanged() {
                             if (!nearbyRow.device.paired) return
@@ -1011,38 +1213,62 @@ Item {
                         }
                     }
 
-                    RowLayout {
-                        anchors {
-                            fill: parent
-                            leftMargin: Config.scaled(10, root.uiScale)
-                            rightMargin: Config.scaled(6, root.uiScale)
-                        }
-                        spacing: Config.scaled(10, root.uiScale)
+                    DashCard {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Config.scaled(40, root.uiScale)
+                        uiScale: root.uiScale
+                        border.color: nearbyRow.pairing ? Theme.fgcolorlight : Theme.fgcolor
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: nearbyRow.device.name.length > 0 ? nearbyRow.device.name : nearbyRow.device.address
-                            textFormat: Text.PlainText
-                            color: Theme.fgcolor
-                            font.family: Config.fontfamily
-                            font.pixelSize: Config.scaled(13, root.uiScale)
-                            elide: Text.ElideRight
-                        }
+                        RowLayout {
+                            anchors {
+                                fill: parent
+                                leftMargin: Config.scaled(10, root.uiScale)
+                                rightMargin: Config.scaled(6, root.uiScale)
+                            }
+                            spacing: Config.scaled(10, root.uiScale)
 
-                        Text {
-                            text: Logic.bluetoothKind(nearbyRow.device.icon)
-                            color: Theme.fgcolorhint
-                            font.family: Config.fontfamily
-                            font.pixelSize: Config.scaled(11, root.uiScale)
-                        }
+                            Text {
+                                Layout.fillWidth: true
+                                text: nearbyRow.device.name.length > 0 ? nearbyRow.device.name : nearbyRow.device.address
+                                textFormat: Text.PlainText
+                                color: Theme.fgcolor
+                                font.family: Config.fontfamily
+                                font.pixelSize: Config.scaled(13, root.uiScale)
+                                elide: Text.ElideRight
+                            }
 
-                        ActionButton {
-                            Layout.preferredHeight: Config.scaled(28, root.uiScale)
-                            uiScale: root.uiScale
-                            enabled: !nearbyRow.device.pairing
-                            text: nearbyRow.device.pairing ? "Pairing…" : "Pair"
-                            onClicked: nearbyRow.device.pair()
+                            Text {
+                                text: Logic.bluetoothKind(nearbyRow.device.icon)
+                                color: Theme.fgcolorhint
+                                font.family: Config.fontfamily
+                                font.pixelSize: Config.scaled(11, root.uiScale)
+                            }
+
+                            // Under way through bt_agent, it can be given up.
+                            ActionButton {
+                                Layout.preferredHeight: Config.scaled(28, root.uiScale)
+                                uiScale: root.uiScale
+                                enabled: !nearbyRow.pairing || nearbyRow.stage === "pairing"
+                                text: nearbyRow.stage === "pairing" ? "Cancel" : nearbyRow.pairing ? "Pairing…" : "Pair"
+                                onClicked: {
+                                    if (nearbyRow.stage === "pairing") root.agent.cancel(root.adapter.adapterId, nearbyRow.device.address)
+                                    else root.pairDevice(nearbyRow.device)
+                                }
+                            }
                         }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: nearbyRow.stage === "pairing" || nearbyRow.stage === "failed"
+                        text: nearbyRow.stage === "pairing"
+                            ? "Pairing… answer on the device if it asks."
+                            : "Couldn't pair: " + (root.agent ? root.agent.messageOf(nearbyRow.device.address) : "")
+                        textFormat: Text.PlainText
+                        color: nearbyRow.stage === "failed" ? Config.fgcolorred : Theme.fgcolorhint
+                        font.family: Config.fontfamily
+                        font.pixelSize: Config.scaled(12, root.uiScale)
+                        wrapMode: Text.Wrap
                     }
                 }
             }
@@ -1064,6 +1290,10 @@ Item {
                 visible: text.length > 0
                 text: root.kind === "ztService" || root.kind === "ztNetwork"
                     ? "Joining and leaving ZeroTier networks needs root: sudo zerotier-cli join <network id>. Stopping or starting the service asks for your password."
+                    : root.kind === "btAdapter" && root.agent && root.agent.unavailable
+                    ? "Devices that show or ask for a code (phones, keyboards) need purpura's pairing helper, which isn't built: make -C ~/.config/quickshell/helpers bt_agent. Until it is, only devices that ask nothing pair from here."
+                    : root.kind === "btAdapter" && root.adapter.enabled && !root.adapter.discoverable
+                    ? "Pairing a phone from the phone's side? Make this computer discoverable first."
                     : root.kind === "solaar" || root.kind === "solaarHub"
                     ? "Read from Solaar every " + (root.page ? root.page.solaarInterval : 15) + " seconds while this page is open. Solaar's own window has the devices' settings."
                     : ""

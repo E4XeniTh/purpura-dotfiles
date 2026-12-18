@@ -962,7 +962,7 @@ toggle_links() {
 # ---------------- helpers ----------------
 build_helpers() {
     local dir=$HOME/.config/quickshell/helpers pam=$HOME/.config/quickshell/pam.d/quickshell-auth
-    say "Lock screen, visualizer and idle helpers"
+    say "Lock screen, visualizer, idle and Bluetooth helpers"
     # Built one at a time so a missing libcava only costs the visualizer.
     if make -C "$dir" auth >/dev/null; then
         info "Built helpers/auth (the lock screen's password check)."
@@ -978,6 +978,11 @@ build_helpers() {
         info "Built helpers/idle_inhibit (keeps auto-lock, auto-dim and auto-suspend off while a video plays)."
     else
         warn "Building helpers/idle_inhibit failed - apps that ask over D-Bus not to go idle (browsers playing a video) won't hold off auto-lock, auto-dim or auto-suspend until it builds: make -C ${dir/#$HOME/\~}"
+    fi
+    if make -C "$dir" bt_agent >/dev/null; then
+        info "Built helpers/bt_agent (pairing Bluetooth devices from Settings > Connections)."
+    else
+        warn "Building helpers/bt_agent failed - Bluetooth devices that show or ask for a code can't be paired from Settings > Connections until it builds: make -C ${dir/#$HOME/\~} bt_agent"
     fi
     if ! cmp -s -- "$pam" /etc/pam.d/quickshell-auth; then
         info "Installing the lock screen's PAM config (needs sudo)."
