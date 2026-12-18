@@ -11,8 +11,9 @@ import "../../wallpaper/WallpaperLogic.js" as Logic
 import "../../wallpaper"
 import "../common"
 
-// The wallpaper carousel: held open with META + Y (hypr/purpura.lua's "Wallpaper
-// carousel", rebindable in Settings > Shortcuts), on the monitor the cursor's on.
+// The wallpaper carousel: held open with META + the key next to X (code:52, Y on
+// QWERTZ and Z on QWERTY - hypr/purpura.lua's "Wallpaper carousel", rebindable in
+// Settings > Shortcuts), on the monitor the cursor's on.
 //
 // Pressing it, the bar and the windows fade out, leaving the wallpaper, which
 // shrinks into a frame on the left - a third of the screen's size - over black.

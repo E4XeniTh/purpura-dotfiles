@@ -18,7 +18,7 @@ import "controls"
 // Dynamic are your own, from one wallpaper folder (a path typed in,
 // PathField.qml) whose images show under it with either: Static shows the
 // one clicked; Dynamic takes turns with them, each ticked to be one of them
-// or not. The wallpaper carousel (META + Y) goes through the same folder's
+// or not. The wallpaper carousel (META + the key next to X) goes through the same folder's
 // images. Each monitor keeps its own, and keeps everything it was set to:
 // going back to Dynamic finds the images picked from the folder as they
 // were left. Static or Dynamic picked without a folder that has images in

@@ -228,9 +228,10 @@ pcall(dofile, os.getenv("HOME") .. "/.config/hypr/monitordefault.lua")
     hl.bind(mainMod .. " + BackSpace", hl.dsp.global("quickshell:manualdim"), { description = "Manual dim" })
     hl.bind(mainMod .. " + minus", hl.dsp.global("quickshell:inputlanguage"), { description = "Next input language" })
     -- Held down: the wallpaper carousel, let go of to close it - purpura.lua's, so only
-    -- with that loaded.
+    -- with that loaded. code:52 is the key next to X (Y on QWERTZ, Z on QWERTY), bound by
+    -- keycode so it's there on any layout.
     if type(hl.dsp.wallpaper) == "table" and hl.dsp.wallpaper.carousel then
-        hl.bind(mainMod .. " + Y", hl.dsp.wallpaper.carousel(), { description = "Wallpaper carousel" })
+        hl.bind(mainMod .. " + code:52", hl.dsp.wallpaper.carousel(), { description = "Wallpaper carousel" })
     end
 
     hl.bind(mainMod .. " + 1", hl.dsp.focus({ workspace = 1 }), { description = "Go to workspace 1" })

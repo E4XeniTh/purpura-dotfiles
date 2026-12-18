@@ -109,7 +109,7 @@ Scope {
 
   WorkspaceOsd { shellScale: uiScaleSetting.value }
 
-  // META + Y, held: the wallpapers the shell knows (WallpaperCache.qml), the
+  // META + the key next to X, held: the wallpapers the shell knows (WallpaperCache.qml), the
   // accent's sliders, and Adaptive color, Mode and Shuffle.
   WallpaperCarousel { shellScale: uiScaleSetting.value; locked: lockScreen.locked }
 

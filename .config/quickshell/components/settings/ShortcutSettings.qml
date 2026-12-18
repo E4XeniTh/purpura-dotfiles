@@ -5,6 +5,7 @@ import "../../Config.js" as Config
 import "../common"
 import "controls"
 import "ShortcutsMouse.js" as MouseLayout
+import "ShortcutsKeyboard.js" as KeyboardLayout
 
 // Settings > Shortcuts: a full-size keyboard, one rectangle per key, and a
 // mouse beside it, with its implicit size fitted around both for
@@ -48,6 +49,10 @@ import "ShortcutsMouse.js" as MouseLayout
 // `locked` included; changing it or the combo makes it one of this tab's binds,
 // which don't carry those options.
 //
+// A bind can be on a keycode rather than a keysym (code:52), to stay on one
+// spot of the keyboard whatever the layout - the wallpaper carousel's is. It
+// shows on that key, under the letter the layout drawn has there.
+//
 // The Global shortcuts action offers what apps have registered with Hyprland,
 // from `hyprctl globalshortcuts -j`, so an app only shows up while it's running.
 // The shell's own are left out, as they already have actions of their own.
@@ -72,9 +77,12 @@ Item {
     implicitHeight: root.keyUnit * root.keyboardUnitsTall - root.keyGap + root.keyboardMargin * 2
 
     // ---------------- layout ----------------
-    // Croatian QWERTZ on an ISO board (hyprland.lua's kb_layout). `sym` is
-    // the keysym name Hyprland binds by, so another layout needs its own
-    // symbols here. Sizes and positions are in key units.
+    // An ISO board, drawn in the layout Hyprland binds by (see
+    // ShortcutsKeyboard.js): its keys' labels and keysyms come from that
+    // layout's keymap once it's read. Until then, or without xkbcli, they're
+    // Croatian QWERTZ's, written below; a key whose keysym is the same there
+    // keeps its label from here (the ¸ printed on Croatian's grave key, say).
+    // Sizes and positions are in key units.
     // The mouse's body starts a key out from the numpad (which ends at 22.5),
     // leaving room for the side buttons sticking out of its left edge.
     readonly property real mouseLeft: 23.5
@@ -82,12 +90,21 @@ Item {
     readonly property real keyboardUnitsTall: 6.25
     readonly property var lockedKeySyms: ["Super_L", "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "ISO_Level3_Shift"]
 
+    // The first layout's keysyms by key name, and every keysym's character -
+    // empty until read (keymapProcess, keysymsProcess).
+    property var layoutSyms: ({})
+    property var keysymChars: ({})
+
     readonly property var keys: {
         const out = []
+        const layoutSyms = root.layoutSyms
+        const chars = root.keysymChars
 
-        // Lays a row out left to right. A number is a gap; a bare string is
-        // both label and keysym; otherwise [label, sym, width, height].
-        function row(startX, y, items) {
+        // Lays a row out left to right. `names` are xkb's for its keys, one
+        // each, in order. A number is a gap; a bare string is both label and
+        // keysym; otherwise [label, sym, width, height].
+        function row(startX, y, names, items) {
+            const keyNames = names.split(" ")
             let x = startX
             for (const item of items) {
                 if (typeof item === "number") {
@@ -96,34 +113,54 @@ Item {
                 }
                 const k = typeof item === "string" ? [item, item] : item
                 const w = k[2] || 1
-                out.push({ label: k[0], sym: k[1], x: x, y: y, w: w, h: k[3] || 1 })
+                const name = keyNames.shift()
+                let label = k[0]
+                let sym = k[1]
+                const live = KeyboardLayout.followsLayout(name) ? layoutSyms[name] : undefined
+                if (live && live.toLowerCase() !== sym.toLowerCase()) {
+                    sym = KeyboardLayout.symForCombo(live)
+                    label = KeyboardLayout.labelOf(live, chars)
+                }
+                out.push({ label: label, sym: sym, code: KeyboardLayout.codeOf(name), x: x, y: y, w: w, h: k[3] || 1 })
                 x += w
             }
         }
 
         // Main block
-        row(0, 0, [["Esc", "Escape"], 1, "F1", "F2", "F3", "F4", 0.5, "F5", "F6", "F7", "F8", 0.5, "F9", "F10", "F11", "F12"])
-        row(0, 1.25, [["¸", "grave"], "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ["'", "apostrophe"], ["+", "plus"], ["Backspace", "BackSpace", 2]])
-        row(0, 2.25, [["Tab", "Tab", 1.75], "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", ["Š", "scaron"], ["Đ", "dstroke"], ["Enter", "Return", 1.25, 2]])
-        row(0, 3.25, [["Caps", "Caps_Lock", 1.75], "A", "S", "D", "F", "G", "H", "J", "K", "L", ["Č", "ccaron"], ["Ć", "cacute"], ["Ž", "zcaron"]])
-        row(0, 4.25, [["Shift", "Shift_L", 1.25], ["<", "less"], "Y", "X", "C", "V", "B", "N", "M", [",", "comma"], [".", "period"], ["-", "minus"], ["Shift", "Shift_R", 2.75]])
-        row(0, 5.25, [["Ctrl", "Control_L", 1.25], ["Super", "Super_L", 1.25], ["Alt", "Alt_L", 1.25], ["Space", "space", 6.25], ["AltGr", "ISO_Level3_Shift", 1.25], 1.25, ["Menu", "Menu", 1.25], ["Ctrl", "Control_R", 1.25]])
+        row(0, 0, "ESC FK01 FK02 FK03 FK04 FK05 FK06 FK07 FK08 FK09 FK10 FK11 FK12",
+            [["Esc", "Escape"], 1, "F1", "F2", "F3", "F4", 0.5, "F5", "F6", "F7", "F8", 0.5, "F9", "F10", "F11", "F12"])
+        row(0, 1.25, "TLDE AE01 AE02 AE03 AE04 AE05 AE06 AE07 AE08 AE09 AE10 AE11 AE12 BKSP",
+            [["¸", "grave"], "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ["'", "apostrophe"], ["+", "plus"], ["Backspace", "BackSpace", 2]])
+        row(0, 2.25, "TAB AD01 AD02 AD03 AD04 AD05 AD06 AD07 AD08 AD09 AD10 AD11 AD12 RTRN",
+            [["Tab", "Tab", 1.75], "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", ["Š", "scaron"], ["Đ", "dstroke"], ["Enter", "Return", 1.25, 2]])
+        row(0, 3.25, "CAPS AC01 AC02 AC03 AC04 AC05 AC06 AC07 AC08 AC09 AC10 AC11 BKSL",
+            [["Caps", "Caps_Lock", 1.75], "A", "S", "D", "F", "G", "H", "J", "K", "L", ["Č", "ccaron"], ["Ć", "cacute"], ["Ž", "zcaron"]])
+        row(0, 4.25, "LFSH LSGT AB01 AB02 AB03 AB04 AB05 AB06 AB07 AB08 AB09 AB10 RTSH",
+            [["Shift", "Shift_L", 1.25], ["<", "less"], "Y", "X", "C", "V", "B", "N", "M", [",", "comma"], [".", "period"], ["-", "minus"], ["Shift", "Shift_R", 2.75]])
+        row(0, 5.25, "LCTL LWIN LALT SPCE RALT COMP RCTL",
+            [["Ctrl", "Control_L", 1.25], ["Super", "Super_L", 1.25], ["Alt", "Alt_L", 1.25], ["Space", "space", 6.25], ["AltGr", "ISO_Level3_Shift", 1.25], 1.25, ["Menu", "Menu", 1.25], ["Ctrl", "Control_R", 1.25]])
 
         // Navigation block
-        row(15.25, 0, [["Print", "Print"], ["Scroll", "Scroll_Lock"], ["Pause", "Pause"]])
-        row(15.25, 1.25, [["Ins", "Insert"], ["Home", "Home"], ["PgUp", "Page_Up"]])
-        row(15.25, 2.25, [["Del", "Delete"], ["End", "End"], ["PgDn", "Page_Down"]])
-        row(16.25, 4.25, [["↑", "Up"]])
-        row(15.25, 5.25, [["←", "Left"], ["↓", "Down"], ["→", "Right"]])
+        row(15.25, 0, "PRSC SCLK PAUS", [["Print", "Print"], ["Scroll", "Scroll_Lock"], ["Pause", "Pause"]])
+        row(15.25, 1.25, "INS HOME PGUP", [["Ins", "Insert"], ["Home", "Home"], ["PgUp", "Page_Up"]])
+        row(15.25, 2.25, "DELE END PGDN", [["Del", "Delete"], ["End", "End"], ["PgDn", "Page_Down"]])
+        row(16.25, 4.25, "UP", [["↑", "Up"]])
+        row(15.25, 5.25, "LEFT DOWN RGHT", [["←", "Left"], ["↓", "Down"], ["→", "Right"]])
 
         // Numpad
-        row(18.5, 1.25, [["Num", "Num_Lock"], ["/", "KP_Divide"], ["*", "KP_Multiply"], ["-", "KP_Subtract"]])
-        row(18.5, 2.25, [["7", "KP_7"], ["8", "KP_8"], ["9", "KP_9"], ["+", "KP_Add", 1, 2]])
-        row(18.5, 3.25, [["4", "KP_4"], ["5", "KP_5"], ["6", "KP_6"]])
-        row(18.5, 4.25, [["1", "KP_1"], ["2", "KP_2"], ["3", "KP_3"], ["Enter", "KP_Enter", 1, 2]])
-        row(18.5, 5.25, [["0", "KP_0", 2], [",", "KP_Separator"]])
+        row(18.5, 1.25, "NMLK KPDV KPMU KPSU", [["Num", "Num_Lock"], ["/", "KP_Divide"], ["*", "KP_Multiply"], ["-", "KP_Subtract"]])
+        row(18.5, 2.25, "KP7 KP8 KP9 KPAD", [["7", "KP_7"], ["8", "KP_8"], ["9", "KP_9"], ["+", "KP_Add", 1, 2]])
+        row(18.5, 3.25, "KP4 KP5 KP6", [["4", "KP_4"], ["5", "KP_5"], ["6", "KP_6"]])
+        row(18.5, 4.25, "KP1 KP2 KP3 KPEN", [["1", "KP_1"], ["2", "KP_2"], ["3", "KP_3"], ["Enter", "KP_Enter", 1, 2]])
+        row(18.5, 5.25, "KP0 KPDL", [["0", "KP_0", 2], [",", "KP_Separator"]])
 
         return out
+    }
+
+    // What a key goes by in a bind: its keysym, and its keycode (code:52),
+    // which a bind made to stay on one spot of the keyboard uses.
+    function keyIds(key) {
+        return (key.more ? root.moreSyms : [key.sym].concat(key.code ? [key.code] : [])).map(s => s.toLowerCase())
     }
 
     // The mouse's parts, in the same units (`more` is its +), and what + offers.
@@ -131,10 +168,20 @@ Item {
     readonly property var moreButtons: MouseLayout.moreButtons()
     readonly property var moreSyms: root.moreButtons.map(b => b.sym)
     readonly property var mouseNames: MouseLayout.namesBySym(root.mouseButtons.concat(root.moreButtons))
+    // And a key bound by its keycode, by its label in the layout drawn.
+    readonly property var comboNames: {
+        const names = Object.assign({}, root.mouseNames)
+        for (const k of root.keys) {
+            if (k.code) names[k.code] = k.label
+        }
+        return names
+    }
 
-    // A combo as it's shown: mouse parts by name ("SUPER + Left button").
+    // A combo as it's shown: mouse parts by name ("SUPER + Left button"), a
+    // key bound by keycode by its label ("SUPER + code:52" is "SUPER + Y" on
+    // QWERTZ, "SUPER + Z" on QWERTY).
     function prettyCombo(combo) {
-        return MouseLayout.prettyCombo(combo, root.mouseNames)
+        return MouseLayout.prettyCombo(combo, root.comboNames)
     }
 
     // Actions renamed since a bind of them could have been saved here: what that
@@ -200,11 +247,21 @@ Item {
         return parts.sort().concat([key]).join("+")
     }
 
+    // A combo's modifiers alone, as comboKey has them.
+    function comboMods(combo) {
+        return root.comboKey(combo).split("+").slice(0, -1).join("+")
+    }
+
     function comboFromLive(bind) {
         const bits = [[64, "SUPER"], [4, "CTRL"], [8, "ALT"], [1, "SHIFT"], [2, "CAPS"], [16, "MOD2"], [32, "MOD3"], [128, "MOD5"]]
         const parts = bits.filter(b => bind.modmask & b[0]).map(b => b[1])
-        parts.push(bind.key)
+        parts.push(root.keyFromLive(bind))
         return parts.join(" + ")
+    }
+
+    // A bind's key as a combo has it: one bound by keycode as code:<n>.
+    function keyFromLive(bind) {
+        return bind.key || (bind.keycode ? "code:" + bind.keycode : "")
     }
 
     // The end of the call opened by text's first parenthesis, skipping
@@ -263,13 +320,16 @@ Item {
         const defaults = [
             { combo: mod + " + Tab", lua: ["hl.dsp.workspace.next_on_hovered()"] },
             { combo: mod + " + CTRL + Tab", lua: ["hl.dsp.workspace.send_to_empty()", "hl.dsp.workspace.new_on_hovered()"] },
-            // And the wallpaper carousel, purpura.lua's the same way.
-            { combo: mod + " + Y", lua: ["hl.dsp.wallpaper.carousel()"] }
+            // And the wallpaper carousel, purpura.lua's the same way - on the key
+            // right of the ISO key, by keycode, so on the same spot on any layout.
+            { combo: mod + " + code:52", lua: ["hl.dsp.wallpaper.carousel()"], also: [mod + " + Y"] }
         ]
         const bound = Object.keys(found).map(id => found[id])
         for (const d of defaults) {
             const id = root.comboKey(d.combo)
-            if (found[id] !== undefined || d.lua.some(lua => bound.indexOf(lua) !== -1)) continue
+            // `also`: where it was before, which purpura.lua leaves alone too.
+            const taken = [d.combo].concat(d.also || []).some(c => found[root.comboKey(c)] !== undefined)
+            if (taken || d.lua.some(lua => bound.indexOf(lua) !== -1)) continue
             found[id] = d.lua[0]
         }
         return found
@@ -305,12 +365,13 @@ Item {
         const others = []
         const otherAt = {}
         for (const b of root.liveBinds) {
-            if (!b.key || b.mouse || b.catch_all || b.submap) continue
+            const key = root.keyFromLive(b)
+            if (!key || b.mouse || b.catch_all || b.submap) continue
             const combo = root.comboFromLive(b)
             const id = root.comboKey(combo)
             const entry = {
                 combo: combo,
-                key: b.key,
+                key: key,
                 label: root.labelFromLive(b),
                 description: notes[id] !== undefined ? notes[id] : root.descriptionFromLive(b),
                 own: false
@@ -346,7 +407,7 @@ Item {
     property var hoveredKey: null
     readonly property var hoveredHintLines: {
         if (!root.hoveredKey) return []
-        const syms = (root.hoveredKey.more ? root.moreSyms : [root.hoveredKey.sym]).map(s => s.toLowerCase())
+        const syms = root.keyIds(root.hoveredKey)
         return root.allBinds
             .filter(b => b.description && syms.indexOf(b.key.toLowerCase()) !== -1)
             .map(b => root.prettyCombo(b.combo) + ": " + b.description)
@@ -357,7 +418,7 @@ Item {
     // The mouse's more-buttons panel, open instead of a key's.
     property bool pickingButton: false
     readonly property var selectedBinds: root.selectedKey
-        ? root.allBinds.filter(b => b.key.toLowerCase() === root.selectedKey.sym.toLowerCase())
+        ? root.allBinds.filter(b => root.keyIds(root.selectedKey).indexOf(b.key.toLowerCase()) !== -1)
         : []
 
     // The bind form, hidden until + or a bind's Edit is clicked.
@@ -378,13 +439,18 @@ Item {
     readonly property int formGlobalIndex: Math.max(0, root.globalNames.indexOf(root.formGlobal))
     readonly property string formPickedGlobal: root.globalNames[root.formGlobalIndex] || ""
     readonly property var formActionEntry: root.formActions[root.formAction] || root.formActions[0]
+    // The key as the bind being edited has it - by keycode, say - or else
+    // the key's keysym.
+    readonly property string formKey: root.editingBind ? root.editingBind.key : root.selectedKey ? root.selectedKey.sym : ""
     readonly property string formCombo: root.selectedKey ? root.modifierNames
         .filter(m => root.formModifiers.indexOf(m) !== -1)
-        .concat([root.selectedKey.sym])
+        .concat([root.formKey])
         .join(" + ") : ""
-    // A different bind already on the combo, which saving would replace.
+    // A different bind already on the combo, which saving would replace -
+    // the key's binds all being on this key, by keysym or keycode, one with
+    // the same modifiers.
     readonly property var formConflict: root.selectedBinds.find(b =>
-        root.comboKey(b.combo) === root.comboKey(root.formCombo) && !root.isEditing(b)) || null
+        root.comboMods(b.combo) === root.comboMods(root.formCombo) && !root.isEditing(b)) || null
     readonly property bool formCommandEmpty: !!root.formActionEntry.command && commandInput.text.trim().length === 0
     readonly property bool formGlobalEmpty: !!root.formActionEntry.global && root.formPickedGlobal.length === 0
     // What the form opened with, to tell whether the action was changed.
@@ -567,15 +633,18 @@ Item {
             label = root.globalLabel(root.formPickedGlobal)
             lua = "hl.dsp.global(" + root.luaString(root.formPickedGlobal) + ")"
         }
-        root.addBind(root.formCombo, root.selectedKey.sym, label, lua, description, root.editingBind)
+        root.addBind(root.formCombo, root.formKey, label, lua, description, root.editingBind)
         root.closeKey()
     }
 
     // Saves a bind on `combo`, taking the place of whatever's already there
-    // and of `original`, the bind being edited, if it was on another combo.
+    // (on the open key with the same modifiers, by keysym or keycode) and of
+    // `original`, the bind being edited, if it was on another combo.
     function addBind(combo, key, label, lua, description, original) {
         const id = root.comboKey(combo)
-        const replaced = root.allBinds.filter(b => root.comboKey(b.combo) === id || (original && b.combo === original.combo))
+        const replaced = root.allBinds.filter(b => root.comboKey(b.combo) === id
+            || (original && b.combo === original.combo)
+            || (root.selectedBinds.indexOf(b) !== -1 && root.comboMods(b.combo) === root.comboMods(combo)))
         const replacedIds = replaced.map(b => root.comboKey(b.combo))
 
         const removed = root.store.removed.slice()
@@ -644,6 +713,8 @@ Item {
         bindsProcess.running = true
         sourceProcess.running = false
         sourceProcess.running = true
+        devicesProcess.running = false
+        devicesProcess.running = true
         root.refreshGlobals()
     }
 
@@ -656,7 +727,10 @@ Item {
         if (root.active) root.refresh()
         else if (root.selectedKey || root.pickingButton) root.closeKey()
     }
-    Component.onCompleted: root.refresh()
+    Component.onCompleted: {
+        keysymsProcess.running = true
+        root.refresh()
+    }
 
     // Same `cat`-via-Process idiom as ShellSettings.qml: a missing file
     // (first run) is just empty stdout.
@@ -733,6 +807,57 @@ Item {
 
         stdout: StdioCollector {
             onStreamFinished: root.sourceActions = root.parseSourceActions(text)
+        }
+    }
+
+    // The layout drawn: the main keyboard's first (see ShortcutsKeyboard.js).
+    property string keymapArgs: ""
+
+    Process {
+        id: devicesProcess
+        command: ["hyprctl", "devices", "-j"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let keyboard = null
+                try {
+                    const keyboards = JSON.parse(text).keyboards || []
+                    keyboard = keyboards.find(k => k.main) || keyboards[0] || null
+                } catch (e) {
+                    keyboard = null
+                }
+                if (!keyboard) return
+                const first = KeyboardLayout.firstLayout(keyboard)
+                if (!first.layout) return
+                const args = JSON.stringify(first)
+                if (args === root.keymapArgs) return
+                root.keymapArgs = args
+                keymapProcess.running = false
+                keymapProcess.command = KeyboardLayout.compileCommand(first)
+                keymapProcess.running = true
+            }
+        }
+    }
+
+    // Without xkbcli (libxkbcommon's), the keys stay as written above.
+    Process {
+        id: keymapProcess
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const syms = KeyboardLayout.parseKeymap(text)
+                if (Object.keys(syms).length === 0) return
+                if (JSON.stringify(syms) !== JSON.stringify(root.layoutSyms)) root.layoutSyms = syms
+            }
+        }
+    }
+
+    Process {
+        id: keysymsProcess
+        command: ["cat", "/usr/include/xkbcommon/xkbcommon-keysyms.h"]
+
+        stdout: StdioCollector {
+            onStreamFinished: root.keysymChars = KeyboardLayout.parseKeysymChars(text)
         }
     }
 
@@ -947,9 +1072,9 @@ Item {
         property bool hints: true
         readonly property real labelWidth: capLabel.implicitWidth
 
-        readonly property var syms: cap.modelData.more ? root.moreSyms : [cap.modelData.sym]
-        readonly property bool bound: cap.syms.some(s => !!root.boundKeys[s.toLowerCase()])
-        readonly property bool described: cap.syms.some(s => !!root.describedKeys[s.toLowerCase()])
+        readonly property var syms: root.keyIds(cap.modelData)
+        readonly property bool bound: cap.syms.some(s => !!root.boundKeys[s])
+        readonly property bool described: cap.syms.some(s => !!root.describedKeys[s])
         readonly property bool selected: root.selectedKey === cap.modelData || (!!cap.modelData.more && root.pickingButton)
         readonly property bool locked: root.lockedKeySyms.indexOf(cap.modelData.sym) !== -1
 

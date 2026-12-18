@@ -413,7 +413,8 @@ end)
 --#######################################################################################
 --## THE WALLPAPER CAROUSEL                                                             #
 --#######################################################################################
--- "Wallpaper carousel" (META + Y): held, the shell's carousel of wallpapers comes up on
+-- "Wallpaper carousel" (META + code:52 - the key right of the ISO key, Y on QWERTZ and Z
+-- on QWERTY: bound by keycode, so it's next to X on any layout): held, the shell's carousel of wallpapers comes up on
 -- the monitor under the cursor (components/panels/WallpaperCarousel.qml); let go, it
 -- goes. It's hl.dsp.wallpaper.carousel(), so Settings > Shortcuts can put it on another
 -- combo. Pressing it posts "purpura-carousel,open,<monitor>" on Hyprland's event socket
@@ -430,8 +431,10 @@ end)
 -- switched away, say), and so does any key let go once it's been up two minutes.
 --
 -- hyprland.lua.example binds it; a hyprland.lua from before doesn't, so it's bound here
--- once the config has loaded - on META + Y, unless hyprland.lua or shortcuts.lua bound
--- that combo to something (or unbound it), or bound the carousel somewhere else.
+-- once the config has loaded - on META + code:52, unless hyprland.lua or shortcuts.lua
+-- bound that combo to something (or unbound it), or META + Y, where it was before, or
+-- bound the carousel somewhere else. An older hyprland.lua's own META + Y bind of it
+-- purpura.sh moves to code:52.
 
 part("wallpaper carousel", function()
     local SUBMAP = "purpura-carousel"
@@ -533,20 +536,20 @@ part("wallpaper carousel", function()
         table.sort(mods)
         return table.concat(mods, "+") .. "+" .. key
     end
-    local DEFAULT_KEYS = mainMod .. " + Y"
-    local defaultCombo = comboOf(DEFAULT_KEYS)
+    local DEFAULT_KEYS = mainMod .. " + code:52"
+    local defaultCombos = { [comboOf(DEFAULT_KEYS)] = true, [comboOf(mainMod .. " + Y")] = true }
     local used, bound = false, false
 
     local bind = hl.bind
     hl.bind = function(keys, action, ...)
         if action ~= nil and made[action] then bound = true end
-        if type(keys) == "string" and comboOf(keys) == defaultCombo then used = true end
+        if type(keys) == "string" and defaultCombos[comboOf(keys)] then used = true end
         return bind(keys, action, ...)
     end
     local unbind = hl.unbind
     if unbind then
         hl.unbind = function(keys, ...)
-            if type(keys) == "string" and comboOf(keys) == defaultCombo then used = true end
+            if type(keys) == "string" and defaultCombos[comboOf(keys)] then used = true end
             return unbind(keys, ...)
         end
     end

@@ -600,6 +600,39 @@ move_monitors_out() {
     info "hyprland.lua has its monitors set by monitordefault.lua now, so a reload keeps their layout."
 }
 
+# An older hyprland.lua binds the wallpaper carousel on META + Y - next to X
+# on QWERTZ, but by T on QWERTY. It's on code:52 now, that key by keycode, so
+# it's next to X on every layout (the same key as before on QWERTZ): that
+# bind's moved there, the one thing changed in it. One linked to this checkout
+# is changed where it is, as in move_monitors_out.
+move_carousel_by_keycode() {
+    local live=$HOME/.config/hypr/hyprland.lua staged=$STAGE/.config/hypr/hyprland.lua
+    local pattern='(hl\.bind\(mainMod \.\. " \+ )Y(", hl\.dsp\.wallpaper\.carousel\(\))'
+    local file backup
+    if [[ -f $live && $(realpath -m -- "$live") == "$REPO"/* ]]; then
+        file=$(realpath -- "$live")
+    elif [[ -f $staged ]]; then
+        file=$staged
+    elif [[ -f $live ]]; then
+        file=$live
+    else
+        return 0
+    fi
+    grep -qE -- "$pattern" "$file" || return 0
+    if [[ $file == "$live" ]]; then
+        mkdir -p -- "$(dirname -- "$staged")"
+        cp -p -- "$live" "$staged"
+        file=$staged
+    elif [[ $file != "$staged" ]]; then
+        backup=$HOME/.config/purpura-backups/$(date +%Y%m%d-%H%M%S)/.config/hypr
+        mkdir -p -- "$backup"
+        cp -p -- "$file" "$backup/hyprland.lua"
+        info "Previous version of hyprland.lua: ${backup/#$HOME/\~}/hyprland.lua"
+    fi
+    sed -i -E 's#'"$pattern"'#\1code:52\2#' -- "$file"
+    info "hyprland.lua binds the wallpaper carousel on the key next to X now, whatever the keyboard layout."
+}
+
 # hyprland.lua is personal, so its live copy is recolored from whatever
 # color it has instead of being replaced. Read from the file itself: the
 # state file also moves on when this one was left alone or edited by hand.
@@ -775,6 +808,7 @@ install_dotfiles() {
     recolor_live_hyprland
     move_off_hyprpaper
     move_monitors_out
+    move_carousel_by_keycode
     apply_live_gtk "$STAGE"
     lock_recolor
     # Before hyprland.lua's replaced: Hyprland reloads the moment it is, and
