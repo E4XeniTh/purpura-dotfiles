@@ -19,7 +19,7 @@
 //     excluded (the folder's images left out, by file name),
 //     interval (seconds), shuffle: dynamic's,
 //     first, firstAt: dynamic's image to show next, by file name - the
-//            wallpaper carousel (META + Y) picks one this way - once for
+//            wallpaper carousel (META + the key next to X) picks one this way - once for
 //            each firstAt (when it was picked, in ms),
 //     fit: "fill" | "fit" | "stretch" - static's and dynamic's }
 // Every field stays when the mode changes, so going back to one finds it

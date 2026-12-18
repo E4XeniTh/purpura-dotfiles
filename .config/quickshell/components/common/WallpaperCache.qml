@@ -10,7 +10,7 @@ import "../../wallpaper/WallpaperLogic.js" as Logic
 // Style > Wallpaper (Static's and Dynamic's both), with a Static image of its
 // own - whichever mode is on now. Each keeps a small copy (a thumbnail, made
 // with ImageMagick) and the colors matugen finds in it, so the wallpaper
-// carousel (META + Y, see panels/WallpaperCarousel.qml) scrolls through a
+// carousel (META + the key next to X, see panels/WallpaperCarousel.qml) scrolls through a
 // folder's images without decoding whole photos, and Follow wallpaper color
 // (Matugen.qml) has a known image's color at once instead of asking matugen
 // again. Each folder's looked in as the shell starts, and again whenever a
