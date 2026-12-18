@@ -40,7 +40,10 @@ import "ConnectionsLogic.js" as Logic
 // NetworkManager), Quickshell.Bluetooth (BlueZ), UPower (the laptop battery)
 // and Dashboard.qml's Solaar poll. ZeroTier's interfaces come from plain
 // `nmcli`, which lists them although NetworkManager doesn't manage them, and
-// its service from systemctl: zerotier-cli itself needs root.
+// its service from systemctl: zerotier-cli itself needs root. A new Wi-Fi
+// network is joined through helpers/wifi-join.sh (nmcli), and Bluetooth
+// devices pair through helpers/bt_agent, BlueZ's pairing agent while the tab's
+// open (BluetoothAgent.qml).
 Item {
     id: root
 
@@ -112,6 +115,50 @@ Item {
 
     function refreshSolaar() {
         if (root.dashboardRoot) root.dashboardRoot.refreshSolaar()
+    }
+
+    // ---------------- Bluetooth pairing ----------------
+    // helpers/bt_agent, while the tab's open (BluetoothAgent.qml): pairing
+    // from the details panel, and the questions a device asks on the way.
+    BluetoothAgent {
+        id: btAgent
+
+        active: root.active
+        onBusyChanged: root.updateRadios()
+        onPaired: (address) => root.selectPaired(address)
+    }
+
+    readonly property var bluetoothAgent: btAgent
+
+    // A device just paired from its adapter's details is picked once it's in
+    // the tree (BlueZ says so a moment after the agent does) - unless
+    // something else has been picked meanwhile.
+    property string pairedAddress: ""
+
+    function selectPaired(address) {
+        root.pairedAddress = address
+        pairedTimeout.restart()
+        root.trySelectPaired()
+    }
+
+    function trySelectPaired() {
+        if (root.pairedAddress.length === 0) return
+        if (!root.selectedNode || root.selectedNode.kind !== "btAdapter") {
+            root.pairedAddress = ""
+            return
+        }
+        const node = root.treeLayout.nodes.find(n => n.kind === "btDevice" && String(n.ref.address).toUpperCase() === root.pairedAddress)
+        if (!node) return
+        root.pairedAddress = ""
+        root.selectedKey = node.key
+    }
+
+    onTreeLayoutChanged: root.trySelectPaired()
+
+    Timer {
+        id: pairedTimeout
+        interval: 10000
+        onTriggered: root.pairedAddress = ""
     }
 
     // ---------------- ZeroTier ----------------
@@ -528,7 +575,9 @@ Item {
         for (const dev of Networking.devices.values) {
             if (dev.type === DeviceType.Wifi) dev.scannerEnabled = dev === scanning
         }
-        const discovering = picked && picked.kind === "btAdapter" ? picked.ref : null
+        // Not while something's being paired: some adapters can't look for
+        // devices and pair one at once.
+        const discovering = picked && picked.kind === "btAdapter" && !btAgent.busy ? picked.ref : null
         for (const a of Bluetooth.adapters.values) {
             const want = a === discovering && a.enabled
             if (a.discovering !== want) a.discovering = want

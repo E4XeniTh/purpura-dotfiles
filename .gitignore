@@ -1,6 +1,7 @@
 .config/quickshell/helpers/auth
 .config/quickshell/helpers/cava_bridge
 .config/quickshell/helpers/idle_inhibit
+.config/quickshell/helpers/bt_agent
 .config/quickshell/helpers/*.o
 
 # Runtime monitor layout, written by ScreenSettings.qml's Set Default

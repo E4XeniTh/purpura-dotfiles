@@ -475,3 +475,138 @@ function band(frequency) {
     if (mhz >= 4900) return "5 GHz"
     return "2.4 GHz"
 }
+
+// ---------------- joining a Wi-Fi network ----------------
+// What a network's security asks of whoever joins it, from nmcli's SECURITY
+// column ("WPA2", "WPA1 WPA2", "WPA2 WPA3", "WPA3", "OWE", "WEP", "WPA2
+// 802.1X", "" or "--" for none): open, owe (open but encrypted), psk (a
+// WPA/WPA2 password - WPA2/WPA3 networks take it too), sae (WPA3 only), wep,
+// or enterprise (a username or certificate: not joined from here).
+function wifiSecurityKind(security) {
+    const s = String(security || "").trim().toUpperCase()
+    if (s.length === 0 || s === "--") return "open"
+    if (s.indexOf("802.1X") !== -1) return "enterprise"
+    if (/\bWPA[12]?\b/.test(s)) return "psk"
+    if (s.indexOf("WPA3") !== -1) return "sae"
+    if (s.indexOf("OWE") !== -1) return "owe"
+    if (s.indexOf("WEP") !== -1) return "wep"
+    return "psk"
+}
+
+// The same from Quickshell's own name for it (WifiSecurityType.toString), for
+// a network nmcli's list hasn't caught up with yet.
+function wifiSecurityKindFromName(name) {
+    const s = String(name || "").toLowerCase()
+    if (/eap|802|enterprise|leap|suite/.test(s)) return "enterprise"
+    if (/sae|wpa3/.test(s)) return "sae"
+    if (/psk|wpa/.test(s)) return "psk"
+    if (/owe/.test(s)) return "owe"
+    if (/wep/.test(s)) return "wep"
+    if (/open|none/.test(s)) return "open"
+    return "psk"
+}
+
+function wifiNeedsPassword(kind) {
+    return kind === "psk" || kind === "sae" || kind === "wep"
+}
+
+// What helpers/wifi-join.sh printed, as something to show: { ok, message,
+// askAgain } - askAgain when it's the password that was wrong.
+function wifiJoinResult(output, networkName) {
+    const lines = String(output || "").split("\n").map(l => l.trim()).filter(l => l.length > 0)
+    const last = lines.length > 0 ? lines[lines.length - 1] : ""
+    if (last === "ok") return { ok: true, message: "", askAgain: false }
+    const text = last.replace(/^error\s*/, "").replace(/^Error:\s*/, "")
+    const name = networkName || "the network"
+    if (text === "password-length")
+        return { ok: false, message: "A WPA password is 8 to 63 characters (or 64 hex digits).", askAgain: true }
+    if (/secrets were required|no secrets|802-1x supplicant|psk: property is invalid|wep-key0: property is invalid|password|4-way handshake/i.test(text))
+        return { ok: false, message: "Wrong password for " + name + ".", askAgain: true }
+    if (/could not be found|not found|no network with ssid/i.test(text))
+        return { ok: false, message: name + " isn't in range any more.", askAgain: false }
+    if (/timeout|timed out/i.test(text))
+        return { ok: false, message: "Joining " + name + " timed out.", askAgain: false }
+    if (/not authorized|permission/i.test(text))
+        return { ok: false, message: "NetworkManager didn't allow it: " + text, askAgain: false }
+    return { ok: false, message: "Couldn't join " + name + (text.length > 0 ? ": " + text : "."), askAgain: false }
+}
+
+// ---------------- pairing a Bluetooth device ----------------
+// A BlueZ error (helpers/bt_agent's "failed" event) as something to show.
+var bluetoothErrors = {
+    "org.bluez.Error.AuthenticationFailed": "the codes didn't match, or it was turned down",
+    "org.bluez.Error.AuthenticationCanceled": "cancelled",
+    "org.bluez.Error.AuthenticationRejected": "the device turned it down",
+    "org.bluez.Error.AuthenticationTimeout": "nothing was answered in time",
+    "org.bluez.Error.ConnectionAttemptFailed": "couldn't reach it - is it still in pairing mode?",
+    "org.bluez.Error.InProgress": "it's already being paired",
+    "org.bluez.Error.DoesNotExist": "it's gone - it may have left pairing mode",
+    "org.freedesktop.DBus.Error.UnknownObject": "it's gone - it may have left pairing mode",
+    "org.freedesktop.DBus.Error.NoReply": "it took too long to answer",
+    "org.freedesktop.DBus.Error.ServiceUnknown": "Bluetooth isn't running"
+}
+
+function bluetoothError(error, message) {
+    if (bluetoothErrors[error]) return bluetoothErrors[error]
+    // BlueZ's own reasons for a failed connect.
+    const m = String(message || "")
+    if (/profile-unavailable/.test(m)) return "it has nothing this computer can connect to (fine for a phone)"
+    if (/page-timeout|host-down/.test(m)) return "it didn't answer - is it on and close by?"
+    if (/already-connected/.test(m)) return "it's already connected"
+    return m.length > 0 ? m : String(error || "it failed")
+}
+
+// What a device asks to use (helpers/bt_agent's "service" question), by the
+// profile's UUID.
+var bluetoothServices = {
+    "0000110a": "audio (playing to it)",
+    "0000110b": "audio",
+    "0000110c": "media controls",
+    "0000110e": "media controls",
+    "0000110d": "audio",
+    "00001108": "a headset's controls",
+    "00001112": "a headset's controls",
+    "0000111e": "hands-free calling",
+    "0000111f": "hands-free calling",
+    "00001124": "input (keyboard, mouse or controller)",
+    "00001812": "input (keyboard, mouse or controller)",
+    "00001105": "sending files",
+    "00001106": "file transfer",
+    "0000112f": "the phone book",
+    "00001132": "messages",
+    "00001116": "network sharing",
+    "00001115": "network sharing",
+    "00001117": "network sharing"
+}
+
+function bluetoothServiceName(uuid) {
+    const u = String(uuid || "").toLowerCase()
+    return bluetoothServices[u.slice(0, 8)] || ("a service (" + u + ")")
+}
+
+// What the details panel asks while pairing (helpers/bt_agent): `kind` is
+// "request" (a question to answer) or "display" (a code to type on the
+// device), `item` the agent's event - its type, the device's name, and for a
+// service its UUID, for a code being typed how many digits are in.
+function bluetoothQuestion(kind, item) {
+    const name = item.name || item.address || "The device"
+    if (kind === "display") {
+        if (item.type === "pin") return "Type this PIN on " + name + ":"
+        const typed = parseInt(item.entered, 10) || 0
+        return "Type this code on " + name + ", then press Enter there" + (typed > 0 ? " (" + typed + " typed so far):" : ":")
+    }
+    switch (item.type) {
+    case "confirm":
+        return "Pair with " + name + "? Only if it shows this same code:"
+    case "authorize":
+        return name + " wants to pair with this computer."
+    case "service":
+        return name + " wants to use " + bluetoothServiceName(item.uuid) + "."
+    case "pin":
+        return "Type the PIN for " + name + " - often 0000 or 1234, or the one in its manual."
+    case "passkey":
+        return "Type the 6-digit code " + name + " shows."
+    default:
+        return name + " is asking something this can't answer."
+    }
+}
