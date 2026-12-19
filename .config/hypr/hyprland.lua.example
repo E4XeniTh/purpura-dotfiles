@@ -174,12 +174,12 @@ pcall(dofile, os.getenv("HOME") .. "/.config/hypr/monitordefault.lua")
             kb_model = "",
             kb_options = "",
             kb_rules = "",
-            -- Binds follow the letter in the language in use (META + Y is
-            -- wherever Y is), rather than staying where the first language
-            -- has it. The wallpaper carousel's, on a keycode, stays next to X.
-            -- Settings > General > Input's "Shortcuts Follow the Language"
-            -- sets it after this.
-            resolve_binds_by_sym = true,
+            -- true: binds follow the letter in the language in use (META + Y
+            -- is wherever Y is); false: they stay where the first language
+            -- has them. The wallpaper carousel's, on a keycode, stays next to
+            -- X either way. Settings > General > Input's "Shortcuts Follow
+            -- the Language" sets it after this.
+            resolve_binds_by_sym = false,
             follow_mouse = 1,
             -- Settings > General > Input sets these three (and the
             -- languages above, once any are ticked there) after this.

@@ -61,8 +61,8 @@ Scope {
         : []
 
     // Shortcuts on the letter in the language in use (input.resolve_binds_by_sym),
-    // on unless turned off.
-    readonly property bool bindsFollowLanguage: root.store.bindsFollowLanguage !== false
+    // off unless turned on.
+    readonly property bool bindsFollowLanguage: root.store.bindsFollowLanguage === true
 
     readonly property string bindsLua: "hl.config({ input = { resolve_binds_by_sym = "
         + (root.bindsFollowLanguage ? "true" : "false") + " } })"

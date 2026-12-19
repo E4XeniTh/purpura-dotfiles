@@ -196,9 +196,9 @@ Item {
     // what off means.
     readonly property bool mouseAcceleration: root.peripheralsStore.mouseAcceleration === true
     // Shortcuts on the letter in the language in use rather than where the
-    // first language has it (input.resolve_binds_by_sym). On by default, as
+    // first language has it (input.resolve_binds_by_sym). Off by default, as
     // hyprland.lua.example has it.
-    readonly property bool bindsFollowLanguage: root.peripheralsStore.bindsFollowLanguage !== false
+    readonly property bool bindsFollowLanguage: root.peripheralsStore.bindsFollowLanguage === true
 
     // The input languages (xkb layout codes), in order: the first is the
     // one in use after login. Until some are saved, whatever Hyprland has

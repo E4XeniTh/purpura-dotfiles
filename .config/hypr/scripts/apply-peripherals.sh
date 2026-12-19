@@ -12,7 +12,7 @@
 #  - the input languages (kb_layout), once some are saved - until then
 #    hyprland.lua's own kb_layout stays.
 #  - whether shortcuts follow the language in use (resolve_binds_by_sym),
-#    on unless turned off.
+#    off unless turned on.
 #  - whether Solaar starts (default yes), replacing hyprland.lua's old
 #    unconditional `hl.exec_cmd("solaar --window hide")` autostart line.
 #
@@ -27,7 +27,7 @@ SOLAAR_ENABLED="true"
 SENSITIVITY="0"
 ACCEL_PROFILE="flat"
 LAYOUTS=""
-BY_SYM="true"
+BY_SYM="false"
 
 if [ -f "$CONF" ]; then
     value=$(jq -r 'if (.mouseSensitivity | type) == "number"
@@ -41,7 +41,7 @@ if [ -f "$CONF" ]; then
         then [.keyboardLayouts[] | tostring | select(test("^[A-Za-z0-9_-]+$"))] | join(",")
         else empty end' "$CONF" 2>/dev/null)
 
-    [ "$(jq -r '.bindsFollowLanguage == false' "$CONF" 2>/dev/null)" = "true" ] && BY_SYM="false"
+    [ "$(jq -r '.bindsFollowLanguage == true' "$CONF" 2>/dev/null)" = "true" ] && BY_SYM="true"
 
     value=$(jq -r 'if .solaarStartupEnabled == false then "false" else "true" end' "$CONF" 2>/dev/null)
     [ -n "$value" ] && SOLAAR_ENABLED="$value"
