@@ -4,7 +4,8 @@ import Quickshell.Io
 import Quickshell.Hyprland
 
 // Settings > General > Input at work: puts the mouse's sensitivity and
-// acceleration and the keyboard's input languages (peripheralsettings.json,
+// acceleration, the keyboard's input languages and whether shortcuts follow
+// the language in use (peripheralsettings.json,
 // which ShellSettings.qml writes) into Hyprland - when they change, when the
 // shell starts, and again after every config reload, which puts back
 // hyprland.lua's own values. apply-peripherals.sh does the same once at
@@ -59,6 +60,12 @@ Scope {
         ? root.store.keyboardLayouts.map(String).filter(code => /^[A-Za-z0-9_-]+$/.test(code))
         : []
 
+    // Shortcuts on the letter in the language in use (input.resolve_binds_by_sym),
+    // on unless turned off.
+    readonly property bool bindsFollowLanguage: root.store.bindsFollowLanguage !== false
+
+    readonly property string bindsLua: "hl.config({ input = { resolve_binds_by_sym = "
+        + (root.bindsFollowLanguage ? "true" : "false") + " } })"
     readonly property string pointerLua: "hl.config({ input = { force_no_accel = false, accel_profile = \""
         + (root.acceleration ? "adaptive" : "flat") + "\", sensitivity = " + root.sensitivity + " } })"
     readonly property string layoutLua: root.layouts.length > 0
@@ -67,6 +74,7 @@ Scope {
 
     function apply() {
         Quickshell.execDetached(["hyprctl", "eval", root.pointerLua])
+        Quickshell.execDetached(["hyprctl", "eval", root.bindsLua])
         if (root.layoutLua !== "") Quickshell.execDetached(["hyprctl", "eval", root.layoutLua])
     }
 
@@ -103,6 +111,7 @@ Scope {
     }
 
     onPointerLuaChanged: Quickshell.execDetached(["hyprctl", "eval", root.pointerLua])
+    onBindsLuaChanged: Quickshell.execDetached(["hyprctl", "eval", root.bindsLua])
     onLayoutLuaChanged: {
         if (root.layoutLua !== "") Quickshell.execDetached(["hyprctl", "eval", root.layoutLua])
     }

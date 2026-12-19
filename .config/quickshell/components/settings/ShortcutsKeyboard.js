@@ -1,10 +1,12 @@
 .pragma library
 
 // The keyboard of Settings > Shortcuts (ShortcutSettings.qml) on whatever
-// layout Hyprland binds by. Hyprland matches a bind's key against the first
-// of input.kb_layout's layouts (unless input.resolve_binds_by_sym is on), so
-// that's the one drawn: `xkbcli compile-keymap` gives each key's keysym in it,
-// and xkbcommon's keysym header what character each keysym is.
+// layout Hyprland binds by. With input.resolve_binds_by_sym on (as
+// hyprland.lua.example has it), a bind's key is wherever the layout in use
+// has its symbol, so that's the one drawn, again on every switch; with it off,
+// Hyprland matches binds against the first of input.kb_layout's layouts
+// whichever is in use, so that one. `xkbcli compile-keymap` gives each key's
+// keysym in it, and xkbcommon's keysym header what character each keysym is.
 //
 // Keys are named as xkb names them (<AB01> is the one right of the ISO key,
 // next to X on most layouts), and each has a keycode, xkb's (the evdev code +
@@ -37,18 +39,22 @@ function codeOf(name) {
     return keycodes[name] !== undefined ? "code:" + keycodes[name] : ""
 }
 
-// The first layout of a keyboard as `hyprctl devices -j` reports it ("hr,us",
-// variants ",dvorak"), with its options: what `xkbcli compile-keymap` takes.
-function firstLayout(keyboard) {
-    const first = s => String(s || "").split(",")[0].trim()
-    return { layout: first(keyboard.layout), variant: first(keyboard.variant), options: String(keyboard.options || "") }
+// The layout Hyprland binds by on a keyboard as `hyprctl devices -j` reports
+// it ("hr,us", variants ",dvorak"), with its options: what `xkbcli
+// compile-keymap` takes. `bySym` is input.resolve_binds_by_sym: the one in
+// use (active_layout_index) when it's on, the first when it's off.
+function bindLayout(keyboard, bySym) {
+    const index = bySym ? Math.max(0, Number(keyboard.active_layout_index) || 0) : 0
+    const at = s => String(String(s || "").split(",")[index] || "").trim()
+    const layout = at(keyboard.layout) || String(keyboard.layout || "").split(",")[0].trim()
+    return { layout: layout, variant: at(keyboard.variant), options: String(keyboard.options || "") }
 }
 
 // The `xkbcli compile-keymap` that gives that layout's keymap.
-function compileCommand(first) {
-    const command = ["xkbcli", "compile-keymap", "--layout", first.layout]
-    if (first.variant) command.push("--variant", first.variant)
-    if (first.options) command.push("--options", first.options)
+function compileCommand(layout) {
+    const command = ["xkbcli", "compile-keymap", "--layout", layout.layout]
+    if (layout.variant) command.push("--variant", layout.variant)
+    if (layout.options) command.push("--options", layout.options)
     return command
 }
 

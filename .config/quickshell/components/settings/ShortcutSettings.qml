@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "../../Config.js" as Config
 import "../common"
 import "controls"
@@ -90,7 +91,7 @@ Item {
     readonly property real keyboardUnitsTall: 6.25
     readonly property var lockedKeySyms: ["Super_L", "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "ISO_Level3_Shift"]
 
-    // The first layout's keysyms by key name, and every keysym's character -
+    // The drawn layout's keysyms by key name, and every keysym's character -
     // empty until read (keymapProcess, keysymsProcess).
     property var layoutSyms: ({})
     property var keysymChars: ({})
@@ -713,8 +714,7 @@ Item {
         bindsProcess.running = true
         sourceProcess.running = false
         sourceProcess.running = true
-        devicesProcess.running = false
-        devicesProcess.running = true
+        root.readLayout()
         root.refreshGlobals()
     }
 
@@ -810,8 +810,32 @@ Item {
         }
     }
 
-    // The layout drawn: the main keyboard's first (see ShortcutsKeyboard.js).
+    // The layout drawn: the main keyboard's in use with
+    // input.resolve_binds_by_sym on, its first with it off (see
+    // ShortcutsKeyboard.js). Read when the tab opens and, while it's open,
+    // again on every language switch and config reload.
     property string keymapArgs: ""
+    property var mainKeyboard: null
+    property bool bindsBySym: false
+
+    function readLayout() {
+        bySymProcess.running = false
+        bySymProcess.running = true
+        devicesProcess.running = false
+        devicesProcess.running = true
+    }
+
+    function drawLayout() {
+        if (!root.mainKeyboard) return
+        const layout = KeyboardLayout.bindLayout(root.mainKeyboard, root.bindsBySym)
+        if (!layout.layout) return
+        const args = JSON.stringify(layout)
+        if (args === root.keymapArgs) return
+        root.keymapArgs = args
+        keymapProcess.running = false
+        keymapProcess.command = KeyboardLayout.compileCommand(layout)
+        keymapProcess.running = true
+    }
 
     Process {
         id: devicesProcess
@@ -819,23 +843,49 @@ Item {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                let keyboard = null
                 try {
                     const keyboards = JSON.parse(text).keyboards || []
-                    keyboard = keyboards.find(k => k.main) || keyboards[0] || null
+                    root.mainKeyboard = keyboards.find(k => k.main) || keyboards[0] || null
                 } catch (e) {
-                    keyboard = null
+                    root.mainKeyboard = null
                 }
-                if (!keyboard) return
-                const first = KeyboardLayout.firstLayout(keyboard)
-                if (!first.layout) return
-                const args = JSON.stringify(first)
-                if (args === root.keymapArgs) return
-                root.keymapArgs = args
-                keymapProcess.running = false
-                keymapProcess.command = KeyboardLayout.compileCommand(first)
-                keymapProcess.running = true
+                root.drawLayout()
             }
+        }
+    }
+
+    Process {
+        id: bySymProcess
+        command: ["hyprctl", "getoption", "input:resolve_binds_by_sym", "-j"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let on = false
+                try {
+                    on = JSON.parse(text).bool === true
+                } catch (e) {
+                    on = false
+                }
+                if (on === root.bindsBySym) return
+                root.bindsBySym = on
+                root.drawLayout()
+            }
+        }
+    }
+
+    // A switch comes as one activelayout per keyboard: read once they're in.
+    Timer {
+        id: layoutTimer
+        interval: 100
+        onTriggered: root.readLayout()
+    }
+
+    Connections {
+        target: Hyprland
+        enabled: root.active
+
+        function onRawEvent(event) {
+            if (event.name === "activelayout" || event.name === "configreloaded") layoutTimer.restart()
         }
     }
 

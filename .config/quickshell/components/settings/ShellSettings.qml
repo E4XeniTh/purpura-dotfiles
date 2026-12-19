@@ -195,6 +195,10 @@ Item {
     // Off by default - InputDevices.qml (which applies all of these) says
     // what off means.
     readonly property bool mouseAcceleration: root.peripheralsStore.mouseAcceleration === true
+    // Shortcuts on the letter in the language in use rather than where the
+    // first language has it (input.resolve_binds_by_sym). On by default, as
+    // hyprland.lua.example has it.
+    readonly property bool bindsFollowLanguage: root.peripheralsStore.bindsFollowLanguage !== false
 
     // The input languages (xkb layout codes), in order: the first is the
     // one in use after login. Until some are saved, whatever Hyprland has
@@ -243,6 +247,7 @@ Item {
     }
 
     function toggleMouseAcceleration() { root.setPeripheralSetting("mouseAcceleration", !root.mouseAcceleration) }
+    function toggleBindsFollowLanguage() { root.setPeripheralSetting("bindsFollowLanguage", !root.bindsFollowLanguage) }
 
     // Live-dragged value, separate from mouseSensitivity (which only
     // updates once sensitivityApplyTimer's debounce actually writes it
@@ -1545,6 +1550,26 @@ Item {
                             uiScale: root.uiScale
                             indented: false
                             text: "META + - switches between the ticked ones. The lit one is used after login; click another to change it."
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Config.scaled(4, root.uiScale)
+
+                            CheckRow {
+                                Layout.fillWidth: true
+                                uiScale: root.uiScale
+                                text: "Shortcuts Follow the Language"
+                                checked: root.bindsFollowLanguage
+                                onToggled: root.toggleBindsFollowLanguage()
+                            }
+
+                            SettingHint {
+                                uiScale: root.uiScale
+                                text: root.bindsFollowLanguage
+                                    ? "META + Y is wherever the language in use has Y, so it moves when you switch."
+                                    : "Shortcuts stay on the keys the first language has them on, whichever is in use."
+                            }
                         }
 
                         // ---------------- the rest ----------------
