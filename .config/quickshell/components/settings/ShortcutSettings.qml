@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -49,6 +50,16 @@ import "ShortcutsKeyboard.js" as KeyboardLayout
 // hl.bind lines. Leaving it unchanged leaves the bind alone, options like
 // `locked` included; changing it or the combo makes it one of this tab's binds,
 // which don't carry those options.
+//
+// Passthrough (Hyprland's `non_consuming`, off unless ticked) lets the app get
+// the key or button too, rather than the bind keeping it to itself. It's
+// written out only for a bind that has it, so every other one's line in
+// shortcuts.lua is what it always was. Hyprland can't change a bind it has, so
+// ticking it on a hyprland.lua bind makes that bind again from here, with the
+// same action and options. One that can't be copied whole (see copyOptions) is
+// left alone, its box locked, as are Drag and Resize window: Hyprland passes on
+// the press that starts a drag but never the release that ends it, which would
+// leave the app with the button held down.
 //
 // A bind can be on a keycode rather than a keysym (code:52), to stay on one
 // spot of the keyboard whatever the layout - the wallpaper carousel's is. It
@@ -231,15 +242,19 @@ Item {
     readonly property var modifierNames: ["SUPER", "CTRL", "ALT", "SHIFT"]
 
     // ---------------- binds ----------------
-    // { binds: [{ combo, key, label, lua }], removed: [combo],
+    // { binds: [{ combo, key, label, lua, passthrough, options }], removed: [combo],
     //   descriptions: { comboKey: text } }
+    // passthrough only when it's on, and options (hl.bind's others, by name) only
+    // on a bind copied from hyprland.lua with some.
     property var store: ({ binds: [], removed: [], descriptions: {} })
     // Parsed `hyprctl binds -j`.
     property var liveBinds: []
     // Parsed `hyprctl globalshortcuts -j`: [{ name: "app:id", description }].
     property var liveGlobals: []
-    // hyprland.lua's bind actions as Lua text, by comboKey.
+    // hyprland.lua's bind actions as Lua text, by comboKey, and the options each
+    // was made with (see parseOptions).
     property var sourceActions: ({})
+    property var sourceOptions: ({})
     property string applyError: ""
 
     function comboKey(combo) {
@@ -286,12 +301,41 @@ Item {
         return -1
     }
 
+    // Lua text with every string in it emptied, so what's inside one can't pass
+    // for code.
+    function withoutStrings(lua) {
+        return lua.replace(/"(\\.|[^"\\])*"|'(\\.|[^'\\])*'/g, "\"\"")
+    }
+
+    // The options a hl.bind line ends with, `rest` being all of it after the
+    // action: the names of those that are on, its description aside. Null when
+    // there's more to them than that.
+    function parseOptions(rest) {
+        const table = root.withoutStrings(rest).match(/^\s*(?:,\s*\{([^{}]*)\}\s*)?\)\s*;?\s*(?:--.*)?$/)
+        if (!table) return null
+        const names = []
+        for (const item of (table[1] || "").split(",")) {
+            if (item.trim().length === 0) continue
+            const option = item.match(/^\s*(\w+)\s*=\s*(true|false|"")\s*$/)
+            if (!option) return null
+            if (option[2] === "true") names.push(option[1])
+        }
+        return names
+    }
+
+    // Whether an action's Lua text means the same outside hyprland.lua: no
+    // variable of that file's in it, only calls, strings, numbers and the like.
+    function standsAlone(lua) {
+        return !/[A-Za-z_]/.test(root.withoutStrings(lua).replace(/\bhl(\.\w+)+|\w+\s*=|\b(true|false|nil)\b/g, ""))
+    }
+
     // Reads each single-line hl.bind, with plain string locals like mainMod
-    // filled in. The first bind on a combo wins, which for a press/release
-    // pair is the press.
+    // filled in: { actions, options }, both by comboKey. The first bind on a
+    // combo wins, which for a press/release pair is the press.
     function parseSourceActions(text) {
         const locals = {}
         const found = {}
+        const options = {}
         for (const line of text.split("\n")) {
             const local = line.match(/^\s*local\s+(\w+)\s*=\s*"([^"]*)"/)
             if (local) {
@@ -310,6 +354,7 @@ Item {
             if (found[id] !== undefined) continue
             found[id] = bind[2].slice(0, end).replace(/\((\w+)\)$/, (call, name) =>
                 locals[name] !== undefined ? "(" + JSON.stringify(locals[name]) + ")" : call)
+            options[id] = root.parseOptions(bind[2].slice(end))
         }
         // A hyprland.lua from before Next unmanaged workspace and Send window to
         // empty workspace has no binds for them, so workspace.lua makes them (see A
@@ -332,8 +377,21 @@ Item {
             const taken = [d.combo].concat(d.also || []).some(c => found[root.comboKey(c)] !== undefined)
             if (taken || d.lua.some(lua => bound.indexOf(lua) !== -1)) continue
             found[id] = d.lua[0]
+            options[id] = []
         }
-        return found
+        return { actions: found, options: options }
+    }
+
+    // The options to make a hyprland.lua bind again with, passthrough aside, or
+    // null when a copy wouldn't be the same bind: its action or options can't be
+    // read off its line, or there are more binds on its combo (a press and a
+    // release, say), which unbinding it would take along.
+    function copyOptions(bind) {
+        const id = root.comboKey(bind.combo)
+        const lua = root.sourceActions[id]
+        if (!lua || !root.standsAlone(lua) || !root.sourceOptions[id]) return null
+        const there = root.liveBinds.filter(b => !b.mouse && !b.catch_all && !b.submap && root.comboKey(root.comboFromLive(b)) === id)
+        return there.length === 1 ? root.sourceOptions[id].filter(name => name !== "non_consuming") : null
     }
 
     function descriptionFromLive(bind) {
@@ -355,6 +413,7 @@ Item {
             key: b.key,
             label: b.label,
             description: notes[root.comboKey(b.combo)] || "",
+            passthrough: !!b.passthrough,
             own: true
         }))
         const seen = {}
@@ -375,6 +434,7 @@ Item {
                 key: key,
                 label: root.labelFromLive(b),
                 description: notes[id] !== undefined ? notes[id] : root.descriptionFromLive(b),
+                passthrough: !!b.non_consuming,
                 own: false
             }
             if (otherAt[id] !== undefined) {
@@ -465,9 +525,22 @@ Item {
         && root.formWorkspace === root.formOriginalWorkspace
         && (!root.formActionEntry.global || root.formPickedGlobal === root.formOriginalGlobal)
         && (!root.formActionEntry.command || commandInput.text.trim() === root.formOriginalCommand)
-    readonly property bool formEditingUnknownAction: !!root.editingBind && !root.editingBind.own
-    readonly property bool formCanKeepAction: root.formEditingUnknownAction && root.isEditing({ combo: root.formCombo })
-    readonly property bool formKeepsAction: root.formCanKeepAction && root.formActionUnchanged
+    // Whether what's being edited still has the combo and action it opened with.
+    readonly property bool formSameBind: !!root.editingBind && root.isEditing({ combo: root.formCombo }) && root.formActionUnchanged
+    // Its passthrough box, and what that opened as.
+    property bool formPassthrough: false
+    property bool formOriginalPassthrough: false
+    // Its other options, kept while it's the same bind - null for a hyprland.lua
+    // one that can't be copied (see copyOptions).
+    property var formOptions: []
+    readonly property bool formUncopyable: root.formSameBind && root.formOptions === null
+    readonly property bool formPassthroughUsable: !root.formActionEntry.button && !root.formUncopyable
+    // As it'd be saved: with the box locked, what it was for the same bind, off
+    // for any other.
+    readonly property bool formPassthroughOn: root.formPassthroughUsable ? root.formPassthrough
+        : root.formSameBind && root.formOriginalPassthrough
+    readonly property bool formKeepsAction: root.formSameBind && !root.editingBind.own
+        && root.formPassthroughOn === root.formOriginalPassthrough
     readonly property bool formNeedsModifier: !!root.selectedKey && MouseLayout.needsModifier(root.selectedKey.sym, root.formModifiers)
     readonly property bool formValid: root.formKeepsAction
         || (!root.formCommandEmpty && !root.formGlobalEmpty && !root.formNeedsModifier)
@@ -507,6 +580,9 @@ Item {
         root.formOriginalGlobal = ""
         root.formOriginalCommand = ""
         root.formRawAction = ""
+        root.formPassthrough = false
+        root.formOriginalPassthrough = false
+        root.formOptions = []
         commandInput.text = ""
         descriptionInput.text = ""
     }
@@ -533,6 +609,9 @@ Item {
         root.formOriginalWorkspace = root.formWorkspace
         root.formOriginalGlobal = root.formGlobal
         root.formOriginalCommand = commandInput.text.trim()
+        root.formPassthrough = bind.passthrough
+        root.formOriginalPassthrough = bind.passthrough
+        root.formOptions = stored ? stored.options || [] : root.copyOptions(bind)
 
         root.editingBind = bind
         root.formOpen = true
@@ -634,14 +713,18 @@ Item {
             label = root.globalLabel(root.formPickedGlobal)
             lua = "hl.dsp.global(" + root.luaString(root.formPickedGlobal) + ")"
         }
-        root.addBind(root.formCombo, root.formKey, label, lua, description, root.editingBind)
+        const bind = { combo: root.formCombo, key: root.formKey, label: label, lua: lua }
+        if (root.formPassthroughOn) bind.passthrough = true
+        if (root.formSameBind && root.formOptions.length > 0) bind.options = root.formOptions
+        root.addBind(bind, description, root.editingBind)
         root.closeKey()
     }
 
-    // Saves a bind on `combo`, taking the place of whatever's already there
+    // Saves a bind on its combo, taking the place of whatever's already there
     // (on the open key with the same modifiers, by keysym or keycode) and of
     // `original`, the bind being edited, if it was on another combo.
-    function addBind(combo, key, label, lua, description, original) {
+    function addBind(bind, description, original) {
+        const combo = bind.combo
         const id = root.comboKey(combo)
         const replaced = root.allBinds.filter(b => root.comboKey(b.combo) === id
             || (original && b.combo === original.combo)
@@ -657,7 +740,7 @@ Item {
         if (description.length > 0) descriptions[id] = description
 
         const binds = root.store.binds.filter(b => replacedIds.indexOf(root.comboKey(b.combo)) === -1)
-        binds.push({ combo: combo, key: key, label: label, lua: lua })
+        binds.push(bind)
 
         root.saveStore({ binds: binds, removed: removed, descriptions: descriptions })
         // The new combo is unbound too, though nothing's on it as far as this tab
@@ -666,7 +749,15 @@ Item {
         // this eval the bind is already there. hl.bind would add a second one and
         // both would fire, so a toggle would undo itself.
         const unbinds = replaced.map(b => b.combo).concat([combo]).map(c => "hl.unbind(" + root.luaString(c) + ")")
-        root.applyLive(unbinds.concat(["hl.bind(" + root.luaString(combo) + ", " + lua + ")"]))
+        root.applyLive(unbinds.concat([root.bindLua(bind)]))
+    }
+
+    // One of this tab's binds as Lua: nothing after its action unless it has
+    // options.
+    function bindLua(bind) {
+        const options = (bind.options || []).concat(bind.passthrough ? ["non_consuming"] : [])
+        return "hl.bind(" + root.luaString(bind.combo) + ", " + bind.lua
+            + (options.length > 0 ? ", { " + options.map(o => o + " = true").join(", ") + " }" : "") + ")"
     }
 
     function removeBind(bind) {
@@ -687,7 +778,7 @@ Item {
 
         const lines = ["-- Generated by Settings > Shortcuts from quickshell/shortcuts.json - edits here get overwritten."]
         for (const combo of next.removed) lines.push("hl.unbind(" + root.luaString(combo) + ")")
-        for (const b of next.binds) lines.push("hl.bind(" + root.luaString(b.combo) + ", " + b.lua + ")")
+        for (const b of next.binds) lines.push(root.bindLua(b))
         luaFile.setText(lines.join("\n") + "\n")
     }
 
@@ -806,7 +897,11 @@ Item {
         command: ["cat", Quickshell.env("HOME") + "/.config/hypr/hyprland.lua"]
 
         stdout: StdioCollector {
-            onStreamFinished: root.sourceActions = root.parseSourceActions(text)
+            onStreamFinished: {
+                const source = root.parseSourceActions(text)
+                root.sourceActions = source.actions
+                root.sourceOptions = source.options
+            }
         }
     }
 
@@ -1479,7 +1574,7 @@ Item {
                     visible: root.formNeedsModifier
                     width: panelColumn.innerWidth
                     wrapMode: Text.Wrap
-                    text: "Left click needs a modifier: on its own it would take every click, this screen's too."
+                    text: "Left click needs a modifier: on its own it would go off on every click, this screen's too."
                     color: Config.fgcolorred
                     font.family: Config.fontfamily
                     font.pixelSize: Config.scaled(13, root.uiScale)
@@ -1537,6 +1632,29 @@ Item {
                     id: descriptionInput
                     width: panelColumn.innerWidth
                     placeholder: "Description"
+                }
+
+                ColumnLayout {
+                    width: panelColumn.innerWidth
+                    spacing: Config.scaled(4, root.uiScale)
+
+                    CheckRow {
+                        Layout.fillWidth: true
+                        uiScale: root.uiScale
+                        text: "Passthrough"
+                        checked: root.formPassthroughOn
+                        usable: root.formPassthroughUsable
+                        onToggled: root.formPassthrough = !root.formPassthrough
+                    }
+
+                    SettingHint {
+                        uiScale: root.uiScale
+                        text: root.formActionEntry.button ? "Not for dragging or resizing: the app would see the button go down, but never come up."
+                            : root.formUncopyable ? "Set in hyprland.lua in a way that can't be changed from here: add non_consuming = true to its options there."
+                            : root.selectedIsButton ? "The app under the cursor gets the click too."
+                            : root.selectedKey && root.selectedKey.mouse ? "The app under the cursor gets the scroll too."
+                            : "The app you're in gets the key press too."
+                    }
                 }
 
                 Item {
