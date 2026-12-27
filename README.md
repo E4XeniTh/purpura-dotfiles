@@ -149,8 +149,9 @@ checkout and commit it installed (in `~/.local/state/purpura/`), and anything
 newer on that checkout's upstream branch is an update.
 
 - It's checked on the updater's own schedule (`git fetch`, never asking for
-  credentials), and you get a notification once per new version - clicking it
-  opens the updater.
+  credentials). With **Also notify on new version** under it on (off by
+  default), you get a notification once per new version - clicking it opens
+  the updater.
 - The updater's dropdown shows purpura's state under the package list: how
   many new changes and the newest one's description, the installed and
   newest versions, and anything that would get in the way (local commits or

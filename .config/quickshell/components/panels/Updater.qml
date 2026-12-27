@@ -118,8 +118,10 @@ Scope {
         const n = Number(raw)
         return (raw !== undefined && !isNaN(n) && n > 0) ? n : 30
     }
-    // "Follow Purpura versioning" - off unless turned on.
+    // "Follow Purpura versioning" - off unless turned on - and, under it, "Also
+    // notify on new version", off unless turned on too.
     readonly property bool followPurpura: root.updaterSettingsStore.followPurpura === true
+    readonly property bool notifyPurpura: root.updaterSettingsStore.notifyPurpura === true
 
     // ---------------- update data ----------------
     property var repoUpdates: []
@@ -208,6 +210,9 @@ Scope {
         else root.purpura = null
     }
 
+    // Turned on with a new version already found: about that one right away.
+    onNotifyPurpuraChanged: root.notifyAboutPurpura()
+
     function checkPurpura() {
         root.purpuraChecking = true
         purpuraCheckProcess.running = false
@@ -233,8 +238,9 @@ Scope {
         }
     }
 
-    // Once per new version: the newest commit already notified about is
-    // remembered across restarts, so only a commit newer than that notifies.
+    // With "Also notify on new version" on, once per new version: the newest
+    // commit already notified about is remembered across restarts, so only a
+    // commit newer than that notifies.
     FileView {
         id: purpuraNotifiedFile
         path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/purpura/notified"
@@ -248,7 +254,7 @@ Scope {
     // Notification.qml).
     function notifyAboutPurpura() {
         const p = root.purpura
-        if (!root.purpuraUpdateAvailable || !p.latest || p.latest === root.purpuraNotified) return
+        if (!root.notifyPurpura || !root.purpuraUpdateAvailable || !p.latest || p.latest === root.purpuraNotified) return
         root.purpuraNotified = p.latest
         purpuraNotifiedFile.setText(p.latest + "\n")
         Quickshell.execDetached([

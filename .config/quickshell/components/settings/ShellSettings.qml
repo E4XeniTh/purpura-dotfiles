@@ -300,9 +300,11 @@ Item {
 
     // Off unless turned on, same as Updater.qml's own copy.
     readonly property bool followPurpura: root.updaterStore.followPurpura === true
+    readonly property bool notifyPurpura: root.updaterStore.notifyPurpura === true
 
     function toggleHighlightOnUpdates() { root.setUpdaterSetting("highlightOnUpdates", !root.highlightOnUpdates) }
     function toggleFollowPurpura() { root.setUpdaterSetting("followPurpura", !root.followPurpura) }
+    function toggleNotifyPurpura() { root.setUpdaterSetting("notifyPurpura", !root.notifyPurpura) }
 
     onActiveChanged: if (root.active) { root.loadBarStore(); root.loadPeripheralsStore(); root.loadUpdaterStore() }
     Component.onCompleted: { root.loadBarStore(); root.loadPeripheralsStore(); root.loadUpdaterStore() }
@@ -1743,6 +1745,28 @@ Item {
                                 color: Theme.fgcolorhint
                                 font.family: Config.fontfamily
                                 font.pixelSize: Config.scaled(12, root.uiScale)
+                            }
+                        }
+
+                        // Dark and locked while purpura isn't followed: nothing's
+                        // checked for a new version then.
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Config.scaled(28, root.uiScale)
+                            spacing: Config.scaled(4, root.uiScale)
+
+                            CheckRow {
+                                Layout.fillWidth: true
+                                uiScale: root.uiScale
+                                text: "Also notify on new version"
+                                checked: root.notifyPurpura
+                                usable: root.followPurpura
+                                onToggled: root.toggleNotifyPurpura()
+                            }
+
+                            SettingHint {
+                                uiScale: root.uiScale
+                                text: "Once for each new version; clicking the notification opens the updater."
                             }
                         }
 
