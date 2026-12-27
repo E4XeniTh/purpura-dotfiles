@@ -9,12 +9,13 @@ import "controls"
 import "ShortcutsMouse.js" as MouseLayout
 import "ShortcutsKeyboard.js" as KeyboardLayout
 
-// Settings > Shortcuts: a full-size keyboard, one rectangle per key, and a
-// mouse beside it, with its implicit size fitted around both for
-// SettingsScreen.qml's floating window. Clicking a key or mouse button opens a
-// panel listing its binds, each with edit and remove buttons, and a + button
-// for adding a new one. The mouse has its buttons, wheel up and down, and
-// Forward and Back on its left side; the + below its wheel opens a panel of
+// Settings > Shortcuts: a keyboard, one rectangle per key, and a mouse beside
+// it, with its implicit size fitted around both for SettingsScreen.qml's
+// floating window. The box under them picks which keyboard: a full-size one, or
+// one of the smaller sizes they're sold in. Clicking a key or mouse button
+// opens a panel listing its binds, each with edit and remove buttons, and a +
+// button for adding a new one. The mouse has its buttons, wheel up and down,
+// and Forward and Back on its left side; the + below its wheel opens a panel of
 // the rest (a tilting wheel, extra buttons 6 - 16, the F13 - F24 keys some
 // mice send), where pressing a button finds it too. See ShortcutsMouse.js.
 // Add and Edit share one form, which changes nothing until it's saved, so
@@ -71,7 +72,7 @@ import "ShortcutsKeyboard.js" as KeyboardLayout
 Item {
     id: root
 
-    // The most room this tab can take; the keys grow until one of them is used up.
+    // The most room this tab can take.
     property real panelWidth: 800
     property real maxHeight: 600
     property real uiScale: 1.0
@@ -79,95 +80,77 @@ Item {
 
     readonly property real keyboardMargin: Config.scaled(18, root.uiScale)
     readonly property real keyGap: Config.scaled(4, root.uiScale)
-    readonly property real keyUnit: Math.min(
-        (root.panelWidth - root.keyboardMargin * 2 + root.keyGap) / root.keyboardUnitsWide,
-        (root.maxHeight - root.keyboardMargin * 2 + root.keyGap) / root.keyboardUnitsTall)
+    // The row under the keys, and the space it leaves them.
+    readonly property real sizeRowHeight: Config.scaled(28, root.uiScale)
+    readonly property real sizeRowGap: Config.scaled(14, root.uiScale)
+    // Every size's keys are as big as the full one's, which fills the room there
+    // is, so a smaller keyboard is drawn smaller. Past a UI Scale of 100% those
+    // get tight for their labels: there, a smaller one's grow into the room it
+    // frees.
+    readonly property real keyUnit: Math.min(root.unitFor(root.boardUnitsWide),
+        Math.max(root.unitFor(KeyboardLayout.fullWidth), Config.scaled(55, root.uiScale)))
+
+    // The biggest a key can be on a keyboard that many keys wide. None is taller
+    // than the mouse.
+    function unitFor(unitsWide) {
+        return Math.min(
+            (root.panelWidth - root.keyboardMargin * 2 + root.keyGap) / (unitsWide + root.mouseGap + MouseLayout.bodyWidth),
+            (root.maxHeight - root.keyboardMargin * 2 - root.sizeRowGap - root.sizeRowHeight + root.keyGap) / MouseLayout.bodyHeight)
+    }
 
     // A key's trailing gap is left off, so the last column and row end flush
-    // and the margin is even all the way around.
-    implicitWidth: root.keyUnit * root.keyboardUnitsWide - root.keyGap + root.keyboardMargin * 2
-    implicitHeight: root.keyUnit * root.keyboardUnitsTall - root.keyGap + root.keyboardMargin * 2
+    // and the margin is even all the way around. Beside a keyboard without a
+    // function row, the mouse reaches down further than the row under the keys.
+    implicitWidth: root.keyUnit * (root.mouseLeft + MouseLayout.bodyWidth) - root.keyGap + root.keyboardMargin * 2
+    implicitHeight: Math.max(root.keyUnit * root.boardUnitsTall - root.keyGap + root.sizeRowGap + root.sizeRowHeight,
+        root.keyUnit * MouseLayout.bodyHeight - root.keyGap) + root.keyboardMargin * 2
+
+    // ---------------- size ----------------
+    // Which keyboard is drawn, picked under it: one of KeyboardLayout.sizes, in
+    // percent. Only what's drawn: a bind on a key a smaller one leaves out keeps
+    // working, and shows again in a size that has it.
+    property int keyboardSize: {
+        try {
+            const saved = JSON.parse(sizeFile.text()).size
+            return KeyboardLayout.sizes.indexOf(saved) !== -1 ? saved : 100
+        } catch (e) {
+            return 100
+        }
+    }
+
+    function setKeyboardSize(size) {
+        root.keyboardSize = size
+        sizeFile.setText(JSON.stringify({ size: size }, null, 2) + "\n")
+    }
+
+    // Not watched: this is the only writer.
+    FileView {
+        id: sizeFile
+        path: Quickshell.env("HOME") + "/.config/quickshell/keyboardsettings.json"
+        // Read before anything's drawn, or the full one would show first.
+        blockLoading: true
+        // Not there until a size is picked - that's 100%, not an error.
+        printErrors: false
+    }
 
     // ---------------- layout ----------------
-    // An ISO board, drawn in the layout Hyprland binds by (see
-    // ShortcutsKeyboard.js): its keys' labels and keysyms come from that
+    // An ISO board of the size picked, drawn in the layout Hyprland binds by
+    // (see ShortcutsKeyboard.js): its keys' labels and keysyms come from that
     // layout's keymap once it's read. Until then, or without xkbcli, they're
-    // Croatian QWERTZ's, written below; a key whose keysym is the same there
-    // keeps its label from here (the ¸ printed on Croatian's grave key, say).
-    // Sizes and positions are in key units.
-    // The mouse's body starts a key out from the numpad (which ends at 22.5),
-    // leaving room for the side buttons sticking out of its left edge.
-    readonly property real mouseLeft: 23.5
-    readonly property real keyboardUnitsWide: root.mouseLeft + MouseLayout.bodyWidth
-    readonly property real keyboardUnitsTall: 6.25
+    // Croatian QWERTZ's. Sizes and positions are in key units.
+    readonly property var keys: KeyboardLayout.layout(root.keyboardSize, root.layoutSyms, root.keysymChars)
+    readonly property real boardUnitsWide: Math.max.apply(null, root.keys.map(k => k.x + k.w))
+    readonly property real boardUnitsTall: Math.max.apply(null, root.keys.map(k => k.y + k.h))
+    // The mouse's body starts a key out from the keyboard, leaving room for the
+    // side buttons sticking out of its left edge.
+    readonly property real mouseGap: 1
+    readonly property real mouseLeft: root.boardUnitsWide + root.mouseGap
     readonly property var lockedKeySyms: ["Super_L", "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "ISO_Level3_Shift"]
 
     // The drawn layout's keysyms by key name, and every keysym's character -
     // empty until read (keymapProcess, keysymsProcess).
     property var layoutSyms: ({})
     property var keysymChars: ({})
-
-    readonly property var keys: {
-        const out = []
-        const layoutSyms = root.layoutSyms
-        const chars = root.keysymChars
-
-        // Lays a row out left to right. `names` are xkb's for its keys, one
-        // each, in order. A number is a gap; a bare string is both label and
-        // keysym; otherwise [label, sym, width, height].
-        function row(startX, y, names, items) {
-            const keyNames = names.split(" ")
-            let x = startX
-            for (const item of items) {
-                if (typeof item === "number") {
-                    x += item
-                    continue
-                }
-                const k = typeof item === "string" ? [item, item] : item
-                const w = k[2] || 1
-                const name = keyNames.shift()
-                let label = k[0]
-                let sym = k[1]
-                const live = KeyboardLayout.followsLayout(name) ? layoutSyms[name] : undefined
-                if (live && live.toLowerCase() !== sym.toLowerCase()) {
-                    sym = KeyboardLayout.symForCombo(live)
-                    label = KeyboardLayout.labelOf(live, chars)
-                }
-                out.push({ label: label, sym: sym, code: KeyboardLayout.codeOf(name), x: x, y: y, w: w, h: k[3] || 1 })
-                x += w
-            }
-        }
-
-        // Main block
-        row(0, 0, "ESC FK01 FK02 FK03 FK04 FK05 FK06 FK07 FK08 FK09 FK10 FK11 FK12",
-            [["Esc", "Escape"], 1, "F1", "F2", "F3", "F4", 0.5, "F5", "F6", "F7", "F8", 0.5, "F9", "F10", "F11", "F12"])
-        row(0, 1.25, "TLDE AE01 AE02 AE03 AE04 AE05 AE06 AE07 AE08 AE09 AE10 AE11 AE12 BKSP",
-            [["¸", "grave"], "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ["'", "apostrophe"], ["+", "plus"], ["Backspace", "BackSpace", 2]])
-        row(0, 2.25, "TAB AD01 AD02 AD03 AD04 AD05 AD06 AD07 AD08 AD09 AD10 AD11 AD12 RTRN",
-            [["Tab", "Tab", 1.75], "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", ["Š", "scaron"], ["Đ", "dstroke"], ["Enter", "Return", 1.25, 2]])
-        row(0, 3.25, "CAPS AC01 AC02 AC03 AC04 AC05 AC06 AC07 AC08 AC09 AC10 AC11 BKSL",
-            [["Caps", "Caps_Lock", 1.75], "A", "S", "D", "F", "G", "H", "J", "K", "L", ["Č", "ccaron"], ["Ć", "cacute"], ["Ž", "zcaron"]])
-        row(0, 4.25, "LFSH LSGT AB01 AB02 AB03 AB04 AB05 AB06 AB07 AB08 AB09 AB10 RTSH",
-            [["Shift", "Shift_L", 1.25], ["<", "less"], "Y", "X", "C", "V", "B", "N", "M", [",", "comma"], [".", "period"], ["-", "minus"], ["Shift", "Shift_R", 2.75]])
-        row(0, 5.25, "LCTL LWIN LALT SPCE RALT COMP RCTL",
-            [["Ctrl", "Control_L", 1.25], ["Super", "Super_L", 1.25], ["Alt", "Alt_L", 1.25], ["Space", "space", 6.25], ["AltGr", "ISO_Level3_Shift", 1.25], 1.25, ["Menu", "Menu", 1.25], ["Ctrl", "Control_R", 1.25]])
-
-        // Navigation block
-        row(15.25, 0, "PRSC SCLK PAUS", [["Print", "Print"], ["Scroll", "Scroll_Lock"], ["Pause", "Pause"]])
-        row(15.25, 1.25, "INS HOME PGUP", [["Ins", "Insert"], ["Home", "Home"], ["PgUp", "Page_Up"]])
-        row(15.25, 2.25, "DELE END PGDN", [["Del", "Delete"], ["End", "End"], ["PgDn", "Page_Down"]])
-        row(16.25, 4.25, "UP", [["↑", "Up"]])
-        row(15.25, 5.25, "LEFT DOWN RGHT", [["←", "Left"], ["↓", "Down"], ["→", "Right"]])
-
-        // Numpad
-        row(18.5, 1.25, "NMLK KPDV KPMU KPSU", [["Num", "Num_Lock"], ["/", "KP_Divide"], ["*", "KP_Multiply"], ["-", "KP_Subtract"]])
-        row(18.5, 2.25, "KP7 KP8 KP9 KPAD", [["7", "KP_7"], ["8", "KP_8"], ["9", "KP_9"], ["+", "KP_Add", 1, 2]])
-        row(18.5, 3.25, "KP4 KP5 KP6", [["4", "KP_4"], ["5", "KP_5"], ["6", "KP_6"]])
-        row(18.5, 4.25, "KP1 KP2 KP3 KPEN", [["1", "KP_1"], ["2", "KP_2"], ["3", "KP_3"], ["Enter", "KP_Enter", 1, 2]])
-        row(18.5, 5.25, "KP0 KPDL", [["0", "KP_0", 2], [",", "KP_Separator"]])
-
-        return out
-    }
 
     // What a key goes by in a bind: its keysym, and its keycode (code:52),
     // which a bind made to stay on one spot of the keyboard uses.
@@ -1006,7 +989,8 @@ Item {
         }
     }
 
-    // A rejected bind reports its reason on stdout, shown above the numpad.
+    // A rejected bind reports its reason on stdout, shown in place of the hint to
+    // click a key.
     Process {
         id: applyProcess
 
@@ -1353,12 +1337,45 @@ Item {
             }
         }
 
-        // The empty corner above the numpad.
+        // Which keyboard is drawn, under its keys.
+        Row {
+            id: sizeRow
+
+            anchors {
+                left: parent.left
+                bottom: parent.bottom
+            }
+            height: root.sizeRowHeight
+            spacing: Config.scaled(8, root.uiScale)
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Keyboard size:"
+                color: Theme.fgcolor
+                font.family: Config.fontfamily
+                font.pixelSize: Config.scaled(13, root.uiScale)
+                font.bold: true
+            }
+
+            DropdownBox {
+                width: Config.scaled(120, root.uiScale)
+                uiScale: root.uiScale
+                options: KeyboardLayout.sizes.map(size => KeyboardLayout.sizeLabel(size))
+                currentIndex: KeyboardLayout.sizes.indexOf(root.keyboardSize)
+                onActivated: (index) => root.setKeyboardSize(KeyboardLayout.sizes[index])
+            }
+        }
+
+        // In the empty corner above the numpad - or, on a keyboard without one,
+        // beside the size, with room for two lines there too.
         Text {
-            x: 18.5 * keyboard.unitWidth
-            width: 4 * keyboard.unitWidth - keyboard.gap
-            height: keyboard.unitHeight - keyboard.gap
-            horizontalAlignment: Text.AlignHCenter
+            readonly property bool corner: root.keyboardSize === 100
+
+            x: corner ? 18.5 * keyboard.unitWidth : sizeRow.width + Config.scaled(24, root.uiScale)
+            y: corner ? 0 : sizeRow.y - root.sizeRowGap / 2
+            width: root.boardUnitsWide * keyboard.unitWidth - keyboard.gap - x
+            height: corner ? keyboard.unitHeight - keyboard.gap : sizeRow.height + root.sizeRowGap
+            horizontalAlignment: corner ? Text.AlignHCenter : Text.AlignRight
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
             elide: Text.ElideRight

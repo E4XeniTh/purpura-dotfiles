@@ -22,6 +22,7 @@
 .config/quickshell/uiscalesettings.json
 .config/quickshell/powersettings.json
 .config/quickshell/shortcuts.json
+.config/quickshell/keyboardsettings.json
 .config/quickshell/connectionaliases.json
 .config/quickshell/audioaliases.json
 .config/quickshell/monitoraliases.json

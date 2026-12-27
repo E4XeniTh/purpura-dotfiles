@@ -1,7 +1,8 @@
 .pragma library
 
-// The keyboard of Settings > Shortcuts (ShortcutSettings.qml) on whatever
-// layout Hyprland binds by. With input.resolve_binds_by_sym on (as
+// The keyboard of Settings > Shortcuts (ShortcutSettings.qml), in the size
+// picked there (see the drawing, at the end) and on whatever layout Hyprland
+// binds by. With input.resolve_binds_by_sym on (as
 // hyprland.lua.example has it), a bind's key is wherever the layout in use
 // has its symbol, so that's the one drawn, again on every switch; with it off,
 // Hyprland matches binds against the first of input.kb_layout's layouts
@@ -116,4 +117,134 @@ function labelOf(sym, chars) {
 // hyprland.lua has them ("SUPER + Y").
 function symForCombo(sym) {
     return /^[a-z]$/.test(sym) ? sym.toUpperCase() : sym
+}
+
+// ---------------- the drawing ----------------
+// The sizes offered, in percent: the ones nearly every keyboard comes in.
+// Makers differ a little in which keys they keep, so each is drawn with the
+// ones most boards of its size have, where those have them:
+//   100  every key.
+//   96   the arrows and the numpad pushed up against the letters, the other
+//        navigation keys on the function row. No Ins, Scroll Lock, Pause or
+//        Menu.
+//   80   100 without the numpad: a tenkeyless, or TKL.
+//   75   96 without the numpad, some of its navigation keys in a column down
+//        the right side.
+//   65   75 without the function row, so Esc takes the key left of 1, and
+//        without Print and End.
+//   60   letters, digits and modifiers, and Esc left of 1 again.
+var sizes = [100, 96, 80, 75, 65, 60]
+// How wide 100 is, in key units.
+var fullWidth = 22.5
+
+function sizeLabel(size) {
+    return size === 80 ? "80% (TKL)" : size + "%"
+}
+
+// Labels and keysyms by xkb's names, for the keys that move about with the size.
+var navigationKeys = {
+    PRSC: ["Print", "Print"], SCLK: ["Scroll", "Scroll_Lock"], PAUS: ["Pause", "Pause"],
+    INS: ["Ins", "Insert"], HOME: ["Home", "Home"], PGUP: ["PgUp", "Page_Up"],
+    DELE: ["Del", "Delete"], END: ["End", "End"], PGDN: ["PgDn", "Page_Down"],
+    UP: ["↑", "Up"], LEFT: ["←", "Left"], DOWN: ["↓", "Down"], RGHT: ["→", "Right"]
+}
+
+// Every key of a board of that size: an ISO one, sizes and positions in key
+// units. `layoutSyms` and `chars` are the drawn layout's keysyms and every
+// keysym's character (parseKeymap, parseKeysymChars). Without them, the labels
+// and keysyms are Croatian QWERTZ's, written below; a key whose keysym is the
+// same there keeps its label from here (the ¸ printed on Croatian's grave key,
+// say).
+function layout(size, layoutSyms, chars) {
+    const out = []
+
+    // Lays a row out left to right. `names` are xkb's for its keys, one each,
+    // in order. A number is a gap; a bare string is both label and keysym;
+    // otherwise [label, sym, width, height].
+    function row(startX, y, names, items) {
+        const keyNames = names.split(" ")
+        let x = startX
+        for (const item of items) {
+            if (typeof item === "number") {
+                x += item
+                continue
+            }
+            const k = typeof item === "string" ? [item, item] : item
+            const w = k[2] || 1
+            const name = keyNames.shift()
+            let label = k[0]
+            let sym = k[1]
+            const live = followsLayout(name) ? layoutSyms[name] : undefined
+            if (live && live.toLowerCase() !== sym.toLowerCase()) {
+                sym = symForCombo(live)
+                label = labelOf(live, chars)
+            }
+            out.push({ label: label, sym: sym, code: codeOf(name), x: x, y: y, w: w, h: k[3] || 1 })
+            x += w
+        }
+    }
+
+    function navigation(x, y, names) {
+        row(x, y, names, names.split(" ").map(name => navigationKeys[name]))
+    }
+
+    const functionRow = size > 65
+    const numpad = size === 100 || size === 96
+    // The arrows tucked in under a shorter right Shift, rather than in a block
+    // of their own.
+    const tucked = size === 96 || size === 75 || size === 65
+    const esc = ["Esc", "Escape"]
+    // The number row's y, which the rows under it count from.
+    const top = functionRow ? 1.25 : 0
+
+    // Function row
+    if (functionRow) {
+        const gaps = !tucked ? [1, 0.5] : size === 75 ? [0.25, 0.25] : [0, 0]
+        row(0, 0, "ESC FK01 FK02 FK03 FK04 FK05 FK06 FK07 FK08 FK09 FK10 FK11 FK12",
+            [esc, gaps[0], "F1", "F2", "F3", "F4", gaps[1], "F5", "F6", "F7", "F8", gaps[1], "F9", "F10", "F11", "F12"])
+    }
+
+    // Main block
+    row(0, top, (functionRow ? "TLDE" : "ESC") + " AE01 AE02 AE03 AE04 AE05 AE06 AE07 AE08 AE09 AE10 AE11 AE12 BKSP",
+        [functionRow ? ["¸", "grave"] : esc, "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ["'", "apostrophe"], ["+", "plus"], ["Backspace", "BackSpace", 2]])
+    row(0, top + 1, "TAB AD01 AD02 AD03 AD04 AD05 AD06 AD07 AD08 AD09 AD10 AD11 AD12 RTRN",
+        [["Tab", "Tab", 1.75], "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", ["Š", "scaron"], ["Đ", "dstroke"], ["Enter", "Return", 1.25, 2]])
+    row(0, top + 2, "CAPS AC01 AC02 AC03 AC04 AC05 AC06 AC07 AC08 AC09 AC10 AC11 BKSL",
+        [["Caps", "Caps_Lock", 1.75], "A", "S", "D", "F", "G", "H", "J", "K", "L", ["Č", "ccaron"], ["Ć", "cacute"], ["Ž", "zcaron"]])
+    row(0, top + 3, "LFSH LSGT AB01 AB02 AB03 AB04 AB05 AB06 AB07 AB08 AB09 AB10 RTSH",
+        [["Shift", "Shift_L", 1.25], ["<", "less"], "Y", "X", "C", "V", "B", "N", "M", [",", "comma"], [".", "period"], ["-", "minus"], ["Shift", "Shift_R", tucked ? 1.75 : 2.75]])
+    // The gap after AltGr is where a right Super or an Fn would be, neither one
+    // for binding.
+    row(0, top + 4, "LCTL LWIN LALT SPCE",
+        [["Ctrl", "Control_L", 1.25], ["Super", "Super_L", 1.25], ["Alt", "Alt_L", 1.25], ["Space", "space", 6.25]])
+    if (tucked) row(10, top + 4, "RALT RCTL", [["AltGr", "ISO_Level3_Shift"], 1, ["Ctrl", "Control_R"]])
+    else row(10, top + 4, "RALT COMP RCTL", [["AltGr", "ISO_Level3_Shift", 1.25], 1.25, ["Menu", "Menu", 1.25], ["Ctrl", "Control_R", 1.25]])
+
+    // Navigation keys
+    if (tucked) {
+        navigation(14, top + 3, "UP")
+        navigation(13, top + 4, "LEFT DOWN RGHT")
+    } else if (functionRow) {
+        navigation(15.25, 0, "PRSC SCLK PAUS")
+        navigation(15.25, 1.25, "INS HOME PGUP")
+        navigation(15.25, 2.25, "DELE END PGDN")
+        navigation(16.25, 4.25, "UP")
+        navigation(15.25, 5.25, "LEFT DOWN RGHT")
+    }
+    if (size === 96) navigation(13, 0, "PRSC DELE HOME END PGUP PGDN")
+    if (size === 75) navigation(14, 0, "PRSC DELE")
+    const column = size === 75 ? ["HOME", "PGUP", "PGDN", "END"] : size === 65 ? ["DELE", "HOME", "PGUP", "PGDN"] : []
+    column.forEach((name, i) => navigation(15, top + i, name))
+
+    // Numpad. 96's → takes half the 0's place.
+    if (numpad) {
+        const left = tucked ? 15 : 18.5
+        row(left, 1.25, "NMLK KPDV KPMU KPSU", [["Num", "Num_Lock"], ["/", "KP_Divide"], ["*", "KP_Multiply"], ["-", "KP_Subtract"]])
+        row(left, 2.25, "KP7 KP8 KP9 KPAD", [["7", "KP_7"], ["8", "KP_8"], ["9", "KP_9"], ["+", "KP_Add", 1, 2]])
+        row(left, 3.25, "KP4 KP5 KP6", [["4", "KP_4"], ["5", "KP_5"], ["6", "KP_6"]])
+        row(left, 4.25, "KP1 KP2 KP3 KPEN", [["1", "KP_1"], ["2", "KP_2"], ["3", "KP_3"], ["Enter", "KP_Enter", 1, 2]])
+        row(tucked ? left + 1 : left, 5.25, "KP0 KPDL", [["0", "KP_0", tucked ? 1 : 2], [",", "KP_Separator"]])
+    }
+
+    return out
 }

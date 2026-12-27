@@ -25,10 +25,10 @@ function isButton(sym) {
 
 // ---------------- the drawing ----------------
 // In key units, like the keyboard: the body's left edge at `left`, as tall as
-// the keyboard (6.25). Square shoulders, then a round end as wide as the body.
-// LMB and RMB fill the top with the wheel between them (up, its click, down);
-// + sits below the wheel, where a logo would be; Forward and Back stick out
-// of the left edge, under the thumb.
+// a keyboard with a function row (6.25). Square shoulders, then a round end as
+// wide as the body. LMB and RMB fill the top with the wheel between them (up,
+// its click, down); + sits below the wheel, where a logo would be; Forward and
+// Back stick out of the left edge, under the thumb.
 var bodyWidth = 3.5
 var bodyHeight = 6.25
 var shoulder = 0.5
