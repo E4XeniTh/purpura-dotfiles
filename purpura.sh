@@ -968,8 +968,8 @@ ensure_real_copies() {
     fi
 }
 
-# Whole directories under .config, but .local file by file: the directories
-# there also hold things that aren't ours, like other color schemes.
+# Whole directories under .config, but WirePlumber's and .local file by file: the
+# directories there also hold things that aren't ours, like other color schemes.
 toggle_links() {
     local item
     local -a items=() excludes=()
@@ -978,8 +978,8 @@ toggle_links() {
         excludes+=(":(exclude)$item")
     done
     mapfile -d '' -t items < <(
-        git -C "$REPO" ls-files -z -- .config "${excludes[@]}" | cut -z -d/ -f1,2 | sort -zu
-        git -C "$REPO" ls-files -z -- .local
+        git -C "$REPO" ls-files -z -- .config "${excludes[@]}" ':(exclude).config/wireplumber' | cut -z -d/ -f1,2 | sort -zu
+        git -C "$REPO" ls-files -z -- .config/wireplumber .local
     )
     ((${#items[@]})) || die "No tracked configs found in $REPO - --link needs a git checkout."
     for item in "${items[@]}"; do
@@ -1840,6 +1840,26 @@ restart_wallpaper() {
     [[ $out == *ok* ]] || warn "Couldn't start the wallpaper again (${out:-no answer from Hyprland}) - start it with: ~/.config/hypr/scripts/wallpaper.sh"
 }
 
+# WirePlumber reads purpura's script (it mutes the sounds of muted notifications)
+# as it starts, so one running since before that or its config last changed -
+# here, or with a linked checkout's git pull - is started again. What's playing
+# skips for a moment. It'd disconnect Bluetooth audio, though, so with any
+# connected that's left to the next login.
+restart_wireplumber() {
+    local since
+    systemctl --user is-active --quiet wireplumber.service 2>/dev/null || return 0
+    since=$(systemctl --user show wireplumber.service -p ActiveEnterTimestamp --timestamp=us+utc --value 2>/dev/null) || return 0
+    [[ -n $since && -n $(find -L "$HOME/.config/wireplumber/wireplumber.conf.d/50-purpura.conf" \
+        "$HOME/.local/share/wireplumber/scripts/purpura" -type f -newerct "$since" 2>/dev/null) ]] || return 0
+    if [[ $(pactl list short cards 2>/dev/null) == *bluez_card.* ]]; then
+        info "Muting notifications mutes their sounds too from your next login on. (WirePlumber has to start again for it, which would disconnect your Bluetooth audio now.)"
+    elif systemctl --user restart wireplumber.service; then
+        info "Started WirePlumber again, for muting notifications to mute their sounds too."
+    else
+        warn "Couldn't start WirePlumber again - without it there's no sound: systemctl --user restart wireplumber"
+    fi
+}
+
 shell_locked() {
     [[ $(qs ipc call lockscreen isLocked 2>/dev/null) == true ]]
 }
@@ -2059,6 +2079,7 @@ main() {
     if ((DOTFILES_INSTALLED)); then
         build_helpers
         restart_wallpaper
+        restart_wireplumber
     fi
     if ((CLOSE_APPS && CONFIGS_CHANGED)); then
         restart_apps

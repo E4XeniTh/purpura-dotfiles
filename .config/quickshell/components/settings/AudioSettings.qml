@@ -6,6 +6,7 @@ import Quickshell.Services.Pipewire
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
 import "../common"
+import "../common/Outputs.js" as Outputs
 import "cards"
 import "controls"
 
@@ -33,7 +34,7 @@ Item {
     // All hardware (non-stream) audio nodes, split by direction. Bound via
     // PwObjectTracker below so .audio.volume/.muted are valid to use - see
     // Quickshell's Pipewire docs, audio properties are otherwise invalid.
-    readonly property var playbackNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.isSink)
+    readonly property var playbackNodes: Outputs.all(Pipewire.nodes.values)
     readonly property var recordingNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && !n.isSink)
 
     // Per-application audio streams (one per app actually emitting sound,

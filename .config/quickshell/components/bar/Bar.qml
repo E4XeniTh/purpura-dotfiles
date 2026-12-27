@@ -51,6 +51,7 @@ Scope {
     // this very same process.
     property var dashboard: null
     property var notification: null
+    property var notificationMute: null
     property var updater: null
 
     // EdgeGaps.qml: Hyprland's edge padding, which the bar keeps to so that
@@ -387,7 +388,7 @@ Scope {
                     // dimmed to fgcolordark with a bold X over it, and the
                     // border dashed - not red, which could be the highlight
                     // color itself.
-                    readonly property bool muted: !!root.notification && root.notification.notificationsDisabled
+                    readonly property bool muted: !!root.notificationMute && root.notificationMute.muted
                     readonly property color tint: notificationButton.muted ? Theme.fgcolordark : Theme.fgcolor
 
                     anchors {
@@ -418,9 +419,7 @@ Scope {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton) {
-                                if (root.notification) {
-                                    root.notification.notificationsDisabled = !root.notification.notificationsDisabled
-                                }
+                                if (root.notificationMute) root.notificationMute.toggle()
                                 return
                             }
                             if (root.notification) {

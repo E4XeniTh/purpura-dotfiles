@@ -17,6 +17,7 @@
 .config/quickshell/peripheralsettings.json
 .config/quickshell/updatersettings.json
 .config/quickshell/nightlightsettings.json
+.config/quickshell/notificationsettings.json
 .config/quickshell/dropdownconsolesettings.json
 .config/quickshell/uiscalesettings.json
 .config/quickshell/powersettings.json

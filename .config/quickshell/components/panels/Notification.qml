@@ -19,12 +19,12 @@ Scope {
     // EdgeGaps.qml: lines this up with the bar's right end.
     property var edgeGaps: null
 
-    // Right-click on Bar.qml's notification button toggles this - true
-    // mutes POPUPS specifically (see onNotification below), history
-    // keeps recording regardless, same as how a real "do not disturb"
-    // toggle is expected to behave (mute the interruption, still log
-    // it for later).
-    property bool notificationsDisabled: false
+    // NotificationMute.qml, from shell.qml: whether they're muted (right-click
+    // on Bar.qml's notification button). That mutes POPUPS here (see
+    // onNotification below), history keeps recording regardless, same as how
+    // a real "do not disturb" toggle is expected to behave (mute the
+    // interruption, still log it for later).
+    property var mute: null
 
     NotificationServer {
         id: server
@@ -90,7 +90,7 @@ Scope {
             // never actually renders a card for it) without touching
             // history, since onClosed only clears history on a genuine
             // Dismissed.
-            if (root.notificationsDisabled) {
+            if (root.mute && root.mute.muted) {
                 n.expire()
             }
         }

@@ -12,7 +12,7 @@ out to be copied straight into place.
 
 | Component | What it does |
 |---|---|
-| **Bar** | Top bar: tray, clock (opens the dashboard), volume/brightness/battery widgets, notification icon (opens the notification center; right-clicking it turns notifications off, and the bell shows crossed out in a dashed border until it's turned back on). Right-clicking the volume widget picks the playback device; right-clicking the brightness widget lists every monitor but the primary with a checkbox - click one to switch it on or off at once and close the menu (the same as switching it in Settings > Display and pressing Apply) - and opens the Display or Night Light settings |
+| **Bar** | Top bar: tray, clock (opens the dashboard), volume/brightness/battery widgets, notification icon (opens the notification center; right-clicking it mutes notifications, sounds included, and the bell shows crossed out in a dashed border until it's right-clicked again - see [Muted notifications](#muted-notifications)). Right-clicking the volume widget picks the playback device; right-clicking the brightness widget lists every monitor but the primary with a checkbox - click one to switch it on or off at once and close the menu (the same as switching it in Settings > Display and pressing Apply) - and opens the Display or Night Light settings |
 | **Drag to a workspace** | Drag a window with META + left click (or wherever Drag window is bound in Settings > Shortcuts - all of this follows it) and let go on a workspace in the bar's workspace widget to send it there - while the cursor's on a workspace, that workspace lights up and the window turns invisible so the bar stays in view (it stays invisible on the separator between two monitors' workspaces too, with nothing lit), with its app's icon (the one the widget draws it with) right under the cursor instead and its miniature gone from its box (both come back when the cursor moves off), a floating window lands where it was on its own monitor before the drag, and letting go anywhere else is an ordinary drag. On monitors without the bar, the same workspace widget floats at the top of the screen while a drag is on and the cursor's on that monitor (reserving no room), to drop onto there too - and while META (Drag window's modifier) is held there, drag or not, so a window can be grabbed from it too - though never over one of the shell's own screens: not where the dashboard's open, not on the primary while the lock screen, Settings, the power menu or the screenshot picker is up (the lock screen and the power menu hide the bar there, as something fullscreen does, which would otherwise have it come up in the bar's place), and nowhere while the screen's locked. On the other monitors Settings, the power menu and the picker only dim, so it still comes up there. Wherever it's kept off, it isn't drawn, and nothing's dropped on it or grabbed from it. The windows drawn in the widget can be grabbed the same way, with META + left click and a move of the mouse: once it's moved a few pixels with the button down, the window comes off whichever workspace it's on, onto the workspace shown there, and is carried under the cursor from then on - onto another workspace to send it there, or out of the bar to put it down there, on whichever monitor that is (one that was tiled goes back into the tiling, and one that was fullscreen is fullscreen again when it's sent to a workspace). A META + left click on the widget let go without moving switches to that workspace, as a plain click does, the window there left untouched; one that misses every window drawn there - an empty workspace, the gap between two, the widget's edge - drags nothing, rather than the window under the widget. Close Window (META + Q, or wherever it's bound) aimed at a window drawn in the widget closes that window, whichever workspace it's on; anywhere else on the widget it closes nothing. On a monitor without the bar that's once the floating widget has come up there - pressed quicker than that, it closes the window under the cursor, as before. Comes with `hypr/workspace.lua` (see below) |
 | **Workspaces** | One book of every workspace, kept by `hypr/workspace.lua` over Hyprland's own: each Hyprland workspace gets purpura's number - 1-5 for the ones Settings > Display pins to the monitors (META + 1-5 go to them), and from 6 up for every other, kept as long as it's there - and a type: pinned, spare (what a monitor none of 1-5 is on gets), fullscreen, new or other. The bar's workspace widget orders the workspaces by it, numbering the pinned ones only, and the workspace OSD, Settings > Display, Next unmanaged workspace and the workspaces of their own all go by it. Pins are Hyprland's own persistent workspaces on their monitors, each monitor's lowest its default, so Hyprland keeps them, makes one that's missing and brings them home when their monitor's back - and they survive `hyprctl reload`, as the book's remembered for the session (in `$XDG_RUNTIME_DIR`). Your own `hyprland.lua` rules for workspaces 1-5 (gaps, a layout) stay, as rules for one workspace merge |
 | **Workspaces of their own** | With Create Workspace For Fullscreen Apps (Settings > General > Shell > Main Bar; off unless turned on), a fullscreen app opening - fullscreen as it opens, or within its first five seconds, as games do; maximized doesn't count, nor fullscreen by hand (META + F11, Settings > Shortcuts' Fullscreen) - is given an empty unmanaged workspace of its own on its monitor - one past 5, as Settings > Display only pins 1-5 to a monitor: the one that monitor's showing, when that's one of those and holds nothing else, or else a new one, numbered from 6. The app goes there, the monitor switches to it (the bar's workspace widget draws it there a moment later, however quickly it was moved, rather than left on the workspace it opened on), the workspace stays bound to that monitor, and the workspace OSD shows it there, only its corners marked, even with Show Workspace OSD on switch (Settings > General > Shell > Workspace OSD) turned off; with the setting off, the app stays where it opened. META + Tab (Next unmanaged workspace) goes through the unmanaged workspaces of the monitor under the cursor that have windows on them - every one but its pins, empty ones passed over - by number, as the widget has them left to right, round to the first after the last; only a monitor with no unmanaged workspace at all goes to a new, empty one, bound to it (one with only empty ones, to the first of those) - on a monitor other than the focused one, without moving the cursor or taking the focus. META + CTRL + Tab (Send window to empty workspace) sends the focused window to the first empty unmanaged workspace on its monitor, by number, or a new one there when there's none, and the view stays where it is; a window alone on an unmanaged workspace already stays put. As a monitor with more than one workspace switches, the workspace OSD shows every one of them - unmanaged ones too, with no number - one with a window in real fullscreen with only its corners marked (┌ ┐ └ ┘), one with a window maximized in the maximized border's two-tone dashes, and the border round the one it's on alike (corners on a fullscreen one, two-tone dashes on a maximized one), all in the usual colors; a monitor with just the one shows none. In the bar's workspace widget, a workspace with a window in real fullscreen - the whole monitor, not maximized - has only its corners marked (┌ ┐ └ ┘) (one with a window maximized, the maximized border's two-tone dashes - see **Dashed maximized border**), and a monitor's unmanaged workspaces show (with no number) whenever it has pinned ones of its own - on one with none pinned, with Show Single Workspace Monitors (Settings > General > Shell > Main Bar) off, only once it has two or more of them. An existing `hyprland.lua` gets the two binds from `hypr/workspace.lua` unless it or Settings > Shortcuts already has those keys bound (or unbound) |
@@ -57,7 +57,7 @@ scripts) and `components/`, by area:
 | `osd/` | Volume, brightness and input language popups (placed, sized and stacked by `OsdHost.qml` - Settings > General > Shell > OSD), plus the workspace and fullscreen-hint ones |
 | `lock/` | The lock screen |
 | `power/` | Power menu, auto-lock, auto-dim and auto-suspend |
-| `system/` | Shell-wide state with no UI of its own: UI scale, edge gaps, night light, input settings |
+| `system/` | Shell-wide state with no UI of its own: UI scale, edge gaps, night light, input settings, muted notifications |
 | `common/` | Pieces several areas share |
 
 `./purpura.sh --install`/`--update` keeps `components/` exactly as the
@@ -173,6 +173,10 @@ newer on that checkout's upstream branch is an update.
   it outright (in `QWindow::setScreen`), though the update itself goes through.
   It's never stopped while the screen's locked, and an install that fails
   partway still starts it again.
+- When an update changes the script WirePlumber runs for
+  [muted notifications](#muted-notifications), WirePlumber is started again,
+  and what's playing skips for a moment. That would disconnect Bluetooth audio,
+  so with any connected the new script waits for your next login.
 
 The dropdown itself says what's waiting in plain words: how many updates are
 available (or that everything's up to date), when it last checked, with a
@@ -200,7 +204,7 @@ To work on the configs, link them instead of copying them:
 ```
 
 Everything the repo tracks except fish and the GTK folders gets linked into `~/.config` (and the
-color scheme into `~/.local/share/color-schemes`), so editing the repo edits
+color scheme and WirePlumber's script into `~/.local/share`), so editing the repo edits
 the live config. Run it again to undo: if anything is linked, every link is replaced
 with a real copy instead.
 
@@ -210,6 +214,8 @@ with a real copy instead.
   `~/.config/purpura-backups/<date>/` first.
 - Linked configs stay in the repo's purple: `purpura.sh` can't recolor them
   without editing the repo.
+- WirePlumber's folder is linked file by file, so files of your own in it stay
+  where they are.
 - fish and `gtk-3.0`/`gtk-4.0` stay real copies, because they get rewritten
   as they're used: fish rewrites its own `fish_variables`, and KDE's GTK
   settings sync rewrites the GTK folders. Edits to the repo's copies need
@@ -224,9 +230,11 @@ cp -r .config/hypr .config/quickshell ~/.config/
 ```
 
 Copy the rest (`fish`, `kitty`, `rofi`, `fastfetch`, `gtk-3.0`,
-`gtk-4.0`, `qt6ct`, `kdeglobals`, `ZapZap`, `mpv`, and
-`.local/share/color-schemes` into `~/.local/share/`) too if you want those
-as well. (`Kvantum` is the purple Kvantum theme Qt apps used before Breeze -
+`gtk-4.0`, `qt6ct`, `kdeglobals`, `ZapZap`, `mpv`, `wireplumber`, and
+`.local/share`'s `color-schemes` and `wireplumber` into `~/.local/share/`) too
+if you want those as well. The two `wireplumber`s mute the sounds of
+[muted notifications](#muted-notifications), from your next login on.
+(`Kvantum` is the purple Kvantum theme Qt apps used before Breeze -
 nothing uses it now.) A few of them name the author's home directory (`kitty.conf`,
 `qt6ct.conf`, `ZapZap.conf`) - point those at yours.
 
@@ -552,6 +560,34 @@ only). It's redone after every color change, and by
 `./purpura.sh --avatar`, which the shell runs when the avatar's changed.
 Both settings are kept in `~/.config/quickshell/avatarsettings.json`.
 
+## Muted notifications
+
+Right-clicking the bell mutes notifications until it's right-clicked again,
+through a restart or a new login too
+(`~/.config/quickshell/notificationsettings.json`). No popups come up, though
+the notification center still gets every one, and the sounds that come with
+them are muted as well:
+
+- What chat and mail apps play, whichever ones are installed: those whose
+  `.desktop` file has `InstantMessaging`, `Chat`, `IRCClient` or `Email` among
+  its `Categories`. Not calls, though, nor apps for meetings
+  (`VideoConference`, `Telephony`). A ping can't be told from a voice message
+  or a video the same app plays, so those are silent until you unmute.
+- Any sound an app marks as a notification's, as most desktop beeps are.
+- Whatever an app that follows the desktop's Do Not Disturb mutes by itself:
+  `purpura-themed` tells apps through xdg-desktop-portal, as the
+  `org.gnome.desktop.notifications` setting `show-banners`.
+
+Music, videos and games stay audible - and so does a website's ping, which can't
+be told from the rest the browser plays.
+
+WirePlumber does the muting, with a script it loads
+(`~/.local/share/wireplumber/scripts/purpura/notification-mute.lua`, through
+`~/.config/wireplumber/wireplumber.conf.d/50-purpura.conf`). It plays those
+sounds to an output nobody hears, rather than turning the app's volume off,
+which WirePlumber would remember. Other apps list that output as **Muted
+notifications**; it's never the default one.
+
 ## Build the helper binaries
 
 A few small helpers need compiling locally - they're gitignored since
@@ -569,7 +605,8 @@ they're machine-specific. `purpura.sh` does this for you; by hand:
   itself. The shell starts it and it keeps running across shell reloads.
 
 - **`theme/`**: what carries a color picked in Settings > General > Style
-  to open apps - `purpura-themed` (GLib), the GTK 3 module (GTK 3) and the
+  to open apps - `purpura-themed` (GLib), which also tells them when
+  [notifications are muted](#muted-notifications), the GTK 3 module (GTK 3) and the
   Qt theme (`cmake`, and Qt's private headers, which Arch's `qt6-base`
   has). `make theme` builds all three; see
   [The highlight color](#the-highlight-color) for what plugs them in.
@@ -626,7 +663,7 @@ package lists are the exact set):
 - `xdg-desktop-portal-hyprland`
 - `pipewire`
 - `pipewire-pulse` - the visualizer's `cava_bridge` reads audio through the PulseAudio API
-- `wireplumber`
+- `wireplumber` - also runs the script that mutes the sounds of [muted notifications](#muted-notifications)
 - `bluez` + `bluez-utils` - the Connections tab's Bluetooth adapters and devices
 - `ddcutil` - Screen Settings' brightness sliders and Bar.qml's brightness widget use this for external DDC/CI monitors
 - `brightnessctl` (optional) - used instead of `ddcutil` for a laptop's own built-in panel (`eDP-*`), which ddcutil can't reach at all; only needed if you actually have one

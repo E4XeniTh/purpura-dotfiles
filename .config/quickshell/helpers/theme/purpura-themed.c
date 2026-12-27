@@ -1,9 +1,10 @@
 /*
- * purpura-themed: the desktop's accent color, live.
+ * purpura-themed: the desktop's accent color, live - and whether its
+ * notifications are muted.
  *
  * A Settings portal backend (org.freedesktop.impl.portal.Settings) that
- * gives one setting, org.freedesktop.appearance accent-color - the
- * standard place apps look for the desktop's accent color - and keeps it on
+ * gives two settings. One's org.freedesktop.appearance accent-color - the
+ * standard place apps look for the desktop's accent color - kept on
  * the shell's highlight color: the one picked in Settings > General > Style
  * (themesettings.json, see components/common/Theme.qml), or with none
  * picked, the one purpura.sh installed (Config.js's fgcolor).
@@ -17,6 +18,11 @@
  *     builds its colors from;
  *   - the GTK 3 module and the purpura Qt platform theme (beside this file)
  *     listen to this service directly, and recolor the installed theme to it.
+ *
+ * The other's org.gnome.desktop.notifications show-banners, GNOME's own: off
+ * while notifications are muted (notificationsettings.json, see
+ * components/system/NotificationMute.qml). It's how an app that follows Do Not
+ * Disturb knows to keep its notifications' sounds quiet.
  *
  * Started by D-Bus when something first asks for it (see the .service file
  * purpura.sh writes), and stays up for the session. xdg-desktop-portal only
@@ -38,6 +44,8 @@
 #define INTERFACE "org.freedesktop.impl.portal.Settings"
 #define NAMESPACE "org.freedesktop.appearance"
 #define KEY "accent-color"
+#define NOTIFICATIONS_NAMESPACE "org.gnome.desktop.notifications"
+#define NOTIFICATIONS_KEY "show-banners"
 
 #define FRAME_MS 33
 #define DEFAULT_FADE_MS 500
@@ -69,6 +77,7 @@ static GDBusConnection *bus;
 
 static char *quickshell_dir;
 static char *settings_path;
+static char *notifications_path;
 
 /* What's being served now, and the fade it's part of. */
 static PurpuraRgbF shown;
@@ -78,6 +87,8 @@ static gint64 fade_start;
 static int fade_ms = DEFAULT_FADE_MS;
 static guint frame_source;
 static guint reload_source;
+
+static bool notifications_muted;
 
 /* ---------------- where the color comes from ---------------- */
 
@@ -115,6 +126,18 @@ static bool json_number(const char *json, const char *key, long *out)
     if (end == p) return false;
     *out = n;
     return true;
+}
+
+static bool json_true(const char *json, const char *key)
+{
+    g_autofree char *quoted = g_strdup_printf("\"%s\"", key);
+    const char *p = strstr(json, quoted);
+    if (!p) return false;
+    p += strlen(quoted);
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    if (*p++ != ':') return false;
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    return strncmp(p, "true", 4) == 0;
 }
 
 /* Config.js's `var fgcolor = "#rrggbb"`: the color purpura.sh installed. */
@@ -157,6 +180,13 @@ static PurpuraRgb wanted_color(int *fade)
     return color;
 }
 
+/* Whether notifications are muted: with no file yet, they aren't. */
+static bool wanted_muted(void)
+{
+    g_autofree char *text = NULL;
+    return g_file_get_contents(notifications_path, &text, NULL, NULL) && json_true(text, "muted");
+}
+
 /* ---------------- serving it ---------------- */
 
 static GVariant *color_variant(PurpuraRgbF c)
@@ -164,14 +194,23 @@ static GVariant *color_variant(PurpuraRgbF c)
     return g_variant_new("(ddd)", c.r, c.g, c.b);
 }
 
-static void emit_shown(void)
+static GVariant *banners_variant(void)
+{
+    return g_variant_new_boolean(!notifications_muted);
+}
+
+static void emit_setting(const char *ns, const char *key, GVariant *value)
 {
     g_autoptr(GError) error = NULL;
+    g_autoptr(GVariant) change = g_variant_ref_sink(g_variant_new("(ssv)", ns, key, value));
     if (!bus) return;
-    if (!g_dbus_connection_emit_signal(bus, NULL, OBJECT_PATH, INTERFACE, "SettingChanged",
-                                       g_variant_new("(ssv)", NAMESPACE, KEY, color_variant(shown)),
-                                       &error))
-        g_warning("purpura-themed: couldn't send the color: %s", error->message);
+    if (!g_dbus_connection_emit_signal(bus, NULL, OBJECT_PATH, INTERFACE, "SettingChanged", change, &error))
+        g_warning("purpura-themed: couldn't send %s: %s", key, error->message);
+}
+
+static void emit_shown(void)
+{
+    emit_setting(NAMESPACE, KEY, color_variant(shown));
 }
 
 static gboolean next_frame(gpointer data)
@@ -208,8 +247,13 @@ static gboolean reload_settings(gpointer data)
     (void)data;
     int ms;
     const PurpuraRgb color = wanted_color(&ms);
+    const bool muted = wanted_muted();
     reload_source = 0;
     fade_towards(color, ms);
+    if (muted != notifications_muted) {
+        notifications_muted = muted;
+        emit_setting(NOTIFICATIONS_NAMESPACE, NOTIFICATIONS_KEY, banners_variant());
+    }
     return G_SOURCE_REMOVE;
 }
 
@@ -219,11 +263,10 @@ static gboolean reload_settings(gpointer data)
 static void on_folder_changed(GFileMonitor *monitor, GFile *file, GFile *other, GFileMonitorEvent event, gpointer data)
 {
     (void)monitor, (void)event, (void)data;
+    static const char *const watched[] = { "themesettings.json", "Config.js", "notificationsettings.json", NULL };
     g_autofree char *name = g_file_get_basename(file);
     g_autofree char *other_name = other ? g_file_get_basename(other) : NULL;
-    if (g_strcmp0(name, "themesettings.json") != 0 && g_strcmp0(other_name, "themesettings.json") != 0 &&
-        g_strcmp0(name, "Config.js") != 0 && g_strcmp0(other_name, "Config.js") != 0)
-        return;
+    if (!g_strv_contains(watched, name) && !(other_name && g_strv_contains(watched, other_name))) return;
     if (reload_source) g_source_remove(reload_source);
     reload_source = g_timeout_add(40, reload_settings, NULL);
 }
@@ -236,6 +279,14 @@ static bool namespace_matches(const char *pattern, const char *ns)
     return strcmp(pattern, ns) == 0;
 }
 
+static void add_namespace(GVariantBuilder *all, const char *ns, const char *key, GVariant *value)
+{
+    GVariantBuilder keys;
+    g_variant_builder_init(&keys, G_VARIANT_TYPE("a{sv}"));
+    g_variant_builder_add(&keys, "{sv}", key, value);
+    g_variant_builder_add(all, "{sa{sv}}", ns, &keys);
+}
+
 static void on_method_call(GDBusConnection *connection, const char *sender, const char *path, const char *interface,
                            const char *method, GVariant *parameters, GDBusMethodInvocation *invocation, gpointer data)
 {
@@ -246,6 +297,8 @@ static void on_method_call(GDBusConnection *connection, const char *sender, cons
         g_variant_get(parameters, "(&s&s)", &ns, &key);
         if (strcmp(ns, NAMESPACE) == 0 && strcmp(key, KEY) == 0)
             g_dbus_method_invocation_return_value(invocation, g_variant_new("(v)", color_variant(shown)));
+        else if (strcmp(ns, NOTIFICATIONS_NAMESPACE) == 0 && strcmp(key, NOTIFICATIONS_KEY) == 0)
+            g_dbus_method_invocation_return_value(invocation, g_variant_new("(v)", banners_variant()));
         else
             g_dbus_method_invocation_return_dbus_error(invocation, "org.freedesktop.portal.Error.NotFound",
                                                        "Requested setting not found");
@@ -255,20 +308,19 @@ static void on_method_call(GDBusConnection *connection, const char *sender, cons
     if (strcmp(method, "ReadAll") == 0) {
         g_autoptr(GVariantIter) patterns = NULL;
         const char *pattern;
-        bool wanted = false;
-        GVariantBuilder all, keys;
+        bool color = false, notifications = false;
+        GVariantBuilder all;
 
         g_variant_get(parameters, "(as)", &patterns);
-        if (g_variant_iter_n_children(patterns) == 0) wanted = true;
-        while (g_variant_iter_loop(patterns, "&s", &pattern))
-            if (namespace_matches(pattern, NAMESPACE)) wanted = true;
+        if (g_variant_iter_n_children(patterns) == 0) color = notifications = true;
+        while (g_variant_iter_loop(patterns, "&s", &pattern)) {
+            if (namespace_matches(pattern, NAMESPACE)) color = true;
+            if (namespace_matches(pattern, NOTIFICATIONS_NAMESPACE)) notifications = true;
+        }
 
         g_variant_builder_init(&all, G_VARIANT_TYPE("a{sa{sv}}"));
-        if (wanted) {
-            g_variant_builder_init(&keys, G_VARIANT_TYPE("a{sv}"));
-            g_variant_builder_add(&keys, "{sv}", KEY, color_variant(shown));
-            g_variant_builder_add(&all, "{sa{sv}}", NAMESPACE, &keys);
-        }
+        if (color) add_namespace(&all, NAMESPACE, KEY, color_variant(shown));
+        if (notifications) add_namespace(&all, NOTIFICATIONS_NAMESPACE, NOTIFICATIONS_KEY, banners_variant());
         g_dbus_method_invocation_return_value(invocation, g_variant_new("(a{sa{sv}})", &all));
         return;
     }
@@ -312,10 +364,12 @@ int main(int argc, char **argv)
     int ms;
     quickshell_dir = g_build_filename(g_get_home_dir(), ".config", "quickshell", NULL);
     settings_path = g_build_filename(quickshell_dir, "themesettings.json", NULL);
+    notifications_path = g_build_filename(quickshell_dir, "notificationsettings.json", NULL);
 
     fade_to = wanted_color(&ms);
     fade_ms = ms;
     shown = purpura_to_float(fade_to);
+    notifications_muted = wanted_muted();
 
     if (argc > 1 && strcmp(argv[1], "--print") == 0) {
         printf("#%02x%02x%02x\n", fade_to.r, fade_to.g, fade_to.b);
@@ -328,7 +382,7 @@ int main(int argc, char **argv)
     if (monitor)
         g_signal_connect(monitor, "changed", G_CALLBACK(on_folder_changed), NULL);
     else
-        g_printerr("purpura-themed: can't watch %s (%s) - the color won't follow changes\n", quickshell_dir,
+        g_printerr("purpura-themed: can't watch %s (%s) - apps won't follow changes\n", quickshell_dir,
                    error->message);
 
     loop = g_main_loop_new(NULL, FALSE);

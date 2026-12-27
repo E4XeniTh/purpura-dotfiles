@@ -6,6 +6,7 @@ import Quickshell.Services.Pipewire
 import Qt5Compat.GraphicalEffects
 import "../../Config.js" as Config
 import "../common"
+import "../common/Outputs.js" as Outputs
 
 // Bar widget: mute icon + a horizontal "digital"/segmented volume bar
 // (DigitalBar.qml - a row of lit/unlit blocks, like a level meter,
@@ -29,7 +30,7 @@ Rectangle {
         ? (Pipewire.nodes.values.find(n => n.audio && !n.isStream && n.isSink && n.id === root.dashboard.audioSelectedSinkId) ?? Pipewire.defaultAudioSink)
         : Pipewire.defaultAudioSink
 
-    readonly property var playbackNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.isSink)
+    readonly property var playbackNodes: Outputs.all(Pipewire.nodes.values)
 
     // The names given to devices in Settings > Sound.
     AliasStore {

@@ -49,6 +49,9 @@ Scope {
     shellScale: uiScaleSetting.value
   }
   NightLight { id: nightLight }
+  // The bell's right click: muting notifications, and the sounds that come with
+  // them.
+  NotificationMute { id: notificationMute }
   // Settings > General > Input: mouse and input languages, and the input
   // language shortcut with its OSD.
   InputDevices { id: inputDevices; osd: languageOsd }
@@ -59,7 +62,7 @@ Scope {
     fullscreenState: fullscreenState
     shellScale: uiScaleSetting.value
   }
-  Notification { id: notification; updater: updater; edgeGaps: edgeGaps; fullscreenState: fullscreenState; shellScale: uiScaleSetting.value }
+  Notification { id: notification; mute: notificationMute; updater: updater; edgeGaps: edgeGaps; fullscreenState: fullscreenState; shellScale: uiScaleSetting.value }
   Updater { id: updater; notification: notification; edgeGaps: edgeGaps; fullscreenState: fullscreenState; shellScale: uiScaleSetting.value }
   Clipboard { id: clipboard; edgeGaps: edgeGaps; shellScale: uiScaleSetting.value }
   Screenshot { id: screenshot; shellScale: uiScaleSetting.value }
@@ -81,6 +84,7 @@ Scope {
     screenshotActive: screenshot.active
     dashboard: dashboard
     notification: notification
+    notificationMute: notificationMute
     updater: updater
     fullscreenState: fullscreenState
     shellScale: uiScaleSetting.value
