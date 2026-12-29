@@ -1,0 +1,297 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import "../../Config.js" as Config
+import "../settings/ShortcutsKeyboard.js" as KeyboardLayout
+import "DeviceLightsLogic.js" as Logic
+
+// The lights of Logitech devices, through Solaar: in the accent (Settings >
+// General > Style), and, on a keyboard while META is held, only on the keys
+// that have a shortcut (Settings > Shortcuts). Both are off until turned on,
+// and kept in devicelightssettings.json.
+//
+// helpers/solaar-lights.py does the talking to the devices and stays running
+// while either is on - starting Solaar takes too long to wait for on a key
+// press - or while a page with one of the switches is open, to know whether
+// there's anything to switch. What it's sent is always all of what's wanted
+// (see push()), so a restart picks up where the last one was.
+//
+// META going down and up comes from purpura.lua (META, HELD there).
+//
+// Each key can have a hue of its own too, picked on Settings > Shortcuts and
+// kept in keycolors.json: its border's color there, and its light's here.
+Singleton {
+    id: root
+
+    // ---------------- settings ----------------
+    property bool followTheme: false
+    property bool showShortcuts: false
+
+    function setFollowTheme(on) {
+        root.followTheme = on
+        root.save()
+    }
+
+    function setShowShortcuts(on) {
+        root.showShortcuts = on
+        root.save()
+    }
+
+    function save() {
+        settingsFile.setText(JSON.stringify({ followTheme: root.followTheme, showShortcuts: root.showShortcuts }, null, 2) + "\n")
+    }
+
+    FileView {
+        id: settingsFile
+        path: Quickshell.env("HOME") + "/.config/quickshell/devicelightssettings.json"
+        blockLoading: true
+        // Not there until something's switched on.
+        printErrors: false
+        onLoaded: {
+            try {
+                const stored = JSON.parse(settingsFile.text())
+                root.followTheme = stored.followTheme === true
+                root.showShortcuts = stored.showShortcuts === true
+            } catch (e) {
+            }
+        }
+    }
+
+    // ---------------- each key's color ----------------
+    // Hues by key: its keycode ("code:38"), so it's the same key on any layout
+    // and keyboard size, or a mouse button's name ("mouse:272"). None for one
+    // that follows the theme.
+    property var hues: ({})
+
+    function hasHue(id) {
+        return root.hues[id] !== undefined
+    }
+
+    // As colorful and as dark as the accent can be picked.
+    function hueColor(hue) {
+        return Theme.pickerColor(hue, 1, Theme.minLightness)
+    }
+
+    // null has it follow the theme.
+    function setHue(id, hue) {
+        const hues = Object.assign({}, root.hues)
+        if (hue === null) delete hues[id]
+        else hues[id] = Math.round(((hue % 360) + 360) % 360 * 10) / 10 % 360
+        root.hues = hues
+        huesFile.setText(JSON.stringify(hues, null, 2) + "\n")
+    }
+
+    FileView {
+        id: huesFile
+        path: Quickshell.env("HOME") + "/.config/quickshell/keycolors.json"
+        blockLoading: true
+        printErrors: false
+        onLoaded: root.hues = Logic.parseHues(huesFile.text())
+    }
+
+    // ---------------- the helper ----------------
+    // Whether the pages with the switches are open (they set these).
+    property bool styleShown: false
+    property bool shortcutsShown: false
+    // Over the lock screen, META held shows nothing.
+    property bool locked: false
+
+    // What was found: [{ name, kind, perKey }].
+    property var devices: []
+    readonly property bool hasLights: root.devices.length > 0
+    readonly property bool hasKeyboard: root.devices.some(d => d.kind === "keyboard")
+    // No Solaar here: not tried again until the shell restarts.
+    property bool missing: false
+    // Down after it went away by itself, until the retry.
+    property bool resting: false
+
+    readonly property bool wanted: Config.solaarEnabled && !root.missing
+        && (root.followTheme || root.showShortcuts || root.styleShown || root.shortcutsShown)
+
+    Process {
+        id: helper
+        running: root.wanted && !root.resting
+        command: ["python3", "-B", Quickshell.env("HOME") + "/.config/quickshell/helpers/solaar-lights.py"]
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: (line) => {
+                try {
+                    const found = JSON.parse(line).devices
+                    if (Array.isArray(found)) root.devices = found
+                } catch (e) {
+                }
+            }
+        }
+        onStarted: root.push()
+        onExited: (code) => {
+            if (code === 3) root.missing = true
+            else if (root.wanted) root.resting = true
+        }
+    }
+
+    Timer {
+        interval: 5000
+        running: root.resting
+        onTriggered: root.resting = false
+    }
+
+    function push() {
+        if (!helper.running) return
+        const state = { theme: root.followTheme && root.settledColor !== "" ? root.settledColor : null, held: root.held }
+        if (root.held) {
+            state.shade = Theme.hexOf(Theme.fgcolorlight)
+            state.keys = {}
+            for (const code of Logic.boundCodes(root.binds, root.keys, KeyboardLayout.lockedKeySyms)) {
+                const id = "code:" + code
+                state.keys[code] = root.hasHue(id) ? Theme.hexOf(root.hueColor(root.hues[id])) : state.shade
+            }
+        }
+        helper.write(JSON.stringify(state) + "\n")
+    }
+
+    onFollowThemeChanged: root.push()
+
+    // ---------------- the theme ----------------
+    // The accent once it's picked and faded to, not each step of the way. Empty
+    // for the first moment, while the one saved may not have been read yet -
+    // or the devices would start out in the installed one.
+    property string settledColor: ""
+    readonly property string pickedColor: Theme.savedHex !== "" ? Theme.savedHex : Theme.hexOf(Theme.installed)
+    onPickedColorChanged: settleTimer.restart()
+    Component.onCompleted: settleTimer.start()
+
+    Timer {
+        id: settleTimer
+        interval: Theme.fadeMs
+        onTriggered: {
+            if (root.settledColor === root.pickedColor) return
+            root.settledColor = root.pickedColor
+            root.push()
+        }
+    }
+
+    // ---------------- META held ----------------
+    property bool held: false
+    property var binds: []
+
+    function letGo() {
+        holdTimer.stop()
+        if (!root.held) return
+        root.held = false
+        root.push()
+    }
+
+    onLockedChanged: if (root.locked) root.letGo()
+    onShowShortcutsChanged: {
+        if (root.showShortcuts) root.readLayout()
+        else root.letGo()
+    }
+
+    // The binds are read again each time, while the timer runs: whatever's
+    // bound by then.
+    function press() {
+        if (!root.showShortcuts || root.locked) return
+        bindsProcess.running = true
+        holdTimer.restart()
+    }
+
+    // Long enough that a combo typed quickly doesn't flash.
+    Timer {
+        id: holdTimer
+        interval: 150
+        onTriggered: {
+            root.held = true
+            root.push()
+        }
+    }
+
+    // A release gone astray (the session switched away, say).
+    Timer {
+        interval: 120000
+        running: root.held
+        onTriggered: root.letGo()
+    }
+
+    Process {
+        id: bindsProcess
+        command: ["hyprctl", "binds", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.binds = JSON.parse(text)
+                } catch (e) {
+                    return
+                }
+                // Slower than the timer: put right.
+                if (root.held) root.push()
+            }
+        }
+    }
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            if (event.name === "custom") {
+                const data = String(event.data)
+                if (data === "purpura-meta,down") root.press()
+                else if (data === "purpura-meta,up") root.letGo()
+            } else if (root.showShortcuts && (event.name === "activelayout" || event.name === "configreloaded")) {
+                layoutTimer.restart()
+            }
+        }
+    }
+
+    // ---------------- which key a bind is on ----------------
+    // By the layout Hyprland binds by, as ShortcutSettings.qml reads it for the
+    // keyboard it draws (see ShortcutsKeyboard.js).
+    property var layoutSyms: ({})
+    readonly property var keys: KeyboardLayout.layout(100, root.layoutSyms, ({}))
+    property string keymapArgs: ""
+
+    function readLayout() {
+        layoutProcess.running = false
+        layoutProcess.running = true
+    }
+
+    Timer {
+        id: layoutTimer
+        interval: 100
+        onTriggered: root.readLayout()
+    }
+
+    Process {
+        id: layoutProcess
+        command: ["sh", "-c", "hyprctl getoption input:resolve_binds_by_sym -j; printf '\\n\\036\\n'; hyprctl devices -j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const parts = text.split("\x1e")
+                    const keyboards = JSON.parse(parts[1]).keyboards || []
+                    const layout = KeyboardLayout.bindLayout(keyboards.find(k => k.main) || keyboards[0],
+                        JSON.parse(parts[0]).bool === true)
+                    const args = JSON.stringify(layout)
+                    if (!layout.layout || args === root.keymapArgs) return
+                    root.keymapArgs = args
+                    keymapProcess.running = false
+                    keymapProcess.command = KeyboardLayout.compileCommand(layout)
+                    keymapProcess.running = true
+                } catch (e) {
+                }
+            }
+        }
+    }
+
+    Process {
+        id: keymapProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const syms = KeyboardLayout.parseKeymap(text)
+                if (Object.keys(syms).length > 0) root.layoutSyms = syms
+            }
+        }
+    }
+}

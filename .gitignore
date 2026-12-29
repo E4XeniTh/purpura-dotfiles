@@ -23,6 +23,8 @@
 .config/quickshell/powersettings.json
 .config/quickshell/shortcuts.json
 .config/quickshell/keyboardsettings.json
+.config/quickshell/keycolors.json
+.config/quickshell/devicelightssettings.json
 .config/quickshell/connectionaliases.json
 .config/quickshell/audioaliases.json
 .config/quickshell/monitoraliases.json

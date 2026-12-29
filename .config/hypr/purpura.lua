@@ -562,6 +562,32 @@ part("wallpaper carousel", function()
 end)
 
 --#######################################################################################
+--## META, HELD                                                                         #
+--#######################################################################################
+-- Posts "purpura-meta,down" as META goes down and "purpura-meta,up" once neither of its
+-- two keys is, on Hyprland's event socket: the shell lights the keys that have a shortcut
+-- on a Logitech keyboard meanwhile (components/common/DeviceLights.qml). From
+-- input.keyboard.key, like the carousel's.
+
+part("META, held", function()
+    local META = { [133] = true, [134] = true } -- by keycode: left and right
+    local down = {}
+
+    hl.on("input.keyboard.key", function(code, _, state)
+        if not META[code] then return end
+        local ok, err = pcall(function()
+            local before = next(down) ~= nil
+            down[code] = state ~= 0 or nil -- 0 is a release
+            local now = next(down) ~= nil
+            if now ~= before then
+                hl.dispatch(hl.dsp.event("purpura-meta," .. (now and "down" or "up")))
+            end
+        end)
+        if not ok then report("META, held", err) end
+    end)
+end)
+
+--#######################################################################################
 --## THE SHELL'S LAYERS                                                                 #
 --#######################################################################################
 -- The lock screen is a real session lock rather than a layer, so no rule here: its

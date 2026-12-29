@@ -24,6 +24,9 @@ import "controls"
 // works out from the accent - for the terminal, fish, mpv, Firefox, btop and
 // hyprtoolkit - in the style picked there, and a look at it.
 //
+// Device lights follow the accent has Logitech devices' lights in it too
+// (common/DeviceLights.qml), shown with any about.
+//
 // Wallpaper is WallpaperSettings.qml.
 ColumnLayout {
     id: root
@@ -128,6 +131,13 @@ ColumnLayout {
         root.hexNote = fits ? "" : "Adjusted to stay readable."
         hexInput.focus = false
         root.pick(hex)
+    }
+
+    // Whether there's a device to light is looked up while this is open.
+    Binding {
+        target: DeviceLights
+        property: "styleShown"
+        value: root.active
     }
 
     // Matugen works out the wallpaper's colors while this is open.
@@ -432,6 +442,21 @@ ColumnLayout {
         text: "Follow wallpaper color"
         checked: Matugen.followWallpaper
         onToggled: Matugen.setFollowWallpaper(!Matugen.followWallpaper)
+    }
+
+    // Logitech devices with lights, through Solaar (common/DeviceLights.qml).
+    CheckRow {
+        visible: DeviceLights.hasLights
+        uiScale: root.uiScale
+        text: "Device lights follow the accent"
+        checked: DeviceLights.followTheme
+        onToggled: DeviceLights.setFollowTheme(!DeviceLights.followTheme)
+    }
+
+    SettingHint {
+        visible: DeviceLights.hasLights
+        uiScale: root.uiScale
+        text: DeviceLights.devices.map(d => d.name).join(", ") + ", through Solaar."
     }
 
     // ---------------- Palette ----------------

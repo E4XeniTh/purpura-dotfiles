@@ -28,6 +28,10 @@ import "ShortcutsKeyboard.js" as KeyboardLayout
 // ignore the mouse and are hatched like Project Mortar's OFFLINE sectors, its
 // own look for "can't be picked".
 //
+// Right-clicking one gives its border a color of its own instead
+// (KeyColorPopup.qml), which its light on a Logitech keyboard has too while META
+// is held (common/DeviceLights.qml).
+//
 // The bound keys come from `hyprctl binds -j`, so binds written by hand in
 // hyprland.lua show up too. What's changed here is saved to shortcuts.json
 // (the source of truth for this tab) and turned into hypr/shortcuts.lua,
@@ -145,7 +149,7 @@ Item {
     // side buttons sticking out of its left edge.
     readonly property real mouseGap: 1
     readonly property real mouseLeft: root.boardUnitsWide + root.mouseGap
-    readonly property var lockedKeySyms: ["Super_L", "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "ISO_Level3_Shift"]
+    readonly property var lockedKeySyms: KeyboardLayout.lockedKeySyms
 
     // The drawn layout's keysyms by key name, and every keysym's character -
     // empty until read (keymapProcess, keysymsProcess).
@@ -455,6 +459,25 @@ Item {
         return root.allBinds
             .filter(b => b.description && syms.indexOf(b.key.toLowerCase()) !== -1)
             .map(b => root.prettyCombo(b.combo) + ": " + b.description)
+    }
+
+    // The key whose color popup is open; null when closed.
+    property var coloredKey: null
+
+    // What a key's color is kept under: its keycode, or the mouse button.
+    function colorId(key) {
+        return !key || key.more ? "" : key.code || key.sym
+    }
+
+    function openColor(key) {
+        root.hoveredKey = null
+        root.coloredKey = key
+        colorPopup.forceActiveFocus()
+    }
+
+    function closeColor() {
+        root.coloredKey = null
+        root.forceActiveFocus()
     }
 
     // The key whose panel is open; null when closed.
@@ -799,7 +822,10 @@ Item {
 
     onActiveChanged: {
         if (root.active) root.refresh()
-        else if (root.selectedKey || root.pickingButton) root.closeKey()
+        else {
+            if (root.coloredKey) root.closeColor()
+            if (root.selectedKey || root.pickingButton) root.closeKey()
+        }
     }
     Component.onCompleted: {
         keysymsProcess.running = true
@@ -1207,9 +1233,15 @@ Item {
         readonly property bool selected: root.selectedKey === cap.modelData || (!!cap.modelData.more && root.pickingButton)
         readonly property bool locked: root.lockedKeySyms.indexOf(cap.modelData.sym) !== -1
 
-        color: capMouse.containsMouse || cap.selected ? Theme.fgcolorhover : Config.fillcolor
+        // Its own color, mid-drag included.
+        readonly property string colorId: root.colorId(cap.modelData)
+        readonly property bool coloring: root.coloredKey !== null && root.colorId(root.coloredKey) === cap.colorId
+        readonly property bool colored: cap.colorId !== "" && DeviceLights.hasHue(cap.colorId)
+
+        color: capMouse.containsMouse || cap.selected || cap.coloring ? Theme.fgcolorhover : Config.fillcolor
         border.width: cap.locked ? 0 : Config.scaled(2, root.uiScale)
-        border.color: cap.described ? Theme.fgcolorlight : cap.bound ? Theme.fgcolor : Theme.fgcolordark
+        border.color: cap.colored ? DeviceLights.hueColor(cap.coloring ? colorPopup.hue : DeviceLights.hues[cap.colorId])
+            : cap.described ? Theme.fgcolorlight : cap.bound ? Theme.fgcolor : Theme.fgcolordark
 
         // On whole pixels: a Canvas blurs off them, where a Rectangle snaps.
         Loader {
@@ -1254,8 +1286,12 @@ Item {
             anchors.fill: parent
             enabled: !cap.locked
             hoverEnabled: true
-            onClicked: {
-                if (cap.modelData.more) root.openPicker()
+            // In the more-buttons panel a right click is a button being picked.
+            acceptedButtons: cap.hints ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    if (cap.colorId !== "") root.openColor(cap.modelData)
+                } else if (cap.modelData.more) root.openPicker()
                 else root.openKey(cap.modelData)
             }
             onContainsMouseChanged: {
@@ -1364,6 +1400,16 @@ Item {
                 currentIndex: KeyboardLayout.sizes.indexOf(root.keyboardSize)
                 onActivated: (index) => root.setKeyboardSize(KeyboardLayout.sizes[index])
             }
+
+            // With a keyboard Solaar can light.
+            CheckRow {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: DeviceLights.hasKeyboard
+                uiScale: root.uiScale
+                text: "Light up while META is held"
+                checked: DeviceLights.showShortcuts
+                onToggled: DeviceLights.setShowShortcuts(!DeviceLights.showShortcuts)
+            }
         }
 
         // In the empty corner above the numpad - or, on a keyboard without one,
@@ -1379,7 +1425,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
             elide: Text.ElideRight
-            text: root.applyError.length > 0 ? root.applyError : "Click a key or a mouse button to bind it"
+            text: root.applyError.length > 0 ? root.applyError : "Click a key to bind it, right click to color it"
             color: root.applyError.length > 0 ? Config.fgcolorred : Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
@@ -1413,6 +1459,36 @@ Item {
                 font.pixelSize: Config.scaled(13, root.uiScale)
             }
         }
+    }
+
+    Binding {
+        target: DeviceLights
+        property: "shortcutsShown"
+        value: root.active
+    }
+
+    // ---------------- key color ----------------
+    MouseArea {
+        anchors.fill: parent
+        visible: root.coloredKey !== null
+        acceptedButtons: Qt.AllButtons
+        onPressed: root.closeColor()
+    }
+
+    // Centered on the key, as far as the page has room.
+    KeyColorPopup {
+        id: colorPopup
+
+        readonly property var key: root.coloredKey
+        readonly property real centerX: !key ? 0 : keyboard.x + key.x * keyboard.unitWidth + (key.w * keyboard.unitWidth - keyboard.gap) / 2
+        readonly property real centerY: !key ? 0 : keyboard.y + key.y * keyboard.unitHeight + (key.h * keyboard.unitHeight - keyboard.gap) / 2
+
+        visible: key !== null
+        uiScale: root.uiScale
+        keyId: root.colorId(key)
+        x: Math.round(Math.max(0, Math.min(root.width - width, centerX - width / 2)))
+        y: Math.round(Math.max(0, Math.min(root.height - height, centerY - height / 2)))
+        onClosed: root.closeColor()
     }
 
     // ---------------- key panel ----------------

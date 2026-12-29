@@ -35,6 +35,9 @@ function followsLayout(name) {
     return /^(TLDE|AE\d\d|AD\d\d|AC\d\d|AB\d\d|BKSL|LSGT)$/.test(name)
 }
 
+// Those for holding down rather than binding.
+var lockedKeySyms = ["Super_L", "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "ISO_Level3_Shift"]
+
 // A combo's key, written as a keycode: "code:52".
 function codeOf(name) {
     return keycodes[name] !== undefined ? "code:" + keycodes[name] : ""

@@ -126,5 +126,12 @@ Scope {
     value: mainBar.effectivePrimaryName
   }
 
+  // The lights of Logitech devices - and with this, they're there from startup.
+  Binding {
+    target: DeviceLights
+    property: "locked"
+    value: lockScreen.locked
+  }
+
   FullscreenHintOsd { dashboard: dashboard; floatingWidgetOn: mainBar.floatingWidgetOn; shellScale: uiScaleSetting.value }
 }
