@@ -26,10 +26,11 @@ import "../common/DeviceLightsLogic.js" as LightsLogic
 // hyprtoolkit - in the style picked there, and a look at it.
 //
 // Device lights follow the accent has Logitech devices' lights in it too
-// (common/DeviceLights.qml), shown with any about. The three sliders under it
-// make up for LEDs that show a color differently than the screen: how strong
-// their red, green and blue are, each track showing what the devices are sent.
-// They take it once a slider's let go.
+// (common/DeviceLights.qml), shown with any about. Enable color offsets brings
+// up three sliders to make up for LEDs that show a color differently than the
+// screen: how strong their red, green and blue are, each track showing what the
+// devices are sent. They take it once a slider's let go. Off, the devices get
+// the colors as they are, and the sliders are kept as they were.
 //
 // Wallpaper is WallpaperSettings.qml.
 ColumnLayout {
@@ -463,6 +464,20 @@ ColumnLayout {
         text: DeviceLights.devices.map(d => d.name).join(", ") + ", through Solaar."
     }
 
+    CheckRow {
+        visible: DeviceLights.hasLights
+        uiScale: root.uiScale
+        text: "Enable color offsets"
+        checked: DeviceLights.offsets
+        onToggled: DeviceLights.setOffsets(!DeviceLights.offsets)
+    }
+
+    SettingHint {
+        visible: DeviceLights.hasLights
+        uiScale: root.uiScale
+        text: "For LEDs that show the accent differently than the screen. Only the devices' lights change."
+    }
+
     // The balance as it's drawn: a slider's own spot while it's dragged.
     property string balanceDragged: ""
     property int balanceDraggedTo: 0
@@ -482,7 +497,7 @@ ColumnLayout {
             readonly property int amount: root.lightBalance[balanceRow.modelData]
 
             Layout.fillWidth: true
-            visible: DeviceLights.hasLights
+            visible: DeviceLights.hasLights && DeviceLights.offsets
             spacing: Config.scaled(8, root.uiScale)
 
             Text {
@@ -527,13 +542,6 @@ ColumnLayout {
 
             Item { Layout.fillWidth: true }
         }
-    }
-
-    SettingHint {
-        visible: DeviceLights.hasLights
-        uiScale: root.uiScale
-        indented: false
-        text: "For LEDs that show the accent differently than the screen. Only the devices' lights change."
     }
 
     // ---------------- Palette ----------------

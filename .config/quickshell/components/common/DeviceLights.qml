@@ -31,6 +31,8 @@ Singleton {
     property bool showShortcuts: false
     // How much stronger or weaker the lights' red, green and blue are than the
     // colors here, in percent (see DeviceLightsLogic.js): { red, green, blue }.
+    // Only with offsets on; they're kept while it's off.
+    property bool offsets: false
     property var balance: Logic.parseBalance(null)
 
     function setFollowTheme(on) {
@@ -43,6 +45,11 @@ Singleton {
         root.save()
     }
 
+    function setOffsets(on) {
+        root.offsets = on
+        root.save()
+    }
+
     function setBalance(balance) {
         root.balance = Logic.parseBalance(balance)
         root.save()
@@ -52,6 +59,7 @@ Singleton {
         settingsFile.setText(JSON.stringify({
             followTheme: root.followTheme,
             showShortcuts: root.showShortcuts,
+            offsets: root.offsets,
             balance: root.balance
         }, null, 2) + "\n")
     }
@@ -68,6 +76,9 @@ Singleton {
                 root.followTheme = stored.followTheme === true
                 root.showShortcuts = stored.showShortcuts === true
                 root.balance = Logic.parseBalance(stored.balance)
+                // Saved before there was a switch for them: on if there are any.
+                root.offsets = stored.offsets === undefined
+                    ? Logic.channels.some(channel => root.balance[channel] !== 0) : stored.offsets === true
             } catch (e) {
             }
         }
@@ -151,10 +162,10 @@ Singleton {
         onTriggered: root.resting = false
     }
 
-    // Colors go out with the balance on them.
+    // Colors go out with the balance on them, if it's on.
     function push() {
         if (!helper.running) return
-        const light = hex => Logic.balanced(hex, root.balance)
+        const light = hex => root.offsets ? Logic.balanced(hex, root.balance) : hex
         const state = { theme: root.followTheme && root.settledColor !== "" ? light(root.settledColor) : null, held: root.held }
         if (root.held) {
             state.shade = light(Theme.hexOf(Theme.fgcolorlight))
@@ -169,6 +180,7 @@ Singleton {
 
     onFollowThemeChanged: root.push()
     onBalanceChanged: root.push()
+    onOffsetsChanged: root.push()
 
     // ---------------- the theme ----------------
     // The accent once it's picked and faded to, not each step of the way. Empty
