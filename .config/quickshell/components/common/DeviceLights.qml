@@ -29,6 +29,9 @@ Singleton {
     // ---------------- settings ----------------
     property bool followTheme: false
     property bool showShortcuts: false
+    // How much stronger or weaker the lights' red, green and blue are than the
+    // colors here, in percent (see DeviceLightsLogic.js): { red, green, blue }.
+    property var balance: Logic.parseBalance(null)
 
     function setFollowTheme(on) {
         root.followTheme = on
@@ -40,8 +43,17 @@ Singleton {
         root.save()
     }
 
+    function setBalance(balance) {
+        root.balance = Logic.parseBalance(balance)
+        root.save()
+    }
+
     function save() {
-        settingsFile.setText(JSON.stringify({ followTheme: root.followTheme, showShortcuts: root.showShortcuts }, null, 2) + "\n")
+        settingsFile.setText(JSON.stringify({
+            followTheme: root.followTheme,
+            showShortcuts: root.showShortcuts,
+            balance: root.balance
+        }, null, 2) + "\n")
     }
 
     FileView {
@@ -55,6 +67,7 @@ Singleton {
                 const stored = JSON.parse(settingsFile.text())
                 root.followTheme = stored.followTheme === true
                 root.showShortcuts = stored.showShortcuts === true
+                root.balance = Logic.parseBalance(stored.balance)
             } catch (e) {
             }
         }
@@ -138,21 +151,24 @@ Singleton {
         onTriggered: root.resting = false
     }
 
+    // Colors go out with the balance on them.
     function push() {
         if (!helper.running) return
-        const state = { theme: root.followTheme && root.settledColor !== "" ? root.settledColor : null, held: root.held }
+        const light = hex => Logic.balanced(hex, root.balance)
+        const state = { theme: root.followTheme && root.settledColor !== "" ? light(root.settledColor) : null, held: root.held }
         if (root.held) {
-            state.shade = Theme.hexOf(Theme.fgcolorlight)
+            state.shade = light(Theme.hexOf(Theme.fgcolorlight))
             state.keys = {}
             for (const code of Logic.boundCodes(root.binds, root.keys, KeyboardLayout.lockedKeySyms)) {
                 const id = "code:" + code
-                state.keys[code] = root.hasHue(id) ? Theme.hexOf(root.hueColor(root.hues[id])) : state.shade
+                state.keys[code] = root.hasHue(id) ? light(Theme.hexOf(root.hueColor(root.hues[id]))) : state.shade
             }
         }
         helper.write(JSON.stringify(state) + "\n")
     }
 
     onFollowThemeChanged: root.push()
+    onBalanceChanged: root.push()
 
     // ---------------- the theme ----------------
     // The accent once it's picked and faded to, not each step of the way. Empty

@@ -4,6 +4,7 @@ import Quickshell
 import "../../Config.js" as Config
 import "../common"
 import "controls"
+import "../common/DeviceLightsLogic.js" as LightsLogic
 
 // Settings > General > Style: the color the desktop is drawn in, and the
 // wallpaper.
@@ -25,7 +26,10 @@ import "controls"
 // hyprtoolkit - in the style picked there, and a look at it.
 //
 // Device lights follow the accent has Logitech devices' lights in it too
-// (common/DeviceLights.qml), shown with any about.
+// (common/DeviceLights.qml), shown with any about. The three sliders under it
+// make up for LEDs that show a color differently than the screen: how strong
+// their red, green and blue are, each track showing what the devices are sent.
+// They take it once a slider's let go.
 //
 // Wallpaper is WallpaperSettings.qml.
 ColumnLayout {
@@ -457,6 +461,79 @@ ColumnLayout {
         visible: DeviceLights.hasLights
         uiScale: root.uiScale
         text: DeviceLights.devices.map(d => d.name).join(", ") + ", through Solaar."
+    }
+
+    // The balance as it's drawn: a slider's own spot while it's dragged.
+    property string balanceDragged: ""
+    property int balanceDraggedTo: 0
+    readonly property var lightBalance: {
+        const balance = Object.assign({}, DeviceLights.balance)
+        if (root.balanceDragged !== "") balance[root.balanceDragged] = root.balanceDraggedTo
+        return balance
+    }
+
+    Repeater {
+        model: LightsLogic.channels
+
+        RowLayout {
+            id: balanceRow
+
+            required property string modelData
+            readonly property int amount: root.lightBalance[balanceRow.modelData]
+
+            Layout.fillWidth: true
+            visible: DeviceLights.hasLights
+            spacing: Config.scaled(8, root.uiScale)
+
+            Text {
+                Layout.preferredWidth: root.labelWidth
+                text: "Lights' " + balanceRow.modelData + ":"
+                color: Theme.fgcolor
+                font.family: Config.fontfamily
+                font.pixelSize: Config.scaled(13, root.uiScale)
+                font.bold: true
+            }
+
+            GradientSlider {
+                Layout.preferredWidth: Config.scaled(320, root.uiScale)
+                uiScale: root.uiScale
+                segments: 12
+                value: LightsLogic.balanceToSlider(balanceRow.amount)
+                colorAt: t => {
+                    const balance = Object.assign({}, root.lightBalance)
+                    balance[balanceRow.modelData] = LightsLogic.sliderToBalance(t)
+                    return LightsLogic.balanced(Theme.hexOf(Theme.primary), balance)
+                }
+                headColor: LightsLogic.balanced(Theme.hexOf(Theme.primary), root.lightBalance)
+                onMoved: (v) => {
+                    root.balanceDraggedTo = LightsLogic.sliderToBalance(v)
+                    root.balanceDragged = balanceRow.modelData
+                }
+                onReleased: {
+                    if (root.balanceDragged === "") return
+                    DeviceLights.setBalance(root.lightBalance)
+                    root.balanceDragged = ""
+                }
+            }
+
+            Text {
+                Layout.preferredWidth: Config.scaled(44, root.uiScale)
+                text: (balanceRow.amount > 0 ? "+" : "") + balanceRow.amount + "%"
+                color: Theme.fgcolor
+                font.family: Config.fontfamily
+                font.pixelSize: Config.scaled(13, root.uiScale)
+                font.bold: true
+            }
+
+            Item { Layout.fillWidth: true }
+        }
+    }
+
+    SettingHint {
+        visible: DeviceLights.hasLights
+        uiScale: root.uiScale
+        indented: false
+        text: "For LEDs that show the accent differently than the screen. Only the devices' lights change."
     }
 
     // ---------------- Palette ----------------

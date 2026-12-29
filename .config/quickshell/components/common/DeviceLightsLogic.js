@@ -45,3 +45,39 @@ function parseHues(text) {
     }
     return hues
 }
+
+// ---------------- balance ----------------
+// How much stronger or weaker each of the lights' red, green and blue is made,
+// in percent: LEDs rarely show a color as a screen does. From half (-50) to
+// double (100), 0 as it is.
+var channels = ["red", "green", "blue"]
+var minBalance = -50
+var maxBalance = 100
+
+function parseBalance(stored) {
+    const balance = {}
+    for (const channel of channels) {
+        const value = stored ? stored[channel] : 0
+        balance[channel] = typeof value === "number" && isFinite(value)
+            ? Math.round(Math.max(minBalance, Math.min(maxBalance, value))) : 0
+    }
+    return balance
+}
+
+// "#rrggbb" with the balance put on it. Should one go past what there is, all
+// three come down with it - the color stays the one meant, only dimmer.
+function balanced(hex, balance) {
+    const parts = channels.map((channel, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) * (1 + balance[channel] / 100))
+    const over = Math.max(1, Math.max.apply(null, parts) / 255)
+    return "#" + parts.map(v => ("0" + Math.round(v / over).toString(16)).slice(-2)).join("")
+}
+
+// Where a percentage is on its slider (0-1), and back in steps of 5: half,
+// as it is, and double are the left end, the middle and the right end.
+function balanceToSlider(percent) {
+    return (Math.log2(1 + percent / 100) + 1) / 2
+}
+
+function sliderToBalance(t) {
+    return Math.round((Math.pow(2, t * 2 - 1) - 1) * 20) * 5
+}
