@@ -19,7 +19,9 @@ import "DeviceLightsLogic.js" as Logic
 // there's anything to switch. What it's sent is always all of what's wanted
 // (see push()), so a restart picks up where the last one was.
 //
-// META going down and up comes from purpura.lua (META, HELD there).
+// META going down and up comes from purpura.lua (META, HELD there). While the
+// wallpaper carousel's open, the lights are in the accent to come as it's
+// swapped through (coming).
 //
 // Each key can have a hue of its own too, picked on Settings > Shortcuts and
 // kept in keycolors.json: its border's color there, and its light's here.
@@ -149,7 +151,10 @@ Singleton {
                 }
             }
         }
-        onStarted: root.push()
+        onStarted: {
+            root.sent = ""
+            root.push()
+        }
         onExited: (code) => {
             if (code === 3) root.missing = true
             else if (root.wanted) root.resting = true
@@ -162,20 +167,27 @@ Singleton {
         onTriggered: root.resting = false
     }
 
+    property string sent: ""
+
     // Colors go out with the balance on them, if it's on.
     function push() {
         if (!helper.running) return
         const light = hex => root.offsets ? Logic.balanced(hex, root.balance) : hex
-        const state = { theme: root.followTheme && root.settledColor !== "" ? light(root.settledColor) : null, held: root.held }
+        const color = root.ahead !== "" ? root.ahead : root.settledColor
+        const state = { theme: root.followTheme && color !== "" ? light(color) : null, held: root.held }
+        if (state.theme !== null && color !== root.settledColor) state.passing = true
         if (root.held) {
-            state.shade = light(Logic.heldShade(Theme.hexOf(Theme.primary)))
+            state.shade = light(Logic.heldShade(color !== "" ? color : Theme.hexOf(Theme.picked)))
             state.keys = {}
             for (const code of Logic.boundCodes(root.binds, root.keys, KeyboardLayout.lockedKeySyms)) {
                 const id = "code:" + code
                 state.keys[code] = root.hasHue(id) ? light(Theme.hexOf(root.hueColor(root.hues[id]))) : state.shade
             }
         }
-        helper.write(JSON.stringify(state) + "\n")
+        const line = JSON.stringify(state)
+        if (line === root.sent) return
+        root.sent = line
+        helper.write(line + "\n")
     }
 
     onFollowThemeChanged: root.push()
@@ -197,7 +209,56 @@ Singleton {
         onTriggered: {
             if (root.settledColor === root.pickedColor) return
             root.settledColor = root.pickedColor
+            if (root.coming === "" && root.ahead === root.settledColor) root.ahead = ""
             root.push()
+        }
+    }
+
+    // The accent to come while the wallpaper carousel's open
+    // (WallpaperCarousel.qml sets it), "" while it isn't.
+    property string coming: ""
+    // That, which the lights are in at once instead of the settled one - and
+    // stay in once it's closed, until that's caught up: a wallpaper only just
+    // swapped to sets the accent a moment after.
+    property string ahead: ""
+
+    onComingChanged: {
+        if (root.coming !== "") {
+            aheadTimer.stop()
+            root.ahead = root.coming
+        } else if (root.ahead === root.settledColor) {
+            root.ahead = ""
+        } else {
+            aheadTimer.restart()
+        }
+    }
+
+    // It never came.
+    Timer {
+        id: aheadTimer
+        interval: 5000
+        onTriggered: root.ahead = ""
+    }
+
+    // At once, then as fast as the devices take them.
+    onAheadChanged: {
+        if (paceTimer.running) {
+            paceTimer.again = true
+        } else {
+            root.push()
+            paceTimer.restart()
+        }
+    }
+
+    Timer {
+        id: paceTimer
+        property bool again: false
+        interval: 50
+        onTriggered: {
+            if (!paceTimer.again) return
+            paceTimer.again = false
+            root.push()
+            paceTimer.restart()
         }
     }
 

@@ -56,6 +56,8 @@ import "../common"
 // the frame for a moment is the monitor's (wallpapers.json - a Purpura one, a
 // Static image, or with Mode on Dynamic, its folder's images taking turns, from
 // that one on, it getting a whole turn); a slider moves the accent live and saves it a moment after.
+// The lights of Logitech devices are in the accent to come as it's swapped
+// through (common/DeviceLights.qml), without waiting for either.
 //
 // purpura.lua tells the shell over Hyprland's event socket -
 // "purpura-carousel,open,<monitor>" and "purpura-carousel,close" - and holds a
@@ -1770,6 +1772,23 @@ Scope {
         ColorAnimation {
             duration: 300
         }
+    }
+
+    // The accent to come, for the lights of Logitech devices: the wallpaper's
+    // in the frame, on the monitor whose wallpaper the accent follows (another's
+    // doesn't change it); otherwise the one being set.
+    readonly property bool followedHere: Matugen.available && Matugen.followWallpaper
+        && (root.monitor === Matugen.primaryName || Matugen.wallpaperMonitor === "" || root.monitor === Matugen.wallpaperMonitor)
+    readonly property string accentToCome: {
+        if (!root.active) return ""
+        const color = root.followedHere ? root.colorOf(root.selectedItem) : Theme.picked
+        return typeof color === "string" ? Theme.normalize(color) : Theme.hexOf(color)
+    }
+
+    Binding {
+        target: DeviceLights
+        property: "coming"
+        value: root.accentToCome
     }
 
     // ---------------- the pieces ----------------

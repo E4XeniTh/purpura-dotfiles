@@ -16,7 +16,8 @@ Two things, through Solaar's own library (logitech_receiver):
 
 The shell writes what it wants on stdin, whole, a JSON object a line:
     {"theme": "#rrggbb" or null, "held": bool, "shade": "#rrggbb",
-     "keys": {"<xkb keycode>": "#rrggbb"}}
+     "keys": {"<xkb keycode>": "#rrggbb"}, "passing": bool}
+("passing" for a theme that's only being looked at, which Solaar isn't to save)
 and gets a line back with the lit devices, whenever they've been looked up:
     {"devices": [{"name": ..., "kind": ..., "perKey": bool}]}
 
@@ -95,15 +96,39 @@ def config_path():
     return os.path.join(base, "solaar", "config.yaml")
 
 
+_read = (None, None)  # the file as it was (its time and size), and what was in it
+
+
+def yaml_loader():
+    """PyYAML's safe loader, which Solaar's own types are known to, on libyaml
+    where there is one: some 10 times as fast."""
+    import yaml
+
+    fast = getattr(yaml, "CSafeLoader", None)
+    if fast is None:
+        return yaml.SafeLoader
+    return type("Loader", (fast,), {
+        "yaml_constructors": {**fast.yaml_constructors, **yaml.SafeLoader.yaml_constructors},
+        "yaml_multi_constructors": {**fast.yaml_multi_constructors, **yaml.SafeLoader.yaml_multi_constructors},
+    })
+
+
 def saved_devices():
-    """What Solaar has saved, a dict per device - read, never written. None
-    when it can't be read."""
+    """What Solaar has saved, a dict per device - read, never written, and only
+    again once it's changed: it takes a while, with META waited on. None when it
+    can't be read."""
+    global _read
     import yaml
 
     for _ in range(3):
         try:
             with open(config_path()) as f:
-                return [d for d in (yaml.safe_load(f) or []) if isinstance(d, dict)]
+                stat = os.fstat(f.fileno())
+                now = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+                if _read[0] != now:
+                    devices = [d for d in (yaml.load(f, yaml_loader()) or []) if isinstance(d, dict)]
+                    _read = (now, devices)
+                return _read[1]
         except FileNotFoundError:
             return []
         except Exception:
@@ -274,8 +299,10 @@ class Lights:
                     return False
         return self.request(PER_KEY, 0x70, b"\x00")
 
-    def hold(self, saved, theme, keys, shade):
-        """False when it didn't answer."""
+    def hold(self, saved, theme, keys, shade, again):
+        """In the shade - `again` for another one while META's still held, as
+        colors are swapped through. False when it didn't answer."""
+        lit = again and self.held
         if self.feature and not self.controlled(saved):
             return True
         if self.kind == "keyboard" and self.keys:
@@ -284,15 +311,16 @@ class Lights:
             return self.write_keys(colors)
         zones = self.zones
         if self.kind != "keyboard":
-            if not self.device.ping():
+            if not lit and not self.device.ping():
                 return False
             zones = [z for z in zones if self.effect(z, saved, theme) is not None]
-            if zones and self.resting(saved) is None:
+            if zones and not lit and self.resting(saved) is None:
                 return True
         if not zones:
             return True
         self.held = True
-        self.claim()
+        if not lit:
+            self.claim()
         return all(self.write_zone(z, self.hidpp20.LEDEffectSetting(ID=STATIC, color=shade)) for z in zones)
 
     def release(self, saved, theme):
@@ -485,7 +513,7 @@ class Main:
         self.nodes = None
         self.asked = 0
         self.held = False
-        self.shown = None  # what was last asked for with META held
+        self.shown = None  # what was last lit with META held
         self.marker = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "purpura-lights-held")
         self.cond = threading.Condition()
         self.wanted = None
@@ -556,7 +584,7 @@ class Main:
                 self.lights.append(lights)
         self.tell(self.lights)
 
-    def follow(self, theme):
+    def follow(self, theme, save=True):
         configs = self.read_saved()
         if configs is None:
             return
@@ -575,7 +603,7 @@ class Main:
             asked, tries, when = l.asked
             if asked != theme:
                 tries, when = 0, -RETRY_S
-            if todo and now - when >= RETRY_S:
+            if todo and save and now - when >= RETRY_S:
                 l.asked = (theme, tries + 1, now)
                 jobs.extend((*job, tries < MAX_TRIES) for job in todo)
 
@@ -596,13 +624,13 @@ class Main:
             def one(l):
                 if l.kind != "keyboard" and self.wanted is not None:
                     return  # let go already
-                if not l.hold(l.saved(configs), theme, keys, shade) and l.kind != "keyboard":
+                if not l.hold(l.saved(configs), theme, keys, shade, self.held) and l.kind != "keyboard":
                     # Off: scan() asks whether it's on again.
                     self.lights.remove(l)
                     self.off.append(l.device)
 
             self.each(one)
-            self.held, self.shown = True, state
+            self.held, self.shown = True, (state.get("shade"), state.get("keys"))
             return
         self.each(lambda l: l.release(l.saved(configs), theme) if l.held else None)
         self.held = False
@@ -634,7 +662,8 @@ class Main:
             held = bool(state.get("held"))
             left = first and new is not None and not held and any(l.held for l in self.lights)
             # Asked for otherwise while it's held: binds read late, a new color.
-            if held != self.held or (held and state != self.shown) or left:
+            other = held and (state.get("shade"), state.get("keys")) != self.shown
+            if held != self.held or other or left:
                 self.set_held(held, state)
             if new is not None:
                 first = False
@@ -643,7 +672,7 @@ class Main:
             if self.wanted is None:
                 self.scan()
             if state.get("theme") and self.wanted is None:
-                self.follow(rgb(state["theme"]))
+                self.follow(rgb(state["theme"]), not state.get("passing"))
 
 
 def main():
