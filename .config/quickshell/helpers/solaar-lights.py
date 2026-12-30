@@ -9,9 +9,10 @@ Two things, through Solaar's own library (logitech_receiver):
   effect when that effect has a color (Breathe, say); one without (Cycle, Wave)
   becomes Static, and a disabled one stays off.
 - META held: a keyboard with per-key lighting lights the keys that have a
-  shortcut, and no other. Only on the device: Solaar's told nothing, and letting
-  go puts back what it was. A keyboard with no per-key lighting turns the
-  lighter shade.
+  shortcut, and no other. A keyboard with no per-key lighting turns the lighter
+  shade, and so does everything else that's lit (a mouse, a headset) - not a
+  zone that's off, or a mouse that's gone to sleep. Only on the devices:
+  Solaar's told nothing, and letting go puts back what it was.
 
 The shell writes what it wants on stdin, whole, a JSON object a line:
     {"theme": "#rrggbb" or null, "held": bool, "shade": "#rrggbb",
@@ -40,10 +41,15 @@ ZONE_FEATURES = {
 PER_KEY = 0x8081
 STATIC = 0x01
 RESCAN_S = 60
-# How often Solaar's asked to save a color it hasn't, and how far apart - it
-# writes its file some 5 seconds after being asked.
+# How far apart Solaar's asked again to save a color it hasn't: it writes its
+# file some 5 seconds after being asked, and does nothing about a device it
+# hasn't got round to. `solaar config`, which takes seconds, is only run for
+# the first few.
 MAX_TRIES = 3
 RETRY_S = 30
+# How long a device has to answer. Solaar's own 4 seconds would have META's
+# lights wait on a headset that's been switched off.
+ANSWER_S = 1
 
 # Each key's lights in 0x8081, by xkb keycode (evdev's + 8). They're numbered by
 # HID usage: the usage - 3, and - 120 from Left Ctrl's 0xE0 on.
@@ -57,7 +63,6 @@ _ROWS = {
     80: (77, 106, 63, 82, 86, 104, 87, 88, 89, 83, 84, 85, 79, 80, 81, 90, 91),  # the numpad
     97: (94, 135),  # the ISO key, Menu
     104: (37, 50, 64, 133, 105, 62, 108, 134),  # the modifiers
-    155: (172, 121, 171, 173),  # play, mute, next, previous
 }
 LIGHTS = {code: (first + i,) for first, codes in _ROWS.items() for i, code in enumerate(codes)}
 # One key, whose usage is another on ISO boards than on ANSI ones.
@@ -66,6 +71,16 @@ LIGHTS[51] = (46, 47)
 
 def rgb(text):
     return int(text.lstrip("#"), 16)
+
+
+def switched_off(error):
+    """Whether that's a headset's dongle, which is there and answers pings with
+    the headset off, saying it can't pass anything on (Logitech's own error)."""
+    return getattr(error, "error", None) == 0x05
+
+
+def dimmed(color, percent):
+    return int.from_bytes(bytes(c * percent // 100 for c in color.to_bytes(3, "big")), "big")
 
 
 def log(*what):
@@ -129,6 +144,8 @@ class Lights:
             try:
                 return self.device.feature_request(self.hidpp20.SupportedFeature(feature), function, data) is not None
             except Exception as e:
+                if switched_off(e):
+                    return False
                 if "BUSY" not in str(getattr(e, "error", "")).upper() and getattr(e, "error", None) != 0x08:
                     raise
                 time.sleep(wait)
@@ -186,6 +203,33 @@ class Lights:
         _, _, function, suffix = ZONE_FEATURES[self.feature]
         return self.request(self.feature, function, command + suffix)
 
+    def resting(self, saved):
+        """How bright Solaar has it, in percent: less than 100 once it's been
+        left alone for a while, by the Dim in its settings. None when it's
+        asleep, or playing another effect until it's used again."""
+        if self.feature != 0x8071 or self.kind == "keyboard":
+            return 100  # a keyboard's in use: META's on it
+        feature = self.hidpp20.SupportedFeature(self.feature)
+        try:
+            mode = self.device.feature_request(feature, 0x80, b"\x00\x00\x00") or b""
+            control = self.device.feature_request(feature, 0x50, b"\x00\x00\x00") or b""
+        except Exception:
+            return 100  # one that can't say
+        if mode[1:2] == b"\x03":
+            return None
+        # Solaar has it watch for being used again, rather than for being left.
+        if control[1:3] != b"\x03\x02":
+            return 100
+        idle = saved.get("rgb_idle_effect")
+        ident = int(getattr(idle, "ID", 0) or 0)
+        if ident == 0 or saved.get("_sensitive", {}).get("rgb_idle_effect") == "ignore":
+            return 100
+        return int(getattr(idle, "intensity", 50) or 50) if ident == 0x80 else None
+
+    def claim(self):
+        if self.feature == 0x8070:
+            self.request(self.feature, 0x80, b"\x01")
+
     def lost(self, theme):
         """Whether a headset's no longer in the theme, by the colors it says its
         zones have: gone back to its own, as it does when it's switched off and
@@ -195,7 +239,12 @@ class Lights:
         if self.feature != 0x8070 or not self.readable:
             return False
         for zone in self.zones:
-            now = self.device.feature_request(self.hidpp20.SupportedFeature(self.feature), 0xE0, zone.index)
+            try:
+                now = self.device.feature_request(self.hidpp20.SupportedFeature(self.feature), 0xE0, zone.index)
+            except Exception as e:
+                if not switched_off(e):
+                    raise
+                now = None
             if not now:
                 return False  # off
             effect = zone.effects[now[1]].ID if now[1] < len(zone.effects) else None
@@ -205,8 +254,7 @@ class Lights:
         return False
 
     def write_zones(self, saved, theme):
-        if self.feature == 0x8070:
-            self.request(self.feature, 0x80, b"\x01")
+        self.claim()
         ok = True
         for zone in self.zones:
             effect = self.effect(zone, saved, theme)
@@ -226,22 +274,36 @@ class Lights:
                     return False
         return self.request(PER_KEY, 0x70, b"\x00")
 
-    def hold(self, saved, keys, shade):
-        if self.kind != "keyboard" or not (self.keys or self.zones):
-            return
+    def hold(self, saved, theme, keys, shade):
+        """False when it didn't answer."""
         if self.feature and not self.controlled(saved):
-            return
-        self.held = True
-        if self.keys:
+            return True
+        if self.kind == "keyboard" and self.keys:
+            self.held = True
             colors = {light: color for code, color in keys.items() for light in LIGHTS.get(code, ())}
-            self.write_keys(colors)
-            return
-        for zone in self.zones:
-            self.write_zone(zone, self.hidpp20.LEDEffectSetting(ID=STATIC, color=shade))
+            return self.write_keys(colors)
+        zones = self.zones
+        if self.kind != "keyboard":
+            if not self.device.ping():
+                return False
+            zones = [z for z in zones if self.effect(z, saved, theme) is not None]
+            if zones and self.resting(saved) is None:
+                return True
+        if not zones:
+            return True
+        self.held = True
+        self.claim()
+        return all(self.write_zone(z, self.hidpp20.LEDEffectSetting(ID=STATIC, color=shade)) for z in zones)
 
     def release(self, saved, theme):
         """Back to what's saved (in the theme's color): the keys painted in
         Solaar too, and the rest in their zone's color."""
+        if self.feature and not self.controlled(saved):
+            self.held = False
+            return True
+        if self.kind != "keyboard" and not self.device.ping():
+            return False
+        bright = self.resting(saved)
         zone = self.zones[0] if self.zones else None
         effect = self.effect(zone, saved, theme) if zone else None
         static = zone is None or (effect is not None and int(effect.ID) == STATIC)
@@ -256,7 +318,13 @@ class Lights:
             ok = self.write_keys(frame)
         # A zone's effect goes over the per-key lights.
         for z in self.zones:
-            e = self.effect(z, saved, theme) or self.hidpp20.LEDEffectSetting(ID=0)
+            e = self.effect(z, saved, theme)
+            if e is None:
+                if self.kind != "keyboard":
+                    continue  # left alone by hold()
+                e = self.hidpp20.LEDEffectSetting(ID=0)
+            elif bright not in (None, 100) and getattr(e, "color", None) is not None:
+                e = self.hidpp20.LEDEffectSetting(ID=STATIC, color=dimmed(int(e.color), bright))
             ok = self.write_zone(z, e) and ok
         if own and static:
             ok = self.write_keys(frame) and ok
@@ -274,8 +342,13 @@ def lights_of(device):
         if device.protocol < 2.0:
             return False
         lights = Lights(device, hidpp20)
+        if lights.feature == 0x8070:
+            # All the above may be known from before, and the ping its dongle's.
+            device.feature_request(hidpp20.SupportedFeature(0x8070), 0x00)
         return lights if lights.zones or lights.keys else False
     except Exception as e:
+        if switched_off(e):
+            return None
         log("skipped a device:", repr(e))
         return False
 
@@ -353,6 +426,7 @@ class Saver(threading.Thread):
         self.cond = threading.Condition()
         self.jobs = []
 
+    # A job is (ids, setting, value, whether `solaar config` will do).
     def ask(self, jobs):
         with self.cond:
             self.jobs = jobs
@@ -365,8 +439,8 @@ class Saver(threading.Thread):
                     self.cond.wait()
                 job = self.jobs.pop(0)
             try:
-                if not ask_running(*job):
-                    run_config(*job)
+                if not ask_running(*job[:3]) and job[3]:
+                    run_config(*job[:3])
             except Exception as e:
                 log("saving", job[1], "failed:", repr(e))
 
@@ -405,10 +479,13 @@ class Main:
         ]}), flush=True))
         self.lights = []
         self.off = []
+        self.silent = {}  # how often one of those hasn't said a thing, by id()
+        self.rounds = 0
         self.opened = []
         self.nodes = None
         self.asked = 0
         self.held = False
+        self.shown = None  # what was last asked for with META held
         self.marker = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "purpura-lights-held")
         self.cond = threading.Condition()
         self.wanted = None
@@ -438,7 +515,10 @@ class Main:
     def scan(self):
         """Looks everything up again when something's been plugged in or out, or
         has stopped answering; otherwise only asks those that were off, every
-        minute, whether they're on now."""
+        minute, whether they're on now. One that keeps completely silent - the
+        cable a headset charges by is a device too - takes ANSWER_S each time,
+        with META's lights waiting: every 2nd minute, then every 4th, and so on
+        up to an hour."""
         nodes = sorted(n for n in os.listdir("/dev") if n.startswith("hidraw"))
         now = time.monotonic()
         if nodes != self.nodes:
@@ -451,14 +531,22 @@ class Main:
             devices, self.opened = self.find()
             self.nodes = nodes
             self.lights, self.off = [], devices
+            self.silent, self.rounds = {}, 0
         elif not self.off or now - self.asked < RESCAN_S:
             return
         else:
             old = []
         self.asked = now
         off, self.off = self.off, []
+        self.rounds += 1
         for d in off:
+            times = self.silent.get(id(d), 0)
+            if times and self.rounds % min(2**times, 64):
+                self.off.append(d)
+                continue
+            start = time.monotonic()
             lights = self.look(d)
+            self.silent[id(d)] = times + 1 if lights is None and time.monotonic() - start >= ANSWER_S * 0.9 else 0
             if lights is None:
                 self.off.append(d)
             elif lights:
@@ -487,9 +575,9 @@ class Main:
             asked, tries, when = l.asked
             if asked != theme:
                 tries, when = 0, -RETRY_S
-            if todo and tries < MAX_TRIES and now - when >= RETRY_S:
+            if todo and now - when >= RETRY_S:
                 l.asked = (theme, tries + 1, now)
-                jobs.extend(todo)
+                jobs.extend((*job, tries < MAX_TRIES) for job in todo)
 
         self.each(one)
         if jobs:
@@ -497,14 +585,25 @@ class Main:
 
     def set_held(self, held, state):
         configs = self.read_saved()
+        theme = rgb(state["theme"]) if state and state.get("theme") else None
+        # The one with META on it first.
+        self.lights.sort(key=lambda l: l.kind != "keyboard")
         if held:
             open(self.marker, "w").close()
             keys = {int(k): rgb(v) for k, v in (state.get("keys") or {}).items()}
             shade = rgb(state.get("shade") or "#ffffff")
-            self.each(lambda l: l.hold(l.saved(configs), keys, shade))
-            self.held = True
+
+            def one(l):
+                if l.kind != "keyboard" and self.wanted is not None:
+                    return  # let go already
+                if not l.hold(l.saved(configs), theme, keys, shade) and l.kind != "keyboard":
+                    # Off: scan() asks whether it's on again.
+                    self.lights.remove(l)
+                    self.off.append(l.device)
+
+            self.each(one)
+            self.held, self.shown = True, state
             return
-        theme = rgb(state["theme"]) if state and state.get("theme") else None
         self.each(lambda l: l.release(l.saved(configs), theme) if l.held else None)
         self.held = False
         try:
@@ -518,7 +617,7 @@ class Main:
         if os.path.exists(self.marker):
             # The last one was gone before it could put them back.
             for l in self.lights:
-                l.held = l.kind == "keyboard"
+                l.held = True
         first = True
         while True:
             with self.cond:
@@ -532,9 +631,11 @@ class Main:
                 if self.held:
                     self.set_held(False, state)
                 return
-            if bool(state.get("held")) != self.held or (first and new is not None and not state.get("held")
-                                                        and any(l.held for l in self.lights)):
-                self.set_held(bool(state.get("held")), state)
+            held = bool(state.get("held"))
+            left = first and new is not None and not held and any(l.held for l in self.lights)
+            # Asked for otherwise while it's held: binds read late, a new color.
+            if held != self.held or (held and state != self.shown) or left:
+                self.set_held(held, state)
             if new is not None:
                 first = False
             if self.held:
@@ -549,11 +650,13 @@ def main():
     logging.disable(logging.CRITICAL)
     try:
         import yaml  # noqa: F401
+        import logitech_receiver.base
         import logitech_receiver.hidpp20  # noqa: F401
         import solaar  # noqa: F401
     except Exception as e:
         log("no Solaar to use:", repr(e))
         return 3
+    logitech_receiver.base._DEVICE_REQUEST_TIMEOUT = logitech_receiver.base._PING_TIMEOUT = ANSWER_S
     saver = Saver()
     saver.start()
     loop = Main(find_devices, lights_of, saver)

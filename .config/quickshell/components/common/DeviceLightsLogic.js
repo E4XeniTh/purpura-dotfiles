@@ -1,19 +1,14 @@
 .pragma library
 
-// Which keys have a shortcut, for DeviceLights.qml - apart from it so it can be
-// tested on its own.
-
-// Media keys, which the keyboard in Settings > Shortcuts doesn't draw, by the
-// name Hyprland binds them by: their keycodes.
-var mediaCodes = {
-    xf86audioplay: 172, xf86audiopause: 172, xf86audiomute: 121, xf86audionext: 171, xf86audioprev: 173
-}
+// Which keys have a shortcut, and the lights' colors, for DeviceLights.qml -
+// apart from it so it can be tested on its own.
 
 // The keycodes of the keys `binds` (`hyprctl binds -j`) are on. `keys` is the
 // keyboard as ShortcutsKeyboard.js lays it out, `locked` the keysyms that are
-// for holding down rather than binding.
+// for holding down rather than binding. Media keys, which it doesn't have,
+// aren't among them: bound to do what's printed on them, they're no shortcut.
 function boundCodes(binds, keys, locked) {
-    const codes = Object.assign({}, mediaCodes)
+    const codes = {}
     const held = {}
     for (const key of keys) {
         const code = Number(String(key.code).replace("code:", ""))
@@ -44,6 +39,20 @@ function parseHues(text) {
     } catch (e) {
     }
     return hues
+}
+
+// ---------------- META held ----------------
+// The lighter shade of `hex` for a light: as bright as it goes, with a fifth of
+// white in it. The screen's own (Theme.fgcolorlight) is half white, which is a
+// light shade there but next to white on an LED: those light up in step with
+// the numbers, where a screen shows the lower ones much darker.
+var heldWhite = 0.2
+
+function heldShade(hex) {
+    const parts = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+    const max = Math.max.apply(null, parts)
+    return "#" + parts.map(v => max === 0 ? 0 : v / max * 255).map(v =>
+        ("0" + Math.round(v + (255 - v) * heldWhite).toString(16)).slice(-2)).join("")
 }
 
 // ---------------- balance ----------------

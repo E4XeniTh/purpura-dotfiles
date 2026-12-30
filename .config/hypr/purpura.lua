@@ -566,8 +566,8 @@ end)
 --#######################################################################################
 -- Posts "purpura-meta,down" as META goes down and "purpura-meta,up" once neither of its
 -- two keys is, on Hyprland's event socket: the shell lights the keys that have a shortcut
--- on a Logitech keyboard meanwhile (components/common/DeviceLights.qml). From
--- input.keyboard.key, like the carousel's.
+-- on a Logitech keyboard meanwhile, and a mouse or headset in a lighter shade
+-- (components/common/DeviceLights.qml). From input.keyboard.key, like the carousel's.
 
 part("META, held", function()
     local META = { [133] = true, [134] = true } -- by keycode: left and right

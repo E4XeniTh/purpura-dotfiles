@@ -9,9 +9,9 @@ import "../settings/ShortcutsKeyboard.js" as KeyboardLayout
 import "DeviceLightsLogic.js" as Logic
 
 // The lights of Logitech devices, through Solaar: in the accent (Settings >
-// General > Style), and, on a keyboard while META is held, only on the keys
-// that have a shortcut (Settings > Shortcuts). Both are off until turned on,
-// and kept in devicelightssettings.json.
+// General > Style), and, while META is held, in a lighter shade - on a keyboard
+// only the keys that have a shortcut (Settings > Shortcuts). Both are off until
+// turned on, and kept in devicelightssettings.json.
 //
 // helpers/solaar-lights.py does the talking to the devices and stays running
 // while either is on - starting Solaar takes too long to wait for on a key
@@ -168,7 +168,7 @@ Singleton {
         const light = hex => root.offsets ? Logic.balanced(hex, root.balance) : hex
         const state = { theme: root.followTheme && root.settledColor !== "" ? light(root.settledColor) : null, held: root.held }
         if (root.held) {
-            state.shade = light(Theme.hexOf(Theme.fgcolorlight))
+            state.shade = light(Logic.heldShade(Theme.hexOf(Theme.primary)))
             state.keys = {}
             for (const code of Logic.boundCodes(root.binds, root.keys, KeyboardLayout.lockedKeySyms)) {
                 const id = "code:" + code
