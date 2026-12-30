@@ -28,7 +28,8 @@ import "ShortcutsKeyboard.js" as KeyboardLayout
 // ignore the mouse and are hatched like Project Mortar's OFFLINE sectors, its
 // own look for "can't be picked".
 //
-// Right-clicking one gives its border a color of its own, or fgcolorlight, instead
+// With Logitech compatibility on (Settings > General > Input), right-clicking
+// one gives its border a color of its own, or fgcolorlight, instead
 // (KeyColorPopup.qml), which its light on a Logitech keyboard has too while META
 // is held (common/DeviceLights.qml). Dragged over others with the button down,
 // they're all given it, once it's let go.
@@ -1278,13 +1279,13 @@ Item {
         // Its own color, mid-drag included.
         readonly property string colorId: root.colorId(cap.modelData)
         readonly property bool coloring: cap.colorId !== "" && root.coloredIds.indexOf(cap.colorId) !== -1
-        readonly property bool colored: cap.colorId !== "" && DeviceLights.hasHue(cap.colorId)
+        readonly property bool colored: DeviceLights.enabled && cap.colorId !== "" && DeviceLights.hasHue(cap.colorId)
 
         color: capMouse.containsMouse || cap.selected || cap.coloring ? Theme.fgcolorhover : Config.fillcolor
         border.width: cap.locked ? 0 : Config.scaled(2, root.uiScale)
         border.color: cap.coloring && colorPopup.dragHue >= 0 ? DeviceLights.hueColor(colorPopup.dragHue)
             : cap.colored ? DeviceLights.hueColor(DeviceLights.hues[cap.colorId])
-            : DeviceLights.isLighter(cap.colorId) ? Theme.fgcolorlight
+            : DeviceLights.enabled && DeviceLights.isLighter(cap.colorId) ? Theme.fgcolorlight
             : cap.bound ? Theme.fgcolor : Theme.fgcolordark
 
         // On whole pixels: a Canvas blurs off them, where a Rectangle snaps.
@@ -1331,7 +1332,8 @@ Item {
             enabled: !cap.locked
             hoverEnabled: true
             // In the more-buttons panel a right click is a button being picked.
-            acceptedButtons: cap.hints ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+            // Elsewhere it colors keys, with Logitech compatibility on.
+            acceptedButtons: cap.hints && DeviceLights.enabled ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
             onPressed: (mouse) => {
                 if (mouse.button === Qt.RightButton && cap.colorId !== "")
                     root.startSelecting(cap.modelData, capMouse.mapToItem(keyboard, mouse.x, mouse.y))
@@ -1480,7 +1482,8 @@ Item {
             wrapMode: Text.Wrap
             elide: Text.ElideRight
             text: root.applyError.length > 0 ? root.applyError
-                : "Click a key to bind it, right click to color it (drag for several)"
+                : DeviceLights.enabled ? "Click a key to bind it, right click to color it (drag for several)"
+                : "Click a key to bind it"
             color: root.applyError.length > 0 ? Config.fgcolorred : Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)

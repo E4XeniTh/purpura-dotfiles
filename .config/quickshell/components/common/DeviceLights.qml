@@ -26,8 +26,57 @@ import "DeviceLightsLogic.js" as Logic
 // Each key can have a hue of its own too, or the accent's lighter shade, picked
 // on Settings > Shortcuts and kept in keycolors.json: its border's color there,
 // and its light's here.
+//
+// All of it's there only with Solaar installed and Settings > General > Input's
+// "Logitech compatibility (Solaar)" ticked (enabled): otherwise the lights are
+// left alone, the keys' borders are their usual ones and they can't be colored
+// - what's picked is still kept, for when it's ticked again.
 Singleton {
     id: root
+
+    // ---------------- Logitech compatibility ----------------
+    property bool solaarInstalled: false
+    readonly property bool solaarStartup: {
+        try {
+            return JSON.parse(peripheralsFile.text()).solaarStartupEnabled !== false
+        } catch (e) {
+            // No file yet: the setting's default, on.
+            return true
+        }
+    }
+    readonly property bool enabled: Config.solaarEnabled && root.solaarInstalled && root.solaarStartup
+
+    // Written by ShellSettings.qml.
+    FileView {
+        id: peripheralsFile
+        path: Quickshell.env("HOME") + "/.config/quickshell/peripheralsettings.json"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+    }
+
+    // As the shell starts, and again each time Settings opens: Solaar
+    // installed since is found without restarting it.
+    function lookForSolaar() {
+        solaarCheck.running = false
+        solaarCheck.running = true
+    }
+
+    Process {
+        id: solaarCheck
+        running: true
+        command: ["sh", "-c", "command -v solaar"]
+        onExited: (code) => {
+            if (code === 0 && !root.solaarInstalled) root.missing = false
+            root.solaarInstalled = code === 0
+        }
+    }
+
+    onEnabledChanged: {
+        if (!root.enabled) root.letGo()
+        else if (root.showShortcuts) root.readLayout()
+    }
 
     // ---------------- settings ----------------
     property bool followTheme: false
@@ -136,14 +185,15 @@ Singleton {
 
     // What was found: [{ name, kind, perKey }].
     property var devices: []
-    readonly property bool hasLights: root.devices.length > 0
-    readonly property bool hasKeyboard: root.devices.some(d => d.kind === "keyboard")
-    // No Solaar here: not tried again until the shell restarts.
+    readonly property bool hasLights: root.enabled && root.devices.length > 0
+    readonly property bool hasKeyboard: root.enabled && root.devices.some(d => d.kind === "keyboard")
+    // Solaar's library can't be used: not tried again until Solaar's looked
+    // for again and found where it wasn't.
     property bool missing: false
     // Down after it went away by itself, until the retry.
     property bool resting: false
 
-    readonly property bool wanted: Config.solaarEnabled && !root.missing
+    readonly property bool wanted: root.enabled && !root.missing
         && (root.followTheme || root.showShortcuts || root.styleShown || root.shortcutsShown)
 
     Process {
@@ -300,7 +350,7 @@ Singleton {
     // The binds are read again each time, while the timer runs: whatever's
     // bound by then.
     function press() {
-        if (!root.showShortcuts || root.locked || root.coming !== "") return
+        if (!root.enabled || !root.showShortcuts || root.locked || root.coming !== "") return
         bindsProcess.running = true
         holdTimer.restart()
     }
@@ -360,6 +410,7 @@ Singleton {
     property string keymapArgs: ""
 
     function readLayout() {
+        if (!root.enabled) return
         layoutProcess.running = false
         layoutProcess.running = true
     }

@@ -13,7 +13,8 @@
 #    hyprland.lua's own kb_layout stays.
 #  - whether shortcuts follow the language in use (resolve_binds_by_sym),
 #    off unless turned on.
-#  - whether Solaar starts (default yes), replacing hyprland.lua's old
+#  - whether Solaar starts (default yes, if it's installed - Settings >
+#    General > Input's Logitech compatibility (Solaar)), replacing hyprland.lua's old
 #    unconditional `hl.exec_cmd("solaar --window hide")` autostart line.
 #
 # All through `hyprctl eval`: this config is parsed by hyprlang's Lua
@@ -51,4 +52,4 @@ hyprctl eval "hl.config({ input = { force_no_accel = false, accel_profile = \"$A
 hyprctl eval "hl.config({ input = { resolve_binds_by_sym = $BY_SYM } })"
 [ -n "$LAYOUTS" ] && hyprctl eval "hl.config({ input = { kb_layout = \"$LAYOUTS\", kb_variant = \"\" } })"
 
-[ "$SOLAAR_ENABLED" = "false" ] || solaar --window hide &
+[ "$SOLAAR_ENABLED" = "false" ] || ! command -v solaar >/dev/null || solaar --window hide &

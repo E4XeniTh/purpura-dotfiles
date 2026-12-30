@@ -168,6 +168,7 @@ Item {
     property var peripheralsStore: ({})
 
     function loadPeripheralsStore() {
+        DeviceLights.lookForSolaar()
         peripheralsStoreProcess.running = false
         peripheralsStoreProcess.running = true
         liveLayoutProcess.running = false
@@ -1575,25 +1576,29 @@ Item {
                         }
 
                         // ---------------- the rest ----------------
+                        // Only with Solaar installed: there's nothing to
+                        // turn on without it (common/DeviceLights.qml).
                         SectionHeader {
+                            visible: DeviceLights.solaarInstalled
                             uiScale: root.uiScale
                         }
 
                         ColumnLayout {
+                            visible: DeviceLights.solaarInstalled
                             Layout.fillWidth: true
                             spacing: Config.scaled(4, root.uiScale)
 
                             CheckRow {
                                 Layout.fillWidth: true
                                 uiScale: root.uiScale
-                                text: "Solaar Startup"
+                                text: "Logitech compatibility (Solaar)"
                                 checked: root.solaarStartupEnabled
                                 onToggled: root.toggleSolaarStartup()
                             }
 
                             SettingHint {
                                 uiScale: root.uiScale
-                                text: "Runs Solaar, for Logitech wireless devices, from login."
+                                text: "Runs Solaar from login, and turns on Logitech device lights and the key colors in Shortcuts. Unticked, they're off but kept for when it's ticked again."
                             }
                         }
                     }

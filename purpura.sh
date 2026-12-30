@@ -17,6 +17,9 @@ RECOLOR=(python3 -I -B "$REPO/install/recolor.py")
 # The color picked in the shell (Settings > General > Style), which the
 # desktop follows live - see .config/quickshell/components/common/Theme.qml.
 THEME_SETTINGS=$HOME/.config/quickshell/themesettings.json
+# Settings > General > Input's, Logitech compatibility (Solaar) among them
+# (write_solaar_setting).
+PERIPHERAL_SETTINGS=$HOME/.config/quickshell/peripheralsettings.json
 # Hyprland's borders in a color picked there, until an install recolors
 # hyprland.lua itself (handed to Hyprland by .config/hypr/purpura-live.lua).
 HYPR_BORDERS=$STATE_DIR/hypr-borders.lua
@@ -316,6 +319,26 @@ write_theme_settings() {
         printf '{\n  "primary": "#%s"\n}\n' "$COLOR" >"$new"
     fi
     mv -f -- "$new" "$THEME_SETTINGS"
+}
+
+# Without Solaar, Settings > General > Input's "Logitech compatibility (Solaar)"
+# isn't there and counts as off - and is saved off, so it's unticked if Solaar's
+# installed later. Whatever else is there is kept.
+write_solaar_setting() {
+    local new=$PERIPHERAL_SETTINGS.new
+    command -v solaar >/dev/null && return 0
+    [[ -d ${PERIPHERAL_SETTINGS%/*} ]] || return 0
+    if [[ -s $PERIPHERAL_SETTINGS ]]; then
+        command -v jq >/dev/null || return 0
+        [[ $(jq -r '.solaarStartupEnabled' "$PERIPHERAL_SETTINGS" 2>/dev/null) == false ]] && return 0
+        if ! jq '.solaarStartupEnabled = false' "$PERIPHERAL_SETTINGS" >"$new" 2>/dev/null; then
+            rm -f -- "$new"
+            return 0
+        fi
+    else
+        printf '{\n  "solaarStartupEnabled": false\n}\n' >"$new"
+    fi
+    mv -f -- "$new" "$PERIPHERAL_SETTINGS"
 }
 
 choose_color() {
@@ -820,6 +843,7 @@ install_dotfiles() {
     printf '#%s\n' "$COLOR" >"$STATE_FILE"
     record_install
     write_theme_settings
+    write_solaar_setting
     hand_hypr_borders
     poke_kde_colors
     apply_matugen
