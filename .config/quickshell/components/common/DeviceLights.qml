@@ -20,8 +20,8 @@ import "DeviceLightsLogic.js" as Logic
 // (see push()), so a restart picks up where the last one was.
 //
 // META going down and up comes from purpura.lua (META, HELD there). While the
-// wallpaper carousel's open, the lights are in the accent to come as it's
-// swapped through (coming).
+// wallpaper carousel's open - on META too - every light's in the accent to come
+// as it's swapped through (coming), the whole keyboard's included.
 //
 // Each key can have a hue of its own too, picked on Settings > Shortcuts and
 // kept in keycolors.json: its border's color there, and its light's here.
@@ -225,7 +225,13 @@ Singleton {
     onComingChanged: {
         if (root.coming !== "") {
             aheadTimer.stop()
+            // The shortcuts' lights are for the next time META's pressed: it
+            // may be let go a little after the carousel's closed.
+            holdTimer.stop()
+            const lit = root.held
+            root.held = false
             root.ahead = root.coming
+            if (lit) root.push()
         } else if (root.ahead === root.settledColor) {
             root.ahead = ""
         } else {
@@ -282,7 +288,7 @@ Singleton {
     // The binds are read again each time, while the timer runs: whatever's
     // bound by then.
     function press() {
-        if (!root.showShortcuts || root.locked) return
+        if (!root.showShortcuts || root.locked || root.coming !== "") return
         bindsProcess.running = true
         holdTimer.restart()
     }
