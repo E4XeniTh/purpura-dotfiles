@@ -141,6 +141,8 @@ var sizes = [100, 96, 80, 75, 65, 60]
 var fullWidth = 22.5
 
 function sizeLabel(size) {
+    // 96 is only shown as 86%: it stays 96 in here and in people's saved settings.
+    if (size === 96) return "86%"
     return size === 80 ? "80% (TKL)" : size + "%"
 }
 
