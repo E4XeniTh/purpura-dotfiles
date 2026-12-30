@@ -27,14 +27,14 @@ function boundCodes(binds, keys, locked) {
     return Object.keys(found).map(Number)
 }
 
-// The hues in keycolors.json: numbers from 0 up to 360, by key.
+// The hues in keycolors.json, by key: numbers from 0 up to 360, or "lighter".
 function parseHues(text) {
     const hues = {}
     try {
         const stored = JSON.parse(text)
         for (const id in stored) {
             const hue = stored[id]
-            if (typeof hue === "number" && hue >= 0 && hue < 360) hues[id] = hue
+            if (hue === "lighter" || typeof hue === "number" && hue >= 0 && hue < 360) hues[id] = hue
         }
     } catch (e) {
     }

@@ -22,13 +22,13 @@ import "ShortcutsKeyboard.js" as KeyboardLayout
 // cancelling or leaving the tab or the settings screen discards it.
 //
 // A key's border shows its state, across all modifiers: fgcolordark when
-// unused, fgcolor when bound, fgcolorlight when one of its binds has a
-// description, which also shows in a hint while the key is hovered. Super,
+// unused, fgcolor when bound. Its label is in fgcolorlight when one of its binds
+// has a description, which also shows in a hint while the key is hovered. Super,
 // Shift, Ctrl, Alt and AltGr are for holding down rather than binding, so they
 // ignore the mouse and are hatched like Project Mortar's OFFLINE sectors, its
 // own look for "can't be picked".
 //
-// Right-clicking one gives its border a color of its own instead
+// Right-clicking one gives its border a color of its own, or fgcolorlight, instead
 // (KeyColorPopup.qml), which its light on a Logitech keyboard has too while META
 // is held (common/DeviceLights.qml). Dragged over others with the button down,
 // they're all given it, once it's let go.
@@ -1284,7 +1284,8 @@ Item {
         border.width: cap.locked ? 0 : Config.scaled(2, root.uiScale)
         border.color: cap.coloring && colorPopup.dragHue >= 0 ? DeviceLights.hueColor(colorPopup.dragHue)
             : cap.colored ? DeviceLights.hueColor(DeviceLights.hues[cap.colorId])
-            : cap.described ? Theme.fgcolorlight : cap.bound ? Theme.fgcolor : Theme.fgcolordark
+            : DeviceLights.isLighter(cap.colorId) ? Theme.fgcolorlight
+            : cap.bound ? Theme.fgcolor : Theme.fgcolordark
 
         // On whole pixels: a Canvas blurs off them, where a Rectangle snaps.
         Loader {

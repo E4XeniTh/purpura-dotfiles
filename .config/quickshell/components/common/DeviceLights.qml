@@ -9,9 +9,9 @@ import "../settings/ShortcutsKeyboard.js" as KeyboardLayout
 import "DeviceLightsLogic.js" as Logic
 
 // The lights of Logitech devices, through Solaar: in the accent (Settings >
-// General > Style), and, while META is held, in a lighter shade - on a keyboard
-// only the keys that have a shortcut (Settings > Shortcuts). Both are off until
-// turned on, and kept in devicelightssettings.json.
+// General > Style), and, while META is held, on a keyboard only the keys that
+// have a shortcut (Settings > Shortcuts), the rest of the devices in a lighter
+// shade. Both are off until turned on, and kept in devicelightssettings.json.
 //
 // helpers/solaar-lights.py does the talking to the devices and stays running
 // while either is on - starting Solaar takes too long to wait for on a key
@@ -23,8 +23,9 @@ import "DeviceLightsLogic.js" as Logic
 // wallpaper carousel's open - on META too - every light's in the accent to come
 // as it's swapped through (coming), the whole keyboard's included.
 //
-// Each key can have a hue of its own too, picked on Settings > Shortcuts and
-// kept in keycolors.json: its border's color there, and its light's here.
+// Each key can have a hue of its own too, or the accent's lighter shade, picked
+// on Settings > Shortcuts and kept in keycolors.json: its border's color there,
+// and its light's here.
 Singleton {
     id: root
 
@@ -89,11 +90,15 @@ Singleton {
     // ---------------- each key's color ----------------
     // Hues by key: its keycode ("code:38"), so it's the same key on any layout
     // and keyboard size, or a mouse button's name ("mouse:272"). None for one
-    // that follows the theme.
+    // that follows the theme, or "lighter" for one that does in its lighter shade.
     property var hues: ({})
 
     function hasHue(id) {
-        return root.hues[id] !== undefined
+        return typeof root.hues[id] === "number"
+    }
+
+    function isLighter(id) {
+        return root.hues[id] === "lighter"
     }
 
     // As colorful and as dark as the accent can be picked.
@@ -101,11 +106,13 @@ Singleton {
         return Theme.pickerColor(hue, 1, Theme.minLightness)
     }
 
-    // One hue for all of them; null has them follow the theme.
+    // One hue for all of them; null has them follow the theme, "lighter" in its
+    // lighter shade.
     function setHues(ids, hue) {
         const hues = Object.assign({}, root.hues)
         for (const id of ids) {
             if (hue === null) delete hues[id]
+            else if (hue === "lighter") hues[id] = hue
             else hues[id] = Math.round(((hue % 360) + 360) % 360 * 10) / 10 % 360
         }
         root.hues = hues
@@ -179,11 +186,13 @@ Singleton {
         const state = { theme: root.followTheme && color !== "" ? light(color) : null, held: root.held }
         if (state.theme !== null && color !== root.settledColor) state.passing = true
         if (root.held) {
-            state.shade = light(Logic.heldShade(color !== "" ? color : Theme.hexOf(Theme.picked)))
+            const accent = color !== "" ? color : Theme.hexOf(Theme.picked)
+            state.shade = light(Logic.heldShade(accent))
             state.keys = {}
             for (const code of Logic.boundCodes(root.binds, root.keys, KeyboardLayout.lockedKeySyms)) {
                 const id = "code:" + code
-                state.keys[code] = root.hasHue(id) ? light(Theme.hexOf(root.hueColor(root.hues[id]))) : state.shade
+                state.keys[code] = root.hasHue(id) ? light(Theme.hexOf(root.hueColor(root.hues[id])))
+                    : root.isLighter(id) ? state.shade : light(accent)
             }
         }
         const line = JSON.stringify(state)
