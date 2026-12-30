@@ -42,11 +42,12 @@ function parseHues(text) {
 }
 
 // ---------------- META held ----------------
-// The lighter shade of `hex` for a light: as bright as it goes, with a fifth of
-// white in it. The screen's own (Theme.fgcolorlight) is half white, which is a
-// light shade there but next to white on an LED: those light up in step with
-// the numbers, where a screen shows the lower ones much darker.
-var heldWhite = 0.2
+// The lighter shade of `hex` for a light: as bright as it goes, with about a
+// third of white in it - less is hard to tell from `hex` itself, key by key. The
+// screen's own (Theme.fgcolorlight) is half white, which is a light shade there
+// but next to white on an LED: those light up in step with the numbers, where a
+// screen shows the lower ones much darker.
+var heldWhite = 0.35
 
 function heldShade(hex) {
     const parts = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
