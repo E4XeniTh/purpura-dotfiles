@@ -46,14 +46,16 @@ function parseHues(text) {
 // third of white in it - less is hard to tell from `hex` itself, key by key. The
 // screen's own (Theme.fgcolorlight) is half white, which is a light shade there
 // but next to white on an LED: those light up in step with the numbers, where a
-// screen shows the lower ones much darker.
+// screen shows the lower ones much darker. A key picked to be lighter is half
+// white all the same: it's to stand out from the ones beside it.
 var heldWhite = 0.35
+var keyWhite = 0.5
 
-function heldShade(hex) {
+function heldShade(hex, white = heldWhite) {
     const parts = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
     const max = Math.max.apply(null, parts)
     return "#" + parts.map(v => max === 0 ? 0 : v / max * 255).map(v =>
-        ("0" + Math.round(v + (255 - v) * heldWhite).toString(16)).slice(-2)).join("")
+        ("0" + Math.round(v + (255 - v) * white).toString(16)).slice(-2)).join("")
 }
 
 // ---------------- balance ----------------

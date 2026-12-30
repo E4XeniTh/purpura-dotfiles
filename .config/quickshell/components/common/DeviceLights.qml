@@ -189,10 +189,11 @@ Singleton {
             const accent = color !== "" ? color : Theme.hexOf(Theme.picked)
             state.shade = light(Logic.heldShade(accent))
             state.keys = {}
+            const lighter = light(Logic.heldShade(accent, Logic.keyWhite))
             for (const code of Logic.boundCodes(root.binds, root.keys, KeyboardLayout.lockedKeySyms)) {
                 const id = "code:" + code
                 state.keys[code] = root.hasHue(id) ? light(Theme.hexOf(root.hueColor(root.hues[id])))
-                    : root.isLighter(id) ? state.shade : light(accent)
+                    : root.isLighter(id) ? lighter : light(accent)
             }
         }
         const line = JSON.stringify(state)
