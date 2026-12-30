@@ -30,7 +30,8 @@ import "ShortcutsKeyboard.js" as KeyboardLayout
 //
 // Right-clicking one gives its border a color of its own instead
 // (KeyColorPopup.qml), which its light on a Logitech keyboard has too while META
-// is held (common/DeviceLights.qml).
+// is held (common/DeviceLights.qml). Dragged over others with the button down,
+// they're all given it, once it's let go.
 //
 // The bound keys come from `hyprctl binds -j`, so binds written by hand in
 // hyprland.lua show up too. What's changed here is saved to shortcuts.json
@@ -461,21 +462,62 @@ Item {
             .map(b => root.prettyCombo(b.combo) + ": " + b.description)
     }
 
-    // The key whose color popup is open; null when closed.
+    // The keys whose color popup is open - or that are being dragged over for
+    // it, till the right button's let go (selecting) - and the one it's opened
+    // on, the last the mouse was on; none and null when closed.
+    property var coloredKeys: []
     property var coloredKey: null
+    property bool selecting: false
+    readonly property var coloredIds: root.coloredKeys.map(key => root.colorId(key))
+    // Where the mouse was last, on `keyboard`.
+    property point selectedTo: Qt.point(0, 0)
 
     // What a key's color is kept under: its keycode, or the mouse button.
     function colorId(key) {
         return !key || key.more ? "" : key.code || key.sym
     }
 
-    function openColor(key) {
+    function startSelecting(key, at) {
         root.hoveredKey = null
+        root.coloredKeys = [key]
         root.coloredKey = key
+        root.selectedTo = at
+        root.selecting = true
+    }
+
+    // Every key on the way there: a quick drag's told of only every so often.
+    function selectTo(at) {
+        const from = root.selectedTo
+        const steps = Math.max(1, Math.ceil(Math.hypot(at.x - from.x, at.y - from.y) / (root.keyUnit / 6)))
+        const keys = root.coloredKeys.slice()
+        for (let i = 1; i <= steps; ++i) {
+            const key = root.colorableAt(from.x + (at.x - from.x) * i / steps, from.y + (at.y - from.y) * i / steps)
+            if (!key) continue
+            root.coloredKey = key
+            if (!keys.some(k => root.colorId(k) === root.colorId(key))) keys.push(key)
+        }
+        root.selectedTo = at
+        if (keys.length !== root.coloredKeys.length) root.coloredKeys = keys
+    }
+
+    function stopSelecting() {
+        if (!root.selecting) return
+        root.selecting = false
+        root.hoveredKey = null
         colorPopup.forceActiveFocus()
     }
 
+    // The key at a point of `keyboard` that can have a color, or null.
+    function colorableAt(x, y) {
+        const unit = root.keyUnit
+        const at = root.keys.concat(root.mouseButtons).filter(k => x >= k.x * unit && x < (k.x + k.w) * unit - root.keyGap
+            && y >= k.y * unit && y < (k.y + k.h) * unit - root.keyGap).pop()
+        return at && root.colorId(at) !== "" && root.lockedKeySyms.indexOf(at.sym) === -1 ? at : null
+    }
+
     function closeColor() {
+        root.selecting = false
+        root.coloredKeys = []
         root.coloredKey = null
         root.forceActiveFocus()
     }
@@ -1235,12 +1277,13 @@ Item {
 
         // Its own color, mid-drag included.
         readonly property string colorId: root.colorId(cap.modelData)
-        readonly property bool coloring: root.coloredKey !== null && root.colorId(root.coloredKey) === cap.colorId
+        readonly property bool coloring: cap.colorId !== "" && root.coloredIds.indexOf(cap.colorId) !== -1
         readonly property bool colored: cap.colorId !== "" && DeviceLights.hasHue(cap.colorId)
 
         color: capMouse.containsMouse || cap.selected || cap.coloring ? Theme.fgcolorhover : Config.fillcolor
         border.width: cap.locked ? 0 : Config.scaled(2, root.uiScale)
-        border.color: cap.colored ? DeviceLights.hueColor(cap.coloring ? colorPopup.hue : DeviceLights.hues[cap.colorId])
+        border.color: cap.coloring && colorPopup.dragHue >= 0 ? DeviceLights.hueColor(colorPopup.dragHue)
+            : cap.colored ? DeviceLights.hueColor(DeviceLights.hues[cap.colorId])
             : cap.described ? Theme.fgcolorlight : cap.bound ? Theme.fgcolor : Theme.fgcolordark
 
         // On whole pixels: a Canvas blurs off them, where a Rectangle snaps.
@@ -1288,14 +1331,24 @@ Item {
             hoverEnabled: true
             // In the more-buttons panel a right click is a button being picked.
             acceptedButtons: cap.hints ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+            onPressed: (mouse) => {
+                if (mouse.button === Qt.RightButton && cap.colorId !== "")
+                    root.startSelecting(cap.modelData, capMouse.mapToItem(keyboard, mouse.x, mouse.y))
+            }
+            onPositionChanged: (mouse) => {
+                if (root.selecting) root.selectTo(capMouse.mapToItem(keyboard, mouse.x, mouse.y))
+            }
+            onReleased: (mouse) => {
+                if (mouse.button === Qt.RightButton) root.stopSelecting()
+            }
+            onCanceled: if (root.selecting) root.closeColor()
             onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton) {
-                    if (cap.colorId !== "") root.openColor(cap.modelData)
-                } else if (cap.modelData.more) root.openPicker()
+                if (mouse.button === Qt.RightButton || root.selecting) return
+                if (cap.modelData.more) root.openPicker()
                 else root.openKey(cap.modelData)
             }
             onContainsMouseChanged: {
-                if (!cap.hints) return
+                if (!cap.hints || root.coloredKey !== null) return
                 if (containsMouse) root.hoveredKey = cap.modelData
                 else if (root.hoveredKey === cap.modelData) root.hoveredKey = null
             }
@@ -1425,7 +1478,8 @@ Item {
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
             elide: Text.ElideRight
-            text: root.applyError.length > 0 ? root.applyError : "Click a key to bind it, right click to color it"
+            text: root.applyError.length > 0 ? root.applyError
+                : "Click a key to bind it, right click to color it (drag for several)"
             color: root.applyError.length > 0 ? Config.fgcolorred : Theme.fgcolor
             font.family: Config.fontfamily
             font.pixelSize: Config.scaled(13, root.uiScale)
@@ -1470,12 +1524,13 @@ Item {
     // ---------------- key color ----------------
     MouseArea {
         anchors.fill: parent
-        visible: root.coloredKey !== null
+        visible: root.coloredKey !== null && !root.selecting
         acceptedButtons: Qt.AllButtons
         onPressed: root.closeColor()
     }
 
-    // Centered on the key, as far as the page has room.
+    // Centered on the key - the one it was let go on, of several - as far as the
+    // page has room.
     KeyColorPopup {
         id: colorPopup
 
@@ -1483,9 +1538,9 @@ Item {
         readonly property real centerX: !key ? 0 : keyboard.x + key.x * keyboard.unitWidth + (key.w * keyboard.unitWidth - keyboard.gap) / 2
         readonly property real centerY: !key ? 0 : keyboard.y + key.y * keyboard.unitHeight + (key.h * keyboard.unitHeight - keyboard.gap) / 2
 
-        visible: key !== null
+        visible: key !== null && !root.selecting
         uiScale: root.uiScale
-        keyId: root.colorId(key)
+        keyIds: root.coloredIds
         x: Math.round(Math.max(0, Math.min(root.width - width, centerX - width / 2)))
         y: Math.round(Math.max(0, Math.min(root.height - height, centerY - height / 2)))
         onClosed: root.closeColor()

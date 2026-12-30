@@ -101,11 +101,13 @@ Singleton {
         return Theme.pickerColor(hue, 1, Theme.minLightness)
     }
 
-    // null has it follow the theme.
-    function setHue(id, hue) {
+    // One hue for all of them; null has them follow the theme.
+    function setHues(ids, hue) {
         const hues = Object.assign({}, root.hues)
-        if (hue === null) delete hues[id]
-        else hues[id] = Math.round(((hue % 360) + 360) % 360 * 10) / 10 % 360
+        for (const id of ids) {
+            if (hue === null) delete hues[id]
+            else hues[id] = Math.round(((hue % 360) + 360) % 360 * 10) / 10 % 360
+        }
         root.hues = hues
         huesFile.setText(JSON.stringify(hues, null, 2) + "\n")
     }

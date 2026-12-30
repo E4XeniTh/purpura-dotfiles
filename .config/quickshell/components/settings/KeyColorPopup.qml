@@ -3,19 +3,23 @@ import "../../Config.js" as Config
 import "../common"
 import "controls"
 
-// A right-clicked key's color (ShortcutSettings.qml): Follow has it follow the
-// theme, and the ring under it picks a hue of its own once that's off. Kept by
-// DeviceLights.qml, which lights the key in it too.
+// The color of the keys right-clicked or dragged over (ShortcutSettings.qml):
+// Follow has them follow the theme, and the ring under it picks a hue of their
+// own once that's off. Keys in different ones each have theirs marked on the
+// ring - the theme's, for those that follow it - till one's picked for them
+// all. Kept by DeviceLights.qml, which lights the keys in it too.
 DashCard {
     id: root
 
-    // The key's name in DeviceLights.hues, "" while closed.
-    property string keyId: ""
-    readonly property bool follows: !DeviceLights.hasHue(root.keyId)
+    // The keys' names in DeviceLights.hues, none while closed.
+    property var keyIds: []
+    readonly property bool follows: root.keyIds.every(id => !DeviceLights.hasHue(id))
     readonly property real themeHue: Theme.pickerOf(Theme.picked).h
     // The hue the ring's being dragged to, -1 otherwise.
     property real dragHue: -1
-    readonly property real hue: root.dragHue >= 0 ? root.dragHue : root.follows ? root.themeHue : DeviceLights.hues[root.keyId]
+    // The hues they have, each once.
+    readonly property var hues: root.dragHue >= 0 ? [root.dragHue]
+        : [...new Set(root.keyIds.map(id => DeviceLights.hasHue(id) ? DeviceLights.hues[id] : root.themeHue))]
 
     readonly property real padding: Config.scaled(12, root.uiScale)
 
@@ -25,7 +29,7 @@ DashCard {
     width: ring.width + root.padding * 2
     height: column.height + root.padding * 2
 
-    onKeyIdChanged: root.dragHue = -1
+    onKeyIdsChanged: root.dragHue = -1
 
     Keys.onEscapePressed: root.closed()
 
@@ -46,8 +50,8 @@ DashCard {
             uiScale: root.uiScale
             text: "Follow"
             checked: root.follows
-            // Its own color starts out in the theme's hue.
-            onToggled: DeviceLights.setHue(root.keyId, root.follows ? root.themeHue : null)
+            // A color of their own starts out in the theme's hue.
+            onToggled: DeviceLights.setHues(root.keyIds, root.follows ? root.themeHue : null)
         }
 
         Rectangle {
@@ -61,10 +65,10 @@ DashCard {
 
             uiScale: root.uiScale
             usable: !root.follows
-            hue: root.hue
+            hues: root.hues
             onMoved: (hue) => root.dragHue = hue
             onReleased: {
-                if (root.dragHue >= 0) DeviceLights.setHue(root.keyId, root.dragHue)
+                if (root.dragHue >= 0) DeviceLights.setHues(root.keyIds, root.dragHue)
                 root.dragHue = -1
             }
         }

@@ -4,13 +4,14 @@ import "../../common"
 
 // Every hue on a ring, 0 at the top and on clockwise: click or drag along it to
 // pick one. Controlled, like GradientSlider.qml: moved() while it's dragged and
-// released() once it's let go; the caller sets `hue`. The middle takes no
-// clicks. Dark, and out of the mouse's reach, while `usable` is false.
+// released() once it's let go; the caller sets `hues`, each with a head of its
+// own, filled with its color. The middle takes no clicks. Dark, and out of the
+// mouse's reach, while `usable` is false.
 Item {
     id: root
 
     property real uiScale: 1.0
-    property real hue: 0
+    property var hues: []
     property bool usable: true
     property real band: Config.scaled(16, root.uiScale)
     // The color at a hue.
@@ -49,27 +50,51 @@ Item {
         }
     }
 
-    // The hue picked, a mark across the ring.
-    Item {
-        anchors.centerIn: parent
-        width: root.outer * 2
-        height: width
-        rotation: root.hue
-        visible: root.usable
+    // The heads, as GradientSlider's: across the ring, a dark line inside the
+    // light one, so they stand out from a ring of the same color.
+    Repeater {
+        model: root.usable ? root.hues.length : 0
 
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: -Config.scaled(3, root.uiScale)
-            width: Config.scaled(8, root.uiScale)
-            height: root.band + Config.scaled(6, root.uiScale)
-            color: root.colorAt(root.hue)
-            border.width: Config.scaled(2, root.uiScale)
-            border.color: "#ffffff"
-            antialiasing: true
+        Item {
+            id: mark
+
+            required property int index
+            readonly property real hue: root.hues[mark.index] ?? 0
+
+            anchors.centerIn: parent
+            width: root.outer * 2
+            height: width
+            rotation: mark.hue
+
+            Rectangle {
+                id: head
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: -Config.scaled(3, root.uiScale)
+                width: root.band + Config.scaled(6, root.uiScale)
+                height: width
+                color: root.colorAt(mark.hue)
+                border.width: Config.scaled(2, root.uiScale)
+                border.color: ringMouse.pressed ? Theme.fgcolorlight : Theme.fgcolor
+                antialiasing: true
+
+                Rectangle {
+                    anchors {
+                        fill: parent
+                        margins: head.border.width
+                    }
+                    color: "transparent"
+                    border.width: Config.scaled(1, root.uiScale)
+                    border.color: "black"
+                    antialiasing: true
+                }
+            }
         }
     }
 
     MouseArea {
+        id: ringMouse
+
         anchors.fill: parent
         enabled: root.usable
         preventStealing: true
